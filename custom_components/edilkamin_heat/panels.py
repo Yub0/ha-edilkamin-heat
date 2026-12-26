@@ -22,7 +22,7 @@ already registered, the integration still sets up and only logs at debug.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from .const import DOMAIN, LOGGER
 

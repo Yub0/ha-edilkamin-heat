@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import ast
-import asyncio
 import sys
 import unittest
 from collections import deque

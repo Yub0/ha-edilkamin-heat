@@ -305,7 +305,8 @@ class M4GatewayFactory:
             clock = FakeClock()
         snap = snapshot if snapshot is not None else _base_snapshot()
         if state_provider is None:
-            state_provider = lambda: snap
+            def state_provider():
+                return snap
         if no_publisher:
             spy = None
             raw_publisher = None

@@ -5,7 +5,6 @@ import asyncio
 import json
 import sys
 import unittest
-from collections import deque
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -159,7 +158,8 @@ class GatewayFactory:
             clock = FakeClock()
         snap = snapshot if snapshot is not None else _base_snapshot()
         if state_provider is None:
-            state_provider = lambda: snap
+            def state_provider():
+                return snap
         spy = publisher if publisher is not None else SpyPublisher(
             on_publish=on_publish
         )
@@ -1379,8 +1379,6 @@ class ConfirmationStatusAndTimeoutTest(unittest.IsolatedAsyncioTestCase):
         gateway, spy, snap_mut, clock = GatewayFactory(self).make(
             snapshot=snap, clock=clock,
         )
-        original_publish = spy._on_publish
-
         def _on_publish(topic_called, payload, kwargs):
             started.set()
 

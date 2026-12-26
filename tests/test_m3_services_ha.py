@@ -150,7 +150,7 @@ else:
     async def test_m3_services_registered_exact_allowlist(
         hass: HomeAssistant, monkeypatch
     ):
-        prepare_hass(hass, monkeypatch)
+        fake = prepare_hass(hass, monkeypatch)
         patch_probe(monkeypatch)
         await create_entry_via_flow(hass, bridge_id=DEFAULT_BRIDGE_ID)
         services = hass.services.async_services().get(DOMAIN, {})

@@ -25,8 +25,8 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, FrozenSet, Mapping, Optional
+from datetime import datetime
+from typing import Any, Dict, FrozenSet, Optional
 
 _LOGGER = logging.getLogger(__name__)
 

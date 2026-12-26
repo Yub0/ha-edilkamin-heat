@@ -1,7 +1,7 @@
 """Read-only binary sensors for Edilkamin Heat (M0 observation phase)."""
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,

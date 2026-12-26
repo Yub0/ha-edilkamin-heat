@@ -728,8 +728,8 @@ class AlertEngine:
         """Return True if a source known during the active alert is now unknown."""
         if not isinstance(previous, Mapping) or not isinstance(current, Mapping):
             return False
-        for field in cls._LATCH_FIELDS.get(key, ()):
-            if previous.get(field) is not None and current.get(field) is None:
+        for latch_field in cls._LATCH_FIELDS.get(key, ()):
+            if previous.get(latch_field) is not None and current.get(latch_field) is None:
                 return True
         return False
 
@@ -955,7 +955,6 @@ class AlertEngine:
             expected = _bool_or_none(override.get("chauffage_attendu"))
         mode = _text(override.get("mode")) or _text(snapshot.get("override_mode"))
         heating_state = _text(snapshot.get("heating_state"))
-        planner = _text(snapshot.get("planner_state"))
         data: Dict[str, Any] = {
             "heating_expected": expected,
             "heating_state": heating_state,

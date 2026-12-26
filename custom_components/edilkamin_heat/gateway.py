@@ -30,7 +30,6 @@ from typing import Any, Callable, Deque, Dict, Mapping, Optional
 from .commands import (
     ADMIN_ACTIONS,
     ALL_ACTIONS,
-    CONFIRM_ROLES,
     MAX_EPOCH,
     MIN_EPOCH,
     PARENT_ACTIONS,
@@ -675,10 +674,7 @@ class CommandGateway:
         snap = await self._resolve_snapshot(snapshot)
 
         # -------- 6. authority guards --------
-        target_authority_mode: Optional[str] = None
-        if action == "set_authority":
-            target_authority_mode = normalized["mode"]
-        else:
+        if action != "set_authority":
             mode = self._snapshot_authority_mode(snap)
             if mode == "shadow":
                 return refuse("shadow_read_only")
@@ -977,7 +973,6 @@ class CommandGateway:
                 else self.confirmation_timeout_s
             )
             deadline = created_epoch + timeout_s
-            last_state = ("pending", "pending")
             for _ in range(MAX_CONFIRMATION_ITERATIONS):
                 current_snap = await self._read_state_snapshot(snap)
                 if action == "publish_schedule":
@@ -988,7 +983,6 @@ class CommandGateway:
                     state, outcome_reason = confirmation_outcome(
                         eval_command, current_snap, created_epoch
                     )
-                last_state = (state, outcome_reason)
                 if state == "confirmed":
                     record["status"] = "confirmed"
                     record["reason"] = "confirmed"

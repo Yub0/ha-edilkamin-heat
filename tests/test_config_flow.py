@@ -26,7 +26,6 @@ if not HAS_HA:
 else:
     import asyncio
 
-    import pytest
 
     from homeassistant.core import HomeAssistant
 
@@ -46,7 +45,6 @@ else:
         DEFAULT_NAME,
         DEFAULT_ROOM,
         create_entry_via_flow,
-        default_probe,
         flow_type,
         patch_probe,
         prepare_hass,
@@ -317,16 +315,15 @@ else:
             ({"safe_reset_admin": True}, "capability_locked_until_m3:safe_reset_admin"),
         )
         for overrides, token in refused_cases:
-            with self.subTest(overrides=overrides):
-                result = await hass.config_entries.options.async_init(entry.entry_id)
-                result = await hass.config_entries.options.async_configure(
-                    result["flow_id"], {**base_input, **overrides}
-                )
-                assert flow_type(result) == "form", result
-                assert result["errors"]["base"] == "invalid_flags"
-                placeholders = result.get("description_placeholders") or {}
-                assert placeholders.get("error") == token
-                assert dict(entry.options) == before_options
+            result = await hass.config_entries.options.async_init(entry.entry_id)
+            result = await hass.config_entries.options.async_configure(
+                result["flow_id"], {**base_input, **overrides}
+            )
+            assert flow_type(result) == "form", result
+            assert result["errors"]["base"] == "invalid_flags"
+            placeholders = result.get("description_placeholders") or {}
+            assert placeholders.get("error") == token
+            assert dict(entry.options) == before_options
         assert fake.publish_calls == []
 
     async def test_options_flow_alerts_activable_no_url_option_zero_publish(

@@ -15,7 +15,6 @@ import json
 import math
 import zlib
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from .protocol import parse_iso_offset

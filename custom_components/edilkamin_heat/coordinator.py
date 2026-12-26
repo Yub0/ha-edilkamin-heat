@@ -1126,7 +1126,6 @@ class EdilkaminCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
         status_raw = self.store.json_value("schedule/status")
         override = override_raw or {}
         schedule = schedule_raw or {}
-        schedule_status = status_raw or {}
         command = self.store.json_value("command_result/state") or {}
         last_seen_raw = self.store.json_value("bridge/last_seen")
         last_seen = last_seen_raw or {}

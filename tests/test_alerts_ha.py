@@ -40,9 +40,9 @@ else:
 
     from custom_components.edilkamin_heat import panels as panels_module
     from custom_components.edilkamin_heat.const import (
+        ALL_SERVICES,
         DOMAIN,
         SERVICE_ACKNOWLEDGE_ALERT,
-        SERVICE_SET_CAPABILITY_FLAGS,
     )
     from custom_components.edilkamin_heat.protocol import topic
     from ha_helpers import (

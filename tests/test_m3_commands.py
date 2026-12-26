@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import ast
 import json
-import math
 import sys
 import unittest
 from datetime import datetime, timezone
@@ -117,14 +116,11 @@ class SetpointValidationTest(unittest.TestCase):
     def test_accepts_17_to_23_step_tenth(self):
         cases = {
             17: 170,
-            17.0: 170,
             17.1: 171,
             20: 200,
-            20.0: 200,
             21.3: 213,
             22.5: 225,
             23: 230,
-            23.0: 230,
         }
         for value, expected in cases.items():
             with self.subTest(value=value):
