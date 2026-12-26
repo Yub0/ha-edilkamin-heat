@@ -56,6 +56,10 @@ else:
         fake = prepare_hass(hass, monkeypatch)
         patch_probe(monkeypatch)
         entry = await create_entry_via_flow(hass, bridge_id=DEFAULT_BRIDGE_ID)
+        from homeassistant.core import HassJobType, get_hassjob_callable_job_type
+        assert get_hassjob_callable_job_type(
+            entry.runtime_data.coordinator._make_callback("authority/state")
+        ) == HassJobType.Callback
         assert fake.active_topics == sorted(
             topic(DEFAULT_BRIDGE_ID, suffix) for suffix in STATE_SUFFIXES
         )

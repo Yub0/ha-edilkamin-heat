@@ -10,6 +10,12 @@ versioning SemVer. `manifest.json.version` doit correspondre au tag de release.
 - Conformité hassfest/HACS : dépendance `http` déclarée, traductions sans balise HTML, icône brand dans `custom_components/edilkamin_heat/brand/icon.png`.
 - CI : jobs Python 3.14.2 sur `ubuntu-24.04` (version disponible).
 
+## [0.4.2] - 2026-12-26
+
+### Corrigé
+
+- Callbacks MQTT (coordinateur et probe config flow) marqués `@callback` : exécution sur la boucle événementielle HA 2026.12, plus d'appels `async_write_ha_state`/`async_create_task` depuis un `SyncWorker` (cause des entités non créées / erreurs thread-safety).
+
 ## [Unreleased]
 
 ### Ajouté

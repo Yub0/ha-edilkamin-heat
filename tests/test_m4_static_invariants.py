@@ -505,7 +505,7 @@ class DocsVersionM4Test(unittest.TestCase):
         manifest = json.loads(
             (PACKAGE_DIR / "manifest.json").read_text(encoding="utf-8")
         )
-        self.assertEqual(manifest["version"], "0.4.1")
+        self.assertEqual(manifest["version"], "0.4.2")
         self.assertEqual(manifest["domain"], "edilkamin_heat")
         self.assertEqual(manifest["dependencies"], ["mqtt", "http"])
         self.assertIs(manifest["config_flow"], True)

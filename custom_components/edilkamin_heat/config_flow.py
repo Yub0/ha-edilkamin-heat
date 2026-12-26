@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional
 import voluptuous as vol
 from homeassistant.components import mqtt
 from homeassistant.config_entries import ConfigFlow, OptionsFlowWithReload
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 
 from .const import (
@@ -138,6 +138,7 @@ async def async_probe_bridge(
     unsubscribers: List[Any] = []
 
     def _make_callback(suffix: str):
+        @callback
         def _callback(msg: Any) -> None:
             raw = getattr(msg, "payload", msg)
             text = _decode(raw)

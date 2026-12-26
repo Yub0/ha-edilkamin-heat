@@ -1076,6 +1076,9 @@ class EdilkaminCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
     # MQTT callbacks
     # ------------------------------------------------------------------
     def _make_callback(self, suffix: str) -> Callable[[Any], None]:
+        # Must be marked @callback so HA MQTT runs it on the event loop, not
+        # in a SyncWorker executor thread (HA 2026.12 thread-safety contract).
+        @callback
         def _handle(msg: Any) -> None:
             self._handle_message(suffix, msg)
 
