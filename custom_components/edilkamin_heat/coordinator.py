@@ -27,6 +27,10 @@ except ImportError:  # pragma: no cover - compatibility with older HA test envs
     UpdateFailedUnreachable = UpdateFailed  # type: ignore
 
 from .alerts import AlertEngine, AlertEvent
+from .auto_ignite import (
+    extract_auto_ignite_firmware_state,
+    extract_ignition_count_today,
+)
 from .const import (
     CONF_COLD_ROOM_THRESHOLD,
     CONF_FRESHNESS_TIMEOUT,
@@ -965,6 +969,33 @@ class EdilkaminCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
         self._gateway = gateway
         gateway._authority_mode = self.authority_mode or "shadow"
 
+    @property
+    def auto_ignite_firmware_state(self) -> Dict[str, bool]:
+        """Optional firmware announcements parsed from ``planner/diag/state``.
+
+        Missing fields are always False (fail closed). No new MQTT topic is
+        subscribed: the frozen 18-topic contract is preserved.
+        """
+        diag = self.store.json_value("planner/diag/state")
+        return extract_auto_ignite_firmware_state(diag or {})
+
+    @property
+    def auto_ignite_capability(self) -> bool:
+        return bool(self.auto_ignite_firmware_state.get("auto_ignite_capability"))
+
+    @property
+    def u1_resolved(self) -> bool:
+        return bool(self.auto_ignite_firmware_state.get("u1_resolved"))
+
+    @property
+    def auto_ignite_kill_switch(self) -> bool:
+        return getattr(self.flags, "auto_ignite_kill_switch", False) is True
+
+    @property
+    def ignition_count_today(self) -> Optional[int]:
+        diag = self.store.json_value("planner/diag/state")
+        return extract_ignition_count_today(diag or {})
+
     def command_snapshot(self) -> Dict[str, Any]:
         """Return a pure, secret-free snapshot for command guards/confirmation.
 
@@ -1035,6 +1066,15 @@ class EdilkaminCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
             if schedule_esp_info.get("valid") is True
             else None
         )
+        diag_state = self.store.json_value("planner/diag/state") or {}
+        firmware_auto = extract_auto_ignite_firmware_state(diag_state)
+        ignition_count_today = extract_ignition_count_today(diag_state)
+        authority_auto = (
+            authority_state.get("auto_ignite")
+            if isinstance(authority_state, dict)
+            else None
+        )
+        authority_auto = authority_auto if isinstance(authority_auto, bool) else None
         return {
             "authority_mode": self.authority_mode,
             "authority_state": dict(authority_state) if isinstance(authority_state, dict) else None,
@@ -1070,6 +1110,13 @@ class EdilkaminCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
             ),
             "command_in_flight": command_in_flight,
             "bridge_alert": bridge_alert,
+            "auto_ignite_capability": bool(
+                firmware_auto.get("auto_ignite_capability")
+            ),
+            "u1_resolved": bool(firmware_auto.get("u1_resolved")),
+            "auto_ignite_kill_switch": bool(self.auto_ignite_kill_switch),
+            "auto_ignite_current": authority_auto,
+            "ignition_count_today": ignition_count_today,
         }
 
     # ------------------------------------------------------------------
@@ -1614,6 +1661,9 @@ class EdilkaminCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
             "schedule_draft_diverges": bool(divergence.get("diverges")),
             "schedule_draft_persisted": self.schedule_draft_persisted,
             "schedule_esp_hash": divergence.get("esp_hash"),
+            "auto_ignite_firmware_state": self.auto_ignite_firmware_state,
+            "auto_ignite_kill_switch": self.auto_ignite_kill_switch,
+            "ignition_count_today": self.ignition_count_today,
         }
 
     async def _async_update_data(self) -> Dict[str, Any]:

@@ -311,26 +311,37 @@ def build_authority_payload(
     mode: Any,
     command_id: Any,
     auto_ignite: bool = False,
+    *,
+    allow_auto_ignite: bool = False,
 ) -> str:
     """Build a canonical compact JSON payload for ``authority/set``.
 
     Only ``shadow`` and ``esp`` are accepted (``ha`` and anything else raise
-    ``ValueError``). ``auto_ignite`` can never be set to true; the emitted
-    payload always carries ``"auto_ignite":false`` and is capped at 96 bytes.
+    ``ValueError``). By default ``auto_ignite=True`` is always refused with
+    ``auto_ignite_locked``; it is accepted only when the caller explicitly
+    passes the test-only gate ``allow_auto_ignite=True`` (strict ``True``) and
+    the target mode is ``esp``. Live code never passes that gate: the gateway
+    only allows it behind the full M5 gates and firmware announcement checks.
+    The emitted payload is capped at 96 bytes.
     """
     if not isinstance(mode, str) or mode not in ("shadow", "esp"):
         if mode == "ha":
             raise ValueError("authority_ha")
         raise ValueError("invalid_authority_mode")
-    if auto_ignite is not False:
-        # Any non-False value (True, 1, "false", ...) is refused.
+    if not isinstance(auto_ignite, bool):
+        # Any non-boolean value (1, "false", ...) is refused.
         raise ValueError("auto_ignite_locked")
+    if auto_ignite is True:
+        if allow_auto_ignite is not True:
+            raise ValueError("auto_ignite_locked")
+        if mode != "esp":
+            raise ValueError("authority_not_esp")
     command_id = _validate_command_id(command_id)
     payload = {
         "v": 1,
         "id": command_id,
         "mode": mode,
-        "auto_ignite": False,
+        "auto_ignite": bool(auto_ignite),
     }
     text = _canonical(payload)
     if _utf8_len(text) > MAX_AUTHORITY_BYTES:
@@ -611,7 +622,10 @@ def confirmation_outcome(
                     return "pending", "awaiting_fresh_timestamp"
                 return "confirmed", raw_status
 
-    is_authority = action == "set_authority" or suffix == "authority/set"
+    is_authority = (
+        action in ("set_authority", "set_auto_ignite")
+        or suffix == "authority/set"
+    )
     if is_authority:
         authority_state = _mapping(snap.get("authority_state"))
         target_mode = (
@@ -625,10 +639,20 @@ def confirmation_outcome(
         state_mode = authority_state.get("mode")
         if isinstance(state_mode, str):
             state_mode = state_mode.strip().lower()
+        auto_ignite_matches = True
+        if "auto_ignite" in command_map:
+            expected_auto = command_map.get("auto_ignite")
+            if not isinstance(expected_auto, bool):
+                auto_ignite_matches = False
+            else:
+                auto_ignite_matches = (
+                    authority_state.get("auto_ignite") is expected_auto
+                )
         if (
             isinstance(target_mode, str)
             and target_mode
             and state_mode == target_mode
+            and auto_ignite_matches
             and _fresh(snap)
             and _at_correlated(authority_state.get("at"), sent_epoch, skew_s)
         ):

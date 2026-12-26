@@ -1,7 +1,7 @@
 [project]
 name = "edilkamin-heat"
-version = "0.2.0"
-description = "Home Assistant custom integration for Edilkamin pellet stove bridge (M1-M2 observation phase)"
+version = "0.5.0"
+description = "Home Assistant custom integration for Edilkamin pellet stove bridge (M5 offline locked phase)"
 license = { text = "MIT" }
 requires-python = ">=3.9"
 dependencies = []

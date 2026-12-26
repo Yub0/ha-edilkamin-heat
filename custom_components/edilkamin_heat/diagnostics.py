@@ -9,6 +9,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .alerts import ALERT_KEYS, ALERT_SEVERITIES
+from .auto_ignite import (
+    MAX_IGNITIONS_PER_DAY,
+    auto_ignite_diagnostic_view,
+)
 from .const import (
     DIAGNOSTICS_JOURNAL_LIMIT,
     DIAGNOSTICS_MAX_VALUE_CHARS,
@@ -119,6 +123,26 @@ def _build_entry_diagnostics(entry: ConfigEntry) -> Dict[str, Any]:
                 "admin_planning": False,
                 "lock_reason": "capability_locked_until_m3:admin_planning",
                 "publish_timeout_s": 45.0,
+            },
+            "auto_ignite": {
+                "locked": True,
+                "reason": "auto_ignite_locked",
+                "lock_reason": "auto_ignite_locked",
+                "gates_ready": False,
+                "flag": False,
+                "kill_switch_active": False,
+                "observe": True,
+                "firmware_capability": False,
+                "auto_ignite_capability": False,
+                "u1_resolved": False,
+                "current_firmware_auto_ignite": None,
+                "effective_auto_ignite": False,
+                "ignition_count_today": None,
+                "max_ignitions_per_day": MAX_IGNITIONS_PER_DAY,
+                "retroactive_ignition": False,
+                "immediate_ignition_on_enable": False,
+                "no_retry": True,
+                "read_only": True,
             },
         }
     coordinator = runtime.coordinator
@@ -310,8 +334,46 @@ def _build_entry_diagnostics(entry: ConfigEntry) -> Dict[str, Any]:
         "lock_reason": schedule_lock_reason,
         "publish_timeout_s": publish_timeout_s,
     }
-    # M3/M4 split: explicit locks with reasons, no secret.
+    # M5 auto_ignite read-only view: gates, firmware capability/U1, flag,
+    # kill-switch, lock reasons and the read-only daily counter. No secret.
+    diag_state_auto = coordinator.store.json_value("planner/diag/state") or {}
+    auto_view = auto_ignite_diagnostic_view(
+        gates, runtime.flags, command_snapshot, diag_state_auto
+    )
+    try:
+        m5_gates_ready = bool(gates.auto_ignite_gates_ready())
+    except Exception:  # pragma: no cover - defensive
+        m5_gates_ready = False
+    data["auto_ignite"] = {
+        "locked": bool(auto_view.get("locked", True)),
+        "reason": auto_view.get("reason"),
+        "lock_reason": auto_view.get("lock_reason"),
+        "gates_ready": m5_gates_ready,
+        "flag": bool(auto_view.get("flag", False)),
+        "kill_switch_active": bool(auto_view.get("kill_switch_active", False)),
+        "observe": bool(auto_view.get("observe", True)),
+        "firmware_capability": bool(auto_view.get("firmware_capability", False)),
+        "auto_ignite_capability": bool(
+            auto_view.get("auto_ignite_capability", False)
+        ),
+        "u1_resolved": bool(auto_view.get("u1_resolved", False)),
+        "current_firmware_auto_ignite": auto_view.get("current_auto_ignite"),
+        "effective_auto_ignite": bool(
+            auto_view.get("effective_auto_ignite", False)
+        ),
+        "ignition_count_today": auto_view.get("ignition_count_today"),
+        "max_ignitions_per_day": MAX_IGNITIONS_PER_DAY,
+        "retroactive_ignition": False,
+        "immediate_ignition_on_enable": False,
+        "no_retry": True,
+        "read_only": True,
+    }
+    # M3/M4/M5 split: explicit locks with reasons, no secret.
     flags = flags_dict if runtime is not None else {}
+    auto_ignite_value = bool(flags.get("auto_ignite", False))
+    auto_ignite_reason = (
+        "auto_ignite_locked" if not m5_gates_ready else auto_view.get("reason")
+    )
     data["locked_capabilities"] = {
         "observation": {key: bool(flags.get(key, False)) for key in OBSERVATION_CAPABILITIES},
         "active_locked_until_m3": {
@@ -334,7 +396,10 @@ def _build_entry_diagnostics(entry: ConfigEntry) -> Dict[str, Any]:
             for key in ACTIVE_CAPABILITIES
         },
         "deadman": {"value": False, "reason": "capability_deferred_deadman"},
-        "auto_ignite": {"value": False, "reason": "auto_ignite_locked"},
+        "auto_ignite": {
+            "value": auto_ignite_value,
+            "reason": auto_ignite_reason,
+        },
         "observe": {
             "value": bool(flags.get("observe", True)),
             "reason": "observe_locked" if bool(flags.get("observe", True)) else None,

@@ -76,7 +76,7 @@ _OVERRIDE_NO_PARAM_ACTIONS = frozenset(
         "disable_program",
     }
 )
-_NO_PARAM_ACTIONS = _OVERRIDE_NO_PARAM_ACTIONS | frozenset({"set_auto_ignite"})
+_NO_PARAM_ACTIONS = _OVERRIDE_NO_PARAM_ACTIONS
 _TIME_VALID_REQUIRED_ACTIONS = frozenset(
     {
         "boost",
@@ -88,10 +88,11 @@ _TIME_VALID_REQUIRED_ACTIONS = frozenset(
         "return_to_program",
         "enable_program",
         "disable_program",
+        "set_auto_ignite",
     }
 )
 _SCHEDULE_VALID_REQUIRED_ACTIONS = frozenset(
-    {"boost", "turn_on", "adjust", "set_profile", "set_manual"}
+    {"boost", "turn_on", "adjust", "set_profile", "set_manual", "set_auto_ignite"}
 )
 
 
@@ -421,6 +422,41 @@ class CommandGateway:
         except Exception:  # pragma: no cover - defensive
             return False
 
+    def _gates_m5_ready(self) -> bool:
+        """True only with the test-only M5 gates (never in live runs)."""
+        method = getattr(self.gates, "auto_ignite_gates_ready", None)
+        if not callable(method):
+            return False
+        try:
+            return method() is True
+        except Exception:  # pragma: no cover - defensive
+            return False
+
+    def _m5_gate_lock_reason(self) -> str:
+        if self._gates_m5_ready():
+            return ""
+        if (
+            self._gates_ready()
+            and self._gate_flag("g_s3a")
+            and self._gate_flag("g_s3")
+        ):
+            return "u1_unresolved"
+        if self._gates_ready() and (
+            self._gate_flag("g_s3a") or self._gate_flag("g_s3")
+        ):
+            return "capability_locked_until_m5"
+        # Default/live and M3/M4-only gates preserve the historical token.
+        return "auto_ignite_locked"
+
+    def _auto_ignite_kill_switch(self, snapshot: Any = None) -> bool:
+        if getattr(self.flags, "auto_ignite_kill_switch", False) is True:
+            return True
+        if isinstance(snapshot, Mapping) and snapshot.get(
+            "auto_ignite_kill_switch"
+        ) is True:
+            return True
+        return False
+
     def _gate_flag(self, name: str) -> bool:
         return getattr(self.gates, name, False) is True
 
@@ -471,6 +507,17 @@ class CommandGateway:
             if keys:
                 return "invalid_params", None
             return None, {}
+        if action == "set_auto_ignite":
+            if keys - {"auto_ignite", "enabled", "value"}:
+                return "invalid_params", None
+            present = [
+                params[key]
+                for key in ("auto_ignite", "enabled", "value")
+                if key in params
+            ]
+            if len(present) != 1 or not isinstance(present[0], bool):
+                return "invalid_params", None
+            return None, {"auto_ignite": present[0]}
         if action in ("adjust", "set_manual"):
             if keys - {"value", "temperature"}:
                 return "invalid_params", None
@@ -574,6 +621,43 @@ class CommandGateway:
             return planner.strip().lower()
         return ""
 
+    def _complete_auto_ignite_noop(
+        self,
+        command_id: str,
+        action: str,
+        role: str,
+        record: Dict[str, Any],
+    ) -> GatewayResult:
+        """Local no-op for ``set_auto_ignite(false)`` outside the kill-switch.
+
+        Never calls the publisher and never mutates any firmware state.
+        """
+        record["status"] = "noop"
+        record["reason"] = "noop_local"
+        record["confirmed"] = False
+        record["uncertain"] = False
+        self._append_journal(
+            {
+                "ts": self._now_epoch(),
+                "event": "auto_ignite_noop_local",
+                "id": command_id,
+                "action": action,
+                "role": role,
+                "reason": "noop_local",
+            }
+        )
+        return GatewayResult(
+            ok=True,
+            reason="noop_local",
+            published=False,
+            id=command_id,
+            action=action,
+            status="noop",
+            confirmed=False,
+            uncertain=False,
+            role=role,
+        )
+
     async def async_execute(
         self,
         action: Any,
@@ -641,14 +725,24 @@ class CommandGateway:
 
         # -------- 2. always-locked actions and explicit confirmation --------
         if action == "set_auto_ignite":
-            return refuse("auto_ignite_locked")
+            if getattr(self.flags, "auto_ignite_kill_switch", False) is True and isinstance(
+                params, Mapping
+            ) and any(
+                params.get(key) is True
+                for key in ("auto_ignite", "enabled", "value")
+            ):
+                return refuse("auto_ignite_kill_switch_active")
+            if not self._gates_m5_ready():
+                return refuse(self._m5_gate_lock_reason() or "auto_ignite_locked")
         if action == "publish_schedule" and confirmed is not True:
             return refuse("confirm_required")
 
         # -------- 3. flags and gates --------
         if bool(getattr(self.flags, "observe", True)):
             return refuse("observe_read_only")
-        if bool(getattr(self.flags, "auto_ignite", False)):
+        # Forged auto_ignite flags are refused unless the test-only M5 gates
+        # are ready (live gates are always locked, so this is always refused).
+        if bool(getattr(self.flags, "auto_ignite", False)) and not self._gates_m5_ready():
             return refuse("auto_ignite_locked")
         if not self._gates_ready():
             return refuse("capability_locked_until_gates")
@@ -661,6 +755,9 @@ class CommandGateway:
                     return refuse("capability_locked_until_m4:admin_planning")
                 if not bool(getattr(self.flags, "admin_planning", False)):
                     return refuse("capability_disabled:admin_planning")
+            elif action == "set_auto_ignite":
+                # Dedicated auto_ignite flag / kill-switch checked with snapshot.
+                pass
             elif not bool(getattr(self.flags, "safe_reset_admin", False)):
                 return refuse("capability_disabled:safe_reset_admin")
 
@@ -672,6 +769,25 @@ class CommandGateway:
 
         # -------- 5. resolve snapshot (extension gates checked later) --------
         snap = await self._resolve_snapshot(snapshot)
+
+        # -------- 5b. M5 auto_ignite dedicated flag / kill-switch --------
+        auto_ignite_requested: Optional[bool] = None
+        if action == "set_auto_ignite":
+            auto_ignite_requested = normalized.get("auto_ignite") is True
+            kill_switch = self._auto_ignite_kill_switch(snap)
+            if auto_ignite_requested is False and not kill_switch:
+                return self._complete_auto_ignite_noop(
+                    command_id, action, role, record
+                )
+            if auto_ignite_requested is True:
+                if kill_switch:
+                    return refuse("auto_ignite_kill_switch_active")
+                if not bool(getattr(self.flags, "auto_ignite", False)):
+                    return refuse("capability_disabled:auto_ignite")
+                if snap.get("u1_resolved") is not True:
+                    return refuse("u1_unresolved")
+                if snap.get("auto_ignite_capability") is not True:
+                    return refuse("firmware_capability_missing")
 
         # -------- 6. authority guards --------
         if action != "set_authority":
@@ -689,8 +805,10 @@ class CommandGateway:
         # -------- 8. concurrency / in-flight guards --------
         if self._in_flight or snap.get("command_in_flight") is True:
             return refuse("command_in_flight")
-        if action == "publish_schedule" and snap.get("command_in_flight") is not False:
-            # Fail-closed for M4: an absent in-flight flag is not a green light.
+        if action in ("publish_schedule", "set_auto_ignite") and snap.get(
+            "command_in_flight"
+        ) is not False:
+            # Fail-closed for M4/M5: an absent in-flight flag is not a green light.
             return refuse("command_in_flight")
         planner = self._planner_state(snap)
         if planner.startswith("applying:") and action != "stop":
@@ -728,8 +846,8 @@ class CommandGateway:
             return refuse("bridge_offline")
 
         if action != "stop":
-            if action == "publish_schedule":
-                # Fail-closed for M4: freshness must be proven true.
+            if action in ("publish_schedule", "set_auto_ignite"):
+                # Fail-closed for M4/M5: freshness must be proven true.
                 if snap.get("fresh") is not True:
                     return refuse("stale_state")
             elif snap.get("fresh") is False:
@@ -766,6 +884,9 @@ class CommandGateway:
                     return refuse("maintenance_active")
                 if "maintenance" not in snap and "maintenance_active" not in snap:
                     # Fail-closed for M4: maintenance must be explicitly false.
+                    return refuse("maintenance_active")
+            if action == "set_auto_ignite":
+                if snap.get("maintenance") is True or snap.get("maintenance_active") is True:
                     return refuse("maintenance_active")
 
             if safe_state and action != "safe":
@@ -814,11 +935,24 @@ class CommandGateway:
         suffix = "override/set"
         target_mode: Optional[str] = None
         schedule_hash: Optional[str] = None
+        auto_ignite_value: Optional[bool] = None
         try:
             if action == "publish_schedule":
                 payload = normalized["canonical"]
                 schedule_hash = normalized["hash"]
                 suffix = "schedule/set"
+            elif action == "set_auto_ignite":
+                auto_ignite_value = normalized.get("auto_ignite") is True
+                target_mode = "esp"
+                payload = build_authority_payload(
+                    "esp",
+                    command_id,
+                    auto_ignite=auto_ignite_value,
+                    allow_auto_ignite=bool(
+                        auto_ignite_value is True and self._gates_m5_ready()
+                    ),
+                )
+                suffix = "authority/set"
             elif action == "set_authority":
                 target_mode = normalized["mode"]
                 payload = build_authority_payload(
@@ -885,7 +1019,12 @@ class CommandGateway:
 
         if suffix not in COMMAND_SUFFIXES or not is_payload_within_limit(suffix, payload):
             return refuse("payload_too_large")
-        if self._requests_auto_ignite(payload):
+        allow_m5_auto_payload = bool(
+            action == "set_auto_ignite"
+            and auto_ignite_value is True
+            and self._gates_m5_ready()
+        )
+        if not allow_m5_auto_payload and self._requests_auto_ignite(payload):
             return refuse("auto_ignite_locked")
 
         target_topic = topic(self.bridge_id, suffix)
@@ -915,6 +1054,8 @@ class CommandGateway:
             }
             if schedule_hash is not None:
                 publish_journal["hash"] = schedule_hash
+            if auto_ignite_value is not None:
+                publish_journal["auto_ignite"] = auto_ignite_value
             self._append_journal(publish_journal)
             try:
                 publish_result = self.publisher(
@@ -963,6 +1104,8 @@ class CommandGateway:
                 eval_command["mode"] = target_mode
             elif action == "set_authority":  # pragma: no cover - defensive
                 eval_command["mode"] = normalized.get("mode")
+            if auto_ignite_value is not None:
+                eval_command["auto_ignite"] = auto_ignite_value
             if action == "publish_schedule":
                 eval_command["hash"] = schedule_hash
                 eval_command["canonical"] = published_payload
@@ -1005,6 +1148,8 @@ class CommandGateway:
                     }
                     if schedule_hash is not None:
                         confirmed_journal["hash"] = schedule_hash
+                    if auto_ignite_value is not None:
+                        confirmed_journal["auto_ignite"] = auto_ignite_value
                     self._append_journal(confirmed_journal)
                     return GatewayResult(
                         ok=True,
@@ -1043,6 +1188,8 @@ class CommandGateway:
                     }
                     if schedule_hash is not None:
                         rejected_journal["hash"] = schedule_hash
+                    if auto_ignite_value is not None:
+                        rejected_journal["auto_ignite"] = auto_ignite_value
                     self._append_journal(rejected_journal)
                     return GatewayResult(
                         ok=False,
@@ -1078,6 +1225,8 @@ class CommandGateway:
                     }
                     if schedule_hash is not None:
                         uncertain_journal["hash"] = schedule_hash
+                    if auto_ignite_value is not None:
+                        uncertain_journal["auto_ignite"] = auto_ignite_value
                     self._append_journal(uncertain_journal)
                     return GatewayResult(
                         ok=False,
@@ -1119,6 +1268,8 @@ class CommandGateway:
             }
             if schedule_hash is not None:
                 timeout_journal["hash"] = schedule_hash
+            if auto_ignite_value is not None:
+                timeout_journal["auto_ignite"] = auto_ignite_value
             self._append_journal(timeout_journal)
             return GatewayResult(
                 ok=False,

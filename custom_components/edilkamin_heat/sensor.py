@@ -20,6 +20,10 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_state_change_event
 
+from .auto_ignite import (
+    MAX_IGNITIONS_PER_DAY,
+    auto_ignite_diagnostic_view,
+)
 from .const import CONF_ROOM_TEMPERATURE_SENSOR
 from .coordinator import EdilkaminCoordinator
 from .entity import EdilkaminEntity
@@ -472,14 +476,53 @@ class AutoIgniteSensor(EdilkaminSensor):
             return "off"
         return None
 
+    def _m5_view(self) -> Dict[str, Any]:
+        runtime = getattr(self._config_entry, "runtime_data", None)
+        gates = getattr(runtime, "gates", None) if runtime is not None else None
+        flags = (
+            getattr(runtime, "flags", None)
+            if runtime is not None
+            else getattr(self.coordinator, "flags", None)
+        )
+        snapshot: Dict[str, Any] = {}
+        builder = getattr(self.coordinator, "command_snapshot", None)
+        if callable(builder):
+            try:
+                candidate = builder()
+                if isinstance(candidate, dict):
+                    snapshot = candidate
+            except Exception:  # pragma: no cover - defensive read-only view
+                snapshot = {}
+        diag = self._json("planner/diag/state")
+        return auto_ignite_diagnostic_view(gates, flags, snapshot, diag)
+
     @property
     def extra_state_attributes(self) -> Dict[str, Any]:
+        view = self._m5_view()
+        current = self._json("authority/state").get("auto_ignite")
         return _merge_attrs(
             super().extra_state_attributes,
             {
-                "locked": True,
-                "lock_reason": "m0_auto_ignite_locked",
+                "locked": bool(view.get("locked", True)),
+                "lock_reason": view.get("lock_reason") or "auto_ignite_locked",
                 "m0_forced_off": True,
+                "forced_false": True,
+                "capability_locked": bool(view.get("locked", True)),
+                "firmware_capability": bool(view.get("firmware_capability", False)),
+                "auto_ignite_capability": bool(
+                    view.get("auto_ignite_capability", False)
+                ),
+                "u1_resolved": bool(view.get("u1_resolved", False)),
+                "kill_switch_active": bool(view.get("kill_switch_active", False)),
+                "firmware_auto_ignite": current,
+                "effective_auto_ignite": bool(
+                    view.get("effective_auto_ignite", False)
+                ),
+                "retroactive_ignition": False,
+                "immediate_ignition_on_enable": False,
+                "ignition_count_today": view.get("ignition_count_today"),
+                "max_ignitions_per_day": MAX_IGNITIONS_PER_DAY,
+                "read_only": True,
             },
         )
 
@@ -623,9 +666,24 @@ class PlannerIgnitionCountSensor(EdilkaminSensor):
     @property
     def extra_state_attributes(self) -> Dict[str, Any]:
         value = self._json("planner/diag/state")
+        count = value.get("ignition_count_today")
+        read_only_count = (
+            count
+            if isinstance(count, int) and not isinstance(count, bool) and count >= 0
+            else None
+        )
         return _merge_attrs(
             super().extra_state_attributes,
-            {"last_ignition_date": value.get("last_ignition_date")},
+            {
+                "last_ignition_date": value.get("last_ignition_date"),
+                "max_per_day": MAX_IGNITIONS_PER_DAY,
+                "max_ignitions_per_day": MAX_IGNITIONS_PER_DAY,
+                "read_only": True,
+                "firmware_counter": True,
+                "auto_ignite_does_not_trigger_immediate_ignition": True,
+                "ignition_count_today": read_only_count,
+                "retroactive_ignition": False,
+            },
         )
 
 

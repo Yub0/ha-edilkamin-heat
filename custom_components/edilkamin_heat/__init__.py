@@ -1,4 +1,4 @@
-"""Edilkamin Heat custom integration — M4 offline, gates locked, 0 publish."""
+"""Edilkamin Heat custom integration — M5 offline, gates locked, 0 publish."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -142,6 +142,10 @@ async def _async_handle_set_capability_flags(hass: HomeAssistant, call: ServiceC
                 "capability_flags_refused: {error}".format(error=merged_error)
             )
         new_flags = from_options(merged_flags, gates=gates).to_dict()
+        kill_switched = (
+            bool(new_flags.get("auto_ignite_kill_switch", False))
+            != bool(current_flags.get("auto_ignite_kill_switch", False))
+        )
         new_options = dict(current_options)
         new_options[CONF_FLAGS] = new_flags
         hass.config_entries.async_update_entry(entry, options=new_options)
@@ -154,6 +158,13 @@ async def _async_handle_set_capability_flags(hass: HomeAssistant, call: ServiceC
                 flags=new_flags,
                 user_id=user_id,
             )
+            if kill_switched:
+                runtime.coordinator.record_event(
+                    "auto_ignite_kill_switch_engaged"
+                    if new_flags.get("auto_ignite_kill_switch") is True
+                    else "auto_ignite_kill_switch_released",
+                    user_id=user_id,
+                )
 
 
 def _acknowledge_schema() -> vol.Schema:

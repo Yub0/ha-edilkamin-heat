@@ -27,6 +27,7 @@ GATE_FIELDS = {
     "g_s2",
     "g_s3a",
     "g_s3",
+    "u1_resolved",
     "manual_contract_validated",
     "program_toggle_contract_validated",
     "reset_alarm_contract_validated",
@@ -116,8 +117,19 @@ class AutoIgniteGatesNeverReadyTest(unittest.TestCase):
     def test_auto_ignite_gates_always_false(self):
         self.assertFalse(gates_mod.locked_gates().auto_ignite_gates_ready())
         self.assertFalse(gates_mod.m3_unlocked_gates().auto_ignite_gates_ready())
-        all_true = GateStatus(**{name: True for name in GATE_FIELDS})
-        self.assertFalse(all_true.auto_ignite_gates_ready())
+        m4 = gates_mod.m4_unlocked_gates()
+        self.assertFalse(m4.auto_ignite_gates_ready())
+        # Without the explicit U1 resolved gate, even all other gates open
+        # never unlock auto_ignite (default/live stay locked).
+        all_but_u1 = GateStatus(
+            **{
+                name: (False if name == "u1_resolved" else True)
+                for name in GATE_FIELDS
+            }
+        )
+        self.assertFalse(all_but_u1.auto_ignite_gates_ready())
+        # Only the test-only M5 helper opens the M5 gate.
+        self.assertTrue(gates_mod.m5_unlocked_gates().auto_ignite_gates_ready())
 
 
 class GateStatusFromMappingTest(unittest.TestCase):

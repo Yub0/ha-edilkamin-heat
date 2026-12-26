@@ -31,7 +31,8 @@
           "parent_actions": "Parent actions (M3 coded, locked until gates)",
           "admin_planning": "Admin schedule editing (locked until M4 gates; 0 publish live)",
           "deadman": "Dead-man (out of scope)",
-          "safe_reset_admin": "Safe / reset admin (M3 coded, locked until gates)"
+          "safe_reset_admin": "Safe / reset admin (M3 coded, locked until gates)",
+          "auto_ignite_kill_switch": "Auto ignite emergency kill-switch (local admin flag, forces false, 0 publish)"
         }
       },
       "reconfigure": {
@@ -71,7 +72,8 @@
           "parent_actions": "Parent actions (M3 coded, locked until gates)",
           "admin_planning": "Admin schedule editing (locked until M4 gates; 0 publish live)",
           "deadman": "Dead-man (out of scope)",
-          "safe_reset_admin": "Safe / reset admin (M3 coded, locked until gates)"
+          "safe_reset_admin": "Safe / reset admin (M3 coded, locked until gates)",
+          "auto_ignite_kill_switch": "Auto ignite emergency kill-switch (local admin flag, forces false, 0 publish)"
         }
       }
     },
@@ -253,7 +255,7 @@
   "services": {
     "set_capability_flags": {
       "name": "Set capability flags",
-      "description": "Admin-only local update of capability flags. In offline M3 mode gates stay locked: observe=true and alerts only, active flags refused, auto_ignite=true always refused. No MQTT publish.",
+      "description": "Admin-only local update of capability flags. In locked offline mode gates stay locked: observe=true and alerts only, active flags refused, auto_ignite=true always refused (auto_ignite_locked), deadman out of scope. auto_ignite_kill_switch is a local emergency kill-switch flag: it forces auto_ignite=false and blocks any true request. This service never publishes MQTT.",
       "fields": {
         "config_entry_id": {
           "name": "Config entry ID",
@@ -289,7 +291,11 @@
         },
         "auto_ignite": {
           "name": "Auto ignite",
-          "description": "Locked false (true always refused)."
+          "description": "Locked false live (true refused with auto_ignite_locked); accepted only in offline tests with M5 gates."
+        },
+        "auto_ignite_kill_switch": {
+          "name": "Auto ignite emergency kill-switch",
+          "description": "Local admin kill-switch: forces auto_ignite=false, blocks any true request and journals. 0 publish live."
         }
       }
     },
@@ -562,8 +568,8 @@
       }
     },
     "set_auto_ignite": {
-      "name": "Set auto ignite (locked)",
-      "description": "Admin action: auto_ignite=true always refused (auto_ignite_locked), false is a local no-op (0 publish, 0 write). Never active in M3.",
+      "name": "Set auto ignite (M5 gated, locked live)",
+      "description": "Strict admin. Live/default: auto_ignite=true is refused (auto_ignite_locked, 0 publish). Accepted only when every offline/test M5 condition is met: strong gates (G-S3a + G-S3 + U1 resolved), dedicated flag, observe=false, admin role, strong explicit two-step confirmation (confirmed=true), esp authority, online fresh bridge, no in-flight write, no safe/alarm/uncertain/suspended/failsafe, firmware auto_ignite capability and U1 explicitly announced, kill-switch inactive. A single authority/set qos=0 retain=false <=96 bytes publish max, no retry. Firmware rejected:u1_unresolved is mapped to a clear FR/EN refusal and never a success. false is a local no-op except kill-switch (under M5 test gates and confirmed=true, a single authority/set auto_ignite=false deactivation may be published; never live). Enabling never triggers an immediate or retroactive ignition; firmware counter <= 1/day (read-only).",
       "fields": {
         "config_entry_id": {
           "name": "Config entry ID",
@@ -571,11 +577,11 @@
         },
         "confirmed": {
           "name": "Confirmed",
-          "description": "Explicit two-step confirmation (strict boolean true)."
+          "description": "Strong explicit two-step confirmation (strict boolean true)."
         },
         "auto_ignite": {
           "name": "Auto ignite",
-          "description": "Must stay false; true refused."
+          "description": "true refused live (auto_ignite_locked); false local no-op except kill-switch deactivation under M5 test gates."
         },
         "enabled": {
           "name": "Enabled alias",

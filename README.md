@@ -1,15 +1,23 @@
-# Edilkamin Heat — intégration Home Assistant (M4 hors ligne, verrouillé)
+# Edilkamin Heat — intégration Home Assistant (M5 hors ligne, verrouillé)
 
 Intégration custom Home Assistant `edilkamin_heat` pour superviser un poêle à
 pellets Edilkamin équipé d'un pont ESP32 publiant le contrat MQTT
 `edilkamin/<bridge_id>/...` (firmware planner RC1f).
 
-> **Statut M4 — éditeur de planning admin codé derrière flags/gates,
-> verrouillé hors ligne (phase `M4-locked-offline`, 0 publish garanti).**
+> **Statut M5 — `auto_ignite` codé derrière gates/flags fortes et kill-switch,
+> verrouillé hors ligne (phase `M5-locked-offline`, 0 publish garanti).**
 > - **Aucune publication MQTT en live** : gates `locked_gates()` non
->   configurables par options, `observe=True`, `admin_planning` clampé `False`
->   (sauf gates M4 simulées en tests), publisher live `_m0_publish_disabled`
->   qui lève ; 0 publish garanti.
+>   configurables par options, `observe=True`, `auto_ignite=False` et
+>   `admin_planning=False` clampés (sauf gates M4/M5 simulées en tests),
+>   publisher live `_m0_publish_disabled` qui lève ; 0 publish garanti.
+> - **M5 `auto_ignite` derrière gates fortes (G-S3a + G-S3 + U1 + capacité
+>   firmware annoncée)** : flag dédié, observe=false, admin serveur,
+>   confirmation forte 2 temps, autorité esp, pont frais, aucun vol/safe/
+>   alarme/incertain/suspendu/failsafe, kill-switch local admin. En test
+>   seulement : 1 publish max `authority/set` `auto_ignite:true` qos=0
+>   retain=False. `rejected:u1_unresolved` jamais succès, aucun retry, aucun
+>   allumage rétroactif/immédiat, compteur firmware ≤ 1/jour (lecture seule).
+>   Détails : [docs/M5_AUTO_IGNITE.md](docs/M5_AUTO_IGNITE.md).
 > - **Éditeur de planning M4 codé et testé hors ligne** : modèle pur miroir
 >   firmware (`schedule.py`), brouillon local par pont persisté (`Store`
 >   `edilkamin_heat.<bridge>.schedule_draft`), adoption du poêle, publication
@@ -27,6 +35,38 @@ pellets Edilkamin équipé d'un pont ESP32 publiant le contrat MQTT
 >   `command_services.py`, builders canoniques, confirmations 2 temps,
 >   autorité/admin stricts) mais refusées par défaut tant que les gates M3
 >   (`L0`, `P0 fermés`, `G-S1`, `G-S2`) ne sont pas levées.
+
+## M5 — `auto_ignite` gaté hors ligne + kill-switch (0 publish)
+
+- **Verrouillage live inchangé** : `gates=locked_gates()`, `observe=True`,
+  `auto_ignite=False`, publisher `_m0_publish_disabled` qui lève. 0 publish
+  garanti.
+- **Gates M5 fortes** : `GateStatus.auto_ignite_gates_ready()` exige M3 +
+  `g_s3a` + `g_s3` + `u1_resolved` ; helper de test uniquement
+  `m5_unlocked_gates()`. La capacité firmware doit en plus être explicitement
+  annoncée par un champ optionnel tolérant de `planner/diag/state`
+  (`auto_ignite_capability`, `u1_resolved`) ; absent ⇒ verrouillé
+  (`firmware_capability_missing` / `u1_unresolved`). Aucun nouvel abonnement
+  MQTT, contrat 18 topics inchangé.
+- **Flag/kill-switch** : `auto_ignite` accepté seulement avec gates M5 prêtes
+  en test ; `auto_ignite_kill_switch` local admin (via `set_capability_flags`,
+  0 publish live, journalisé) force `auto_ignite=False` et bloque toute
+  demande `true` (`auto_ignite_kill_switch_active`). Sous gates M5 test
+  uniquement, `set_auto_ignite(false)` confirmé peut publier une fois
+  `authority/set auto_ignite:false` pour désactivation.
+- **Service/gateway** : `set_auto_ignite` admin strict, confirmation forte
+  2 temps, refus typés 0 publish (`auto_ignite_locked`,
+  `capability_locked_until_m5`, `firmware_capability_missing`,
+  `u1_unresolved`, `confirm_required`, `role_forbidden`, etc.), 1 publish max
+  test-only `authority/set` `auto_ignite:true` ≤96 o qos=0 retain=False ;
+  `rejected:u1_unresolved` mappé FR/EN jamais succès ; timeout incertain
+  verrouillé sans retry ; aucun allumage rétroactif/immédiat ; compteur
+  firmware ≤ 1/jour en lecture seule.
+- **UI/observabilité** : panneau admin verrouillé avec raison lisible,
+  capacité/U1/kill-switch/plafond affichés, aucun appel JS `set_auto_ignite`
+  ni `auto_ignite:true` ; capteur `auto_ignite` et diagnostics enrichis
+  (verrou, raison, capability, kill-switch, compteur). Docs dédiées :
+  [docs/M5_AUTO_IGNITE.md](docs/M5_AUTO_IGNITE.md).
 
 ## M4 — éditeur de planning admin, hors ligne (0 publish)
 
@@ -329,9 +369,11 @@ notify, contact parent caviardé, seuil de fraîcheur, flags de capacité).
 
 `edilkamin_heat.set_capability_flags` : vérifie **côté serveur** un contexte
 utilisateur authentifié **admin** (`context.user_id` + `is_admin`), refuse sans
-utilisateur (automatisation/script) ou non-admin, refuse toute capacité hors M0
-et `auto_ignite=true`, ne modifie que les options locales de l'entrée, journalise,
-et ne publie jamais. Aucun service d'action chauffage n'est enregistré en M0.
+utilisateur (automatisation/script) ou non-admin, refuse toute capacité hors
+cadre et `auto_ignite=true` en live, accepte le flag local
+`auto_ignite_kill_switch` (coupure d'urgence, force `auto_ignite=false`),
+ne modifie que les options locales de l'entrée, journalise, et ne publie
+jamais. Les services d'action M3/M4/M5 restent verrouillés par défaut.
 
 ## Contrat MQTT (rappel, lecture seule en M0)
 
@@ -409,7 +451,7 @@ Workflows CI fournis : `tests.yml` (ruff + pytest), `hassfest.yml`
   `target_real` vaut `null` dans le snapshot. `alarm_active` s'appuie sur
   `planner/state` (`failsafe:alarm`/`suspended:alarm`), `planner/last_result`
   (`ignored:alarm`) et `bridge/alert/state` (si le jeton contient `alarm`).
-- **Auto-ignite** : verrouillé `false` (lecture seule de ce que l'ESP annonce).
+- **Auto-ignite** : verrouillé `false` en live (lecture seule de ce que l'ESP annonce) ; M5 codé hors ligne derrière gates fortes + flag + kill-switch, voir [docs/M5_AUTO_IGNITE.md](docs/M5_AUTO_IGNITE.md).
 - **Divergence brouillon/ESP** et **maintenance** : entités présentes à `false`
   documenté (pas d'éditeur ni de mode maintenance en M1–M2).
 - **Dead-man** : **hors périmètre M1–M2** (décision utilisateur, réévaluation

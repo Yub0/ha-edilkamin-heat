@@ -1,4 +1,4 @@
-"""Constants for the Edilkamin Heat integration (M3 locked offline phase).
+"""Constants for the Edilkamin Heat integration (M5 locked offline phase).
 
 This module has no Home Assistant imports so it can be inspected offline.
 """
@@ -12,8 +12,8 @@ DOMAIN = "edilkamin_heat"
 NAME = "Edilkamin Heat"
 DISPLAY_NAME = "Edilkamin Chauffage"
 MANUFACTURER = "Edilkamin"
-INTEGRATION_VERSION = "0.4.0"
-INTEGRATION_PHASE = "M4-locked-offline"
+INTEGRATION_VERSION = "0.5.0"
+INTEGRATION_PHASE = "M5-locked-offline"
 DEFAULT_BRIDGE_ID = "322707E4"
 DEFAULT_ENTRY_NAME = "Edilkamin Chauffage"
 
@@ -149,6 +149,7 @@ FLAG_KEYS = (
     "deadman",
     "safe_reset_admin",
     "auto_ignite",
+    "auto_ignite_kill_switch",
 )
 
 AUTHORITY_MODES = ("ha", "shadow", "esp")

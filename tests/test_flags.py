@@ -21,6 +21,7 @@ EXPECTED_FIELDS = {
     "deadman",
     "safe_reset_admin",
     "auto_ignite",
+    "auto_ignite_kill_switch",
 }
 
 OBSERVATION_CAPABILITIES = ["alerts"]

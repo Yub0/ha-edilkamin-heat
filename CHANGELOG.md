@@ -3,6 +3,68 @@
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 versioning SemVer. `manifest.json.version` doit correspondre au tag de release.
 
+## [0.5.0] - 2026-12-26 — M5 `auto_ignite` gaté hors ligne + kill-switch (0 publish)
+
+### Ajouté
+
+- **M5 `auto_ignite` strictement hors ligne et verrouillé par défaut** :
+  phase `M5-locked-offline`, live `locked_gates()`, `observe=True`,
+  `auto_ignite=False` clampé faux, publisher `_m0_publish_disabled` qui lève
+  ⇒ **0 publish garanti**.
+- `gates.py` : champ `u1_resolved`, gates M5 fortes
+  (`m3_actions_ready() + g_s3a + g_s3 + u1_resolved`), helper test-only
+  `m5_unlocked_gates()` ; `auto_ignite_gates_ready()` reste faux en
+  défaut/live/M4.
+- `flags.py` : `auto_ignite=True` accepté uniquement avec gates M5 prêtes en
+  test (`auto_ignite_locked` sinon) ; nouveau flag local admin
+  `auto_ignite_kill_switch` (strict bool, toujours reflété, force
+  `auto_ignite=False` et bloque toute demande `true` avec
+  `auto_ignite_kill_switch_active`).
+- `auto_ignite.py` pur : extraction tolérante des annonces optionnelles
+  firmware (`planner/diag/state` : capacité `auto_ignite` et U1 résolu, absents
+  ⇒ verrouillé, contrat 18 topics inchangé, aucun nouvel abonnement MQTT),
+  raisons de verrou, messages de refus FR/EN (dont `rejected:u1_unresolved`
+  jamais succès) et vue diagnostic bornée.
+- `commands.py` : `build_authority_payload(..., allow_auto_ignite=...)`
+  test-only pour `auto_ignite=true` (mode `esp`, ≤96 o) ; confirmation
+  corrélée `authority/state` vérifie aussi `auto_ignite` cible.
+- `gateway.py` : `set_auto_ignite` via `CommandGateway` — refus typés 0
+  publish en live/défaut/M4 (`auto_ignite_locked`), gates M5/capability/U1
+  (`capability_locked_until_m5`, `u1_unresolved`,
+  `firmware_capability_missing`), rôle admin, confirmation forte 2 temps,
+  observe=false, autorité esp, pont en ligne/frais, pas d'écriture en vol, pas
+  de safe/alarme/incertain/suspendu/failsafe/maintenance, heure/planning
+  valides, kill-switch inactif ; accepté en test ⇒ 1 publish max
+  `authority/set` `auto_ignite:true` qos=0 retain=False ; `rejected:u1_unresolved`
+  mappé jamais succès sans retry ; timeout ⇒ incertain verrouillé sans retry ;
+  `set_auto_ignite(false)` no-op local sauf kill-switch (désactivation
+  `authority/set auto_ignite:false` unique sous gates M5 test + confirmation).
+- `command_services.py`/`coordinator.py`/`sensor.py`/`diagnostics.py` :
+  service admin strict `set_auto_ignite` (messages FR/EN, événements
+  journalisés), snapshot expose capacité firmware/U1/kill-switch/auto_ignite
+  courant/compteur ; capteur `auto_ignite` et diagnostics exposent verrou,
+  raison, capability, kill-switch et compteur d'allumages/jour en lecture
+  seule (plafond 1/jour, aucun allumage immédiat/rétroactif).
+- `__init__.py` : journalisation d'engagement/relâchement du kill-switch via
+  `set_capability_flags` (admin local, 0 publish live).
+- Panneau admin : `auto_ignite` toujours verrouillé avec raison lisible,
+  capacité/U1/kill-switch/plafond affichés en lecture, note M5 test-only ;
+  aucun contrôle actif, aucun `set_auto_ignite`/`auto_ignite:true` JS.
+- Documentation `docs/M5_AUTO_IGNITE.md`, README, `services.yaml`, traductions
+  FR/EN paritaires ; version `0.5.0` (manifest, pyproject, const).
+- Tests M5 purs + HA `tests/test_m5_*.py` (SpyPublisher mémoire, 0 réseau) :
+  refus live/M4/capability/U1/confirm/rôle/kill-switch 0 publish, 1 publish
+  max test-only qos=0 retain=False ≤96 o, `rejected:u1_unresolved` jamais
+  succès, timeout incertain 0 retry, aucun allumage rétroactif, non-régression
+  M0–M4.
+
+### Sécurité / limites
+
+- Aucune activation réelle, aucun déverrouillage live, aucune levée de gates,
+  aucun appel réseau/MQTT live, aucune modification de `src/`, `ha/v2/`,
+  `webflash-esp32dev/`, aucun flash/NVS/suppression (INV-11).
+- M6 (décommission v2/legacy) non exécuté dans cette release.
+
 ## [0.4.1] - 2026-12-26
 
 ### Corrigé

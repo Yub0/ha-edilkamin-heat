@@ -24,6 +24,7 @@ from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.helpers import config_validation as cv
 
+from .auto_ignite import auto_ignite_refusal_message
 from .commands import (
     ROLE_ADMIN,
     ROLE_PARENT,
@@ -677,40 +678,153 @@ async def _handle_adopt_schedule(
 async def _handle_auto_ignite(
     hass: HomeAssistant, call: ServiceCall, user_id: Optional[str]
 ) -> None:
-    entry = _resolve_target_entry(hass, call)
-    runtime = getattr(entry, "runtime_data", None)
-    coordinator = (
-        getattr(runtime, "coordinator", None) if runtime is not None else None
-    )
-    raw: Any
-    if "auto_ignite" in call.data:
-        raw = call.data.get("auto_ignite")
-    elif "enabled" in call.data:
-        raw = call.data.get("enabled")
-    elif "value" in call.data:
-        raw = call.data.get("value")
-    else:
-        raw = None
-    if raw is True:
+    """M5 auto_ignite admin service (strict admin, gateway, 0 publish live).
+
+    * ``true`` is always routed through ``CommandGateway`` which refuses with a
+      typed token unless every M5 condition is met (test-only gates, dedicated
+      flag, observe=false, admin role, explicit ``confirmed=true``, esp
+      authority, fresh online bridge, no in-flight/write, firmware capability
+      and U1 announced, no safe/alarm/uncertain/suspended/failsafe/maintenance,
+      kill-switch inactive). In live/default this is 0 publish.
+    * ``false`` is a local no-op (0 publish) except when the explicit local
+      kill-switch is engaged; under M5 test gates and ``confirmed=true`` it may
+      publish a single ``authority/set`` with ``auto_ignite:false`` (never in
+      live: gates locked and publisher disabled).
+    * A firmware ``rejected:u1_unresolved`` is mapped to a clear FR/EN refusal
+      message and is never returned as a success; no retry is ever attempted.
+    """
+    runtime, coordinator, gateway = _target_runtime(hass, call)
+    if gateway is None or runtime is None:
+        raise ServiceValidationError("no_matching_config_entry")
+
+    present: list = []
+    for key in ("auto_ignite", "enabled", "value"):
+        if key in call.data:
+            present.append(call.data.get(key))
+    if not present:
         _coordinator_event(
             coordinator,
             "command_refused",
             action=SERVICE_SET_AUTO_IGNITE,
             role=ROLE_ADMIN,
-            reason="auto_ignite_locked",
+            reason="invalid_params",
             user_id=user_id,
         )
-        raise ServiceValidationError("command_refused:auto_ignite_locked")
-    if raw is False:
+        raise ServiceValidationError("command_refused:invalid_params")
+    if any(not isinstance(value, bool) for value in present) or len(set(present)) != 1:
+        _coordinator_event(
+            coordinator,
+            "command_refused",
+            action=SERVICE_SET_AUTO_IGNITE,
+            role=ROLE_ADMIN,
+            reason="invalid_params",
+            user_id=user_id,
+        )
+        raise ServiceValidationError("command_refused:invalid_params")
+    requested = present[0]
+    confirmed = call.data.get("confirmed", False) is True
+    flags = getattr(runtime, "flags", None)
+    kill_switch = bool(
+        getattr(flags, "auto_ignite_kill_switch", False) is True
+    )
+    gates = getattr(runtime, "gates", None)
+    m5_ready = False
+    if gates is not None:
+        method = getattr(gates, "auto_ignite_gates_ready", None)
+        if callable(method):
+            try:
+                m5_ready = method() is True
+            except Exception:  # pragma: no cover - defensive
+                m5_ready = False
+
+    if requested is False and not kill_switch:
+        # Local no-op outside the kill-switch: never publishes.
         _coordinator_event(
             coordinator,
             "auto_ignite_locked_noop",
             action=SERVICE_SET_AUTO_IGNITE,
             role=ROLE_ADMIN,
             user_id=user_id,
+            reason="noop_local",
         )
         return
-    raise ServiceValidationError("command_refused:invalid_params")
+    if requested is False and kill_switch and not m5_ready:
+        # Live/default: kill-switch forces auto_ignite=false locally, 0 publish.
+        _coordinator_event(
+            coordinator,
+            "auto_ignite_kill_switch_local",
+            action=SERVICE_SET_AUTO_IGNITE,
+            role=ROLE_ADMIN,
+            user_id=user_id,
+            reason="noop_local",
+        )
+        return
+
+    snapshot: Dict[str, Any] = {}
+    if coordinator is not None:
+        snapshot_builder = getattr(coordinator, "command_snapshot", None)
+        if callable(snapshot_builder):
+            try:
+                snap = snapshot_builder()
+                if isinstance(snap, Mapping):
+                    snapshot = dict(snap)
+            except Exception:  # pragma: no cover - defensive snapshot
+                LOGGER.debug("Command snapshot failed", exc_info=True)
+    result = await gateway.async_execute(
+        SERVICE_SET_AUTO_IGNITE,
+        role=ROLE_ADMIN,
+        confirmed=confirmed,
+        params={"auto_ignite": requested},
+        snapshot=snapshot,
+    )
+    if not result.ok:
+        reason = getattr(result, "reason", "refused")
+        status = getattr(result, "status", None)
+        uncertain = bool(getattr(result, "uncertain", False))
+        if status == "rejected":
+            event = "auto_ignite_rejected"
+        elif uncertain or status == "uncertain" or reason == "uncertain_timeout":
+            event = "auto_ignite_uncertain"
+        else:
+            event = "command_refused"
+        _coordinator_event(
+            coordinator,
+            event,
+            action=SERVICE_SET_AUTO_IGNITE,
+            id=getattr(result, "id", None),
+            role=ROLE_ADMIN,
+            reason=reason,
+            user_id=user_id,
+            firmware_status=getattr(result, "firmware_status", None),
+        )
+        language = getattr(getattr(hass, "config", None), "language", "fr") or "fr"
+        message = auto_ignite_refusal_message(reason, language)
+        raise ServiceValidationError(
+            "command_refused:{reason}: {message}".format(
+                reason=reason, message=message
+            )
+        )
+    if requested is False:
+        _coordinator_event(
+            coordinator,
+            "auto_ignite_kill_switch_deactivated",
+            action=SERVICE_SET_AUTO_IGNITE,
+            id=getattr(result, "id", None),
+            role=ROLE_ADMIN,
+            user_id=user_id,
+            firmware_status=getattr(result, "firmware_status", None),
+        )
+    else:
+        _coordinator_event(
+            coordinator,
+            "auto_ignite_enabled",
+            action=SERVICE_SET_AUTO_IGNITE,
+            id=getattr(result, "id", None),
+            role=ROLE_ADMIN,
+            user_id=user_id,
+            firmware_status=getattr(result, "firmware_status", None),
+        )
+    _refresh_coordinator(coordinator)
 
 
 async def async_handle_command_service(

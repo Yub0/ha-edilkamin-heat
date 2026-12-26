@@ -238,6 +238,29 @@ FR: Dict[str, str] = {
     "admin.security.auto_ignite_reason": (
         "Verrouillé : auto_ignite=true est interdit avant les gates M5."
     ),
+    "admin.security.auto_ignite_capability": (
+        "Capacité annoncée par le firmware"
+    ),
+    "admin.security.auto_ignite_u1": "U1 résolu (firmware)",
+    "admin.security.auto_ignite_kill_switch": (
+        "Coupure d'urgence (kill-switch)"
+    ),
+    "admin.security.auto_ignite_kill_switch_active": (
+        "Active — auto_ignite forcé faux, toute demande true bloquée"
+    ),
+    "admin.security.auto_ignite_kill_switch_inactive": "Inactive",
+    "admin.security.auto_ignite_no_retroactive": (
+        "Aucun allumage rétroactif ni immédiat à l'activation ; compteur "
+        "firmware ≤ 1/jour (lecture seule)."
+    ),
+    "admin.security.auto_ignite_m5_note": (
+        "Déverrouillage M5 réservé aux tests hors ligne : service admin + "
+        "confirmation forte 2 temps ; jamais actif en live."
+    ),
+    "admin.security.lock_auto_ignite": (
+        "Allumage automatique — verrouillé jusqu'à M5 (G-S3a, G-S3, U1, "
+        "capacité firmware)"
+    ),
     "admin.security.maintenance": "Maintenance",
     "admin.security.maintenance_note": "Non configurable en M1-M2.",
     "admin.security.safe": "Mode safe",
@@ -751,6 +774,27 @@ EN: Dict[str, str] = {
     "admin.security.auto_ignite_locked": "Locked false",
     "admin.security.auto_ignite_reason": (
         "Locked: auto_ignite=true is forbidden before M5 gates."
+    ),
+    "admin.security.auto_ignite_capability": (
+        "Firmware-announced capability"
+    ),
+    "admin.security.auto_ignite_u1": "U1 resolved (firmware)",
+    "admin.security.auto_ignite_kill_switch": "Emergency kill-switch",
+    "admin.security.auto_ignite_kill_switch_active": (
+        "Active — auto_ignite forced false, any true request blocked"
+    ),
+    "admin.security.auto_ignite_kill_switch_inactive": "Inactive",
+    "admin.security.auto_ignite_no_retroactive": (
+        "No retroactive or immediate ignition on enable; firmware counter "
+        "≤ 1/day (read-only)."
+    ),
+    "admin.security.auto_ignite_m5_note": (
+        "M5 unlock is test-only offline: admin service + strong two-step "
+        "confirmation; never active live."
+    ),
+    "admin.security.lock_auto_ignite": (
+        "Automatic ignition — locked until M5 (G-S3a, G-S3, U1, firmware "
+        "capability)"
     ),
     "admin.security.maintenance": "Maintenance",
     "admin.security.maintenance_note": "Not configurable in M1-M2.",

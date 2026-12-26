@@ -31,7 +31,8 @@
           "parent_actions": "Actions parent (codées M3, verrouillées jusqu'aux gates)",
           "admin_planning": "Édition planning admin (verrouillée jusqu'aux gates M4 ; 0 publish en live)",
           "deadman": "Dead-man (hors périmètre)",
-          "safe_reset_admin": "Safe / reset admin (codés M3, verrouillés jusqu'aux gates)"
+          "safe_reset_admin": "Safe / reset admin (codés M3, verrouillés jusqu'aux gates)",
+          "auto_ignite_kill_switch": "Coupure d'urgence auto_ignite (flag local admin, force faux, 0 publish)"
         }
       },
       "reconfigure": {
@@ -71,7 +72,8 @@
           "parent_actions": "Actions parent (codées M3, verrouillées jusqu'aux gates)",
           "admin_planning": "Édition planning admin (verrouillée jusqu'aux gates M4 ; 0 publish en live)",
           "deadman": "Dead-man (hors périmètre)",
-          "safe_reset_admin": "Safe / reset admin (codés M3, verrouillés jusqu'aux gates)"
+          "safe_reset_admin": "Safe / reset admin (codés M3, verrouillés jusqu'aux gates)",
+          "auto_ignite_kill_switch": "Coupure d'urgence auto_ignite (flag local admin, force faux, 0 publish)"
         }
       }
     },
@@ -253,7 +255,7 @@
   "services": {
     "set_capability_flags": {
       "name": "Définir les capacités",
-      "description": "Mise à jour locale admin des capacités. En mode M3 hors ligne, les gates restent verrouillées : observe=true et alerts seulement, flags actifs refusés, auto_ignite=true toujours refusé. Aucune publication MQTT.",
+      "description": "Mise à jour locale admin des capacités. En mode verrouillé hors ligne, les gates restent verrouillées : observe=true et alerts seulement, flags actifs refusés, auto_ignite=true toujours refusé (auto_ignite_locked), deadman hors périmètre. auto_ignite_kill_switch est un flag local de coupure d'urgence : force auto_ignite=false et bloque toute demande true. Aucune publication MQTT.",
       "fields": {
         "config_entry_id": {
           "name": "Identifiant de configuration",
@@ -289,7 +291,11 @@
         },
         "auto_ignite": {
           "name": "Allumage automatique",
-          "description": "Verrouillé faux (true toujours refusé)."
+          "description": "Verrouillé faux en live (true refusé avec auto_ignite_locked) ; accepté uniquement en tests hors ligne avec gates M5."
+        },
+        "auto_ignite_kill_switch": {
+          "name": "Coupure d’urgence auto_ignite",
+          "description": "Kill-switch local admin : force auto_ignite=false, bloque toute demande true et journalise. 0 publish en live."
         }
       }
     },
@@ -562,8 +568,8 @@
       }
     },
     "set_auto_ignite": {
-      "name": "Allumage automatique (verrouillé)",
-      "description": "Action admin : auto_ignite=true toujours refusé (auto_ignite_locked), false est un no-op local (0 publish, 0 écriture). Jamais actif en M3.",
+      "name": "Allumage automatique (M5 gaté, verrouillé live)",
+      "description": "Admin strict. En live/défaut, auto_ignite=true est refusé (auto_ignite_locked, 0 publish). Accepté uniquement si TOUTES les conditions M5 hors ligne/test sont réunies : gates fortes (G-S3a + G-S3 + U1 résolu), flag dédié, observe=false, rôle admin, confirmation forte explicite (confirmed=true, deux temps), autorité esp, pont en ligne et frais, aucune écriture en vol, pas de safe/alarme/incertain/suspendu/failsafe, capacité auto_ignite et U1 explicitement annoncées par le firmware, kill-switch inactif. Un seul authority/set qos=0 retain=false <=96 o, aucun retry. Le refus firmware rejected:u1_unresolved est mappé en message FR/EN et jamais en succès. false est un no-op local sauf kill-switch (sous gates M5 test et confirmed=true, une désactivation authority/set auto_ignite=false unique possible ; jamais en live). Aucun allumage immédiat ou rétroactif ; compteur firmware <= 1/jour (lecture seule).",
       "fields": {
         "config_entry_id": {
           "name": "Identifiant de configuration",
@@ -571,11 +577,11 @@
         },
         "confirmed": {
           "name": "Confirmé",
-          "description": "Confirmation explicite en deux temps (booléen strict true)."
+          "description": "Confirmation forte explicite en deux temps (booléen strict true)."
         },
         "auto_ignite": {
           "name": "Allumage automatique",
-          "description": "Doit rester faux ; vrai refusé."
+          "description": "true refusé en live (auto_ignite_locked) ; false no-op local sauf désactivation kill-switch sous gates M5 test."
         },
         "enabled": {
           "name": "Alias activé",

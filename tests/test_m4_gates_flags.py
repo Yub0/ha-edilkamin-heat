@@ -23,6 +23,7 @@ GATE_FIELDS = (
     "g_s2",
     "g_s3a",
     "g_s3",
+    "u1_resolved",
     "manual_contract_validated",
     "program_toggle_contract_validated",
     "reset_alarm_contract_validated",
@@ -87,6 +88,7 @@ class M4PlanningGatesTest(unittest.TestCase):
         for extension in (
             "g_s3a",
             "g_s3",
+            "u1_resolved",
             "manual_contract_validated",
             "program_toggle_contract_validated",
             "reset_alarm_contract_validated",
@@ -108,8 +110,14 @@ class M4PlanningGatesTest(unittest.TestCase):
 
     def test_auto_ignite_gates_never_ready_even_m4_unlocked(self):
         self.assertFalse(gates_mod.m4_unlocked_gates().auto_ignite_gates_ready())
-        self.assertFalse(self._all_true().auto_ignite_gates_ready())
+        # M4 gates plus G-S3a/G-S3 but U1 unresolved stays locked.
+        self.assertFalse(
+            self._all_true(u1_resolved=False).auto_ignite_gates_ready()
+        )
         self.assertFalse(gates_mod.auto_ignite_gates_ready())
+        # Only the test-only M5 helper opens M5, never m4_unlocked_gates.
+        self.assertTrue(gates_mod.m5_unlocked_gates().auto_ignite_gates_ready())
+        self.assertFalse(gates_mod.m5_unlocked_gates(u1_resolved=False).auto_ignite_gates_ready())
 
     def test_gate_status_from_mapping_strict_includes_m4(self):
         mapped = gates_mod.gate_status_from_mapping(
@@ -254,7 +262,12 @@ class AdminPlanningFlagGatesTest(unittest.TestCase):
             None,
             gates_mod.m3_unlocked_gates(),
             gates_mod.m4_unlocked_gates(),
-            GateStatus(**{name: True for name in GATE_FIELDS}),
+            GateStatus(
+                **{
+                    name: (False if name == "u1_resolved" else True)
+                    for name in GATE_FIELDS
+                }
+            ),
         ):
             with self.subTest(gates=gates):
                 self.assertEqual(
