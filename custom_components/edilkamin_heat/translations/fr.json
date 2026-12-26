@@ -639,7 +639,7 @@
     },
     "schedule_save_draft": {
       "name": "Enregistrer le brouillon de planning",
-      "description": "Action admin locale (0 publish, autorisée en observation/shadow). Valide le planning selon les règles firmware et les règles produit (17–23 °C par pas de 1 °C, outside eco). Refus command_refused:invalid_schedule:<token> si invalide. Persiste uniquement le brouillon local par pont ; jamais appliqué ni publié.",
+      "description": "Action admin locale (0 publish, autorisée en observation/shadow). Valide le planning selon les règles firmware et les règles produit (17–23 °C par pas de 1 °C, outside eco). Refus command_refused:invalid_schedule:token si invalide. Persiste uniquement le brouillon local par pont ; jamais appliqué ni publié.",
       "fields": {
         "config_entry_id": {
           "name": "Identifiant de configuration",

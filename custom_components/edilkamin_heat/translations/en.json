@@ -639,7 +639,7 @@
     },
     "schedule_save_draft": {
       "name": "Save schedule draft",
-      "description": "Admin-only local action (0 publish, allowed in observe/shadow). Validates the schedule with firmware and product rules (17–23 °C step 1 °C, outside eco). Refused with command_refused:invalid_schedule:<token> when invalid. Persists only the per-bridge local draft; never applied or published.",
+      "description": "Admin-only local action (0 publish, allowed in observe/shadow). Validates the schedule with firmware and product rules (17–23 °C step 1 °C, outside eco). Refused with command_refused:invalid_schedule:token when invalid. Persists only the per-bridge local draft; never applied or published.",
       "fields": {
         "config_entry_id": {
           "name": "Config entry ID",

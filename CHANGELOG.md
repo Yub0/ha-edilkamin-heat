@@ -3,6 +3,13 @@
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 versioning SemVer. `manifest.json.version` doit correspondre au tag de release.
 
+## [0.4.1] - 2026-12-26
+
+### Corrigé
+
+- Conformité hassfest/HACS : dépendance `http` déclarée, traductions sans balise HTML, icône brand dans `custom_components/edilkamin_heat/brand/icon.png`.
+- CI : jobs Python 3.14.2 sur `ubuntu-24.04` (version disponible).
+
 ## [Unreleased]
 
 ### Ajouté

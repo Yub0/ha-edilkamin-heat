@@ -1,13 +1,18 @@
 {
   "domain": "edilkamin_heat",
   "name": "Edilkamin Heat",
-  "codeowners": ["@Yub0"],
+  "codeowners": [
+    "@Yub0"
+  ],
   "config_flow": true,
-  "dependencies": ["mqtt"],
+  "dependencies": [
+    "mqtt",
+    "http"
+  ],
   "documentation": "https://github.com/Yub0/ha-edilkamin-heat",
   "integration_type": "device",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/Yub0/ha-edilkamin-heat/issues",
   "quality_scale": "custom",
-  "version": "0.4.0"
+  "version": "0.4.1"
 }

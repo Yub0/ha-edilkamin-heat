@@ -579,7 +579,7 @@ schedule_save_draft:
     Admin-only local schedule draft save (0 publish, allowed in observe/shadow).
     Validates the schedule with firmware parity rules and product publication
     rules (17–23 °C step 1 °C, outside eco). Invalid schedules are refused with
-    command_refused:invalid_schedule:<token>. Persists only the per-bridge local
+    command_refused:invalid_schedule:token. Persists only the per-bridge local
     draft Store; never applies or publishes anything.
   fields:
     config_entry_id:
