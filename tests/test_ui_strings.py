@@ -96,12 +96,12 @@ class CanonicalMessagesTest(unittest.TestCase):
     def test_exact_french_canonical_messages(self):
         self.assertEqual(
             ui.PARENT_MESSAGE_UNREACHABLE,
-            "Le chauffage ne répond pas. Utilisez la télécommande.",
+            "Le chauffage ne répond pas. Vous pouvez utiliser la télécommande.",
         )
         self.assertEqual(
             ui.PARENT_MESSAGE_SECURITY,
-            "Le chauffage s'est arrêté. Il ne redémarre pas tout seul. "
-            "Utilisez la télécommande.",
+            "Le chauffage s'est arrêté. "
+            "Vous pouvez le rallumer avec la télécommande.",
         )
         self.assertEqual(
             ui.PARENT_MESSAGE_STALE,

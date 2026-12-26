@@ -204,6 +204,13 @@ redaction inchangés (0 publish).
 
 - Callbacks MQTT (coordinateur et probe config flow) marqués `@callback` : exécution sur la boucle événementielle HA 2026.12, plus d'appels `async_write_ha_state`/`async_create_task` depuis un `SyncWorker` (cause des entités non créées / erreurs thread-safety).
 
+## [0.5.2] - 2026-12-26
+
+### Corrigé
+
+- Message parent « chauffage arrêté » adouci et factuel : suppression de « Il ne redémarre pas tout seul » (faux si le chrono du poêle est actif) et de l'injonction ; « Vous pouvez le rallumer avec la télécommande. »
+- Anglais aligné (« You can turn it back on with the remote control. »).
+
 ## [Unreleased]
 
 ### Ajouté

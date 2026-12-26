@@ -765,7 +765,7 @@ class ParentMessagesTest(unittest.TestCase):
     def test_canonical_messages_exact_and_no_jargon(self):
         self.assertEqual(
             alerts.PARENT_MESSAGE_UNREACHABLE,
-            "Le chauffage ne répond pas. Utilisez la télécommande.",
+            "Le chauffage ne répond pas. Vous pouvez utiliser la télécommande.",
         )
         self.assertEqual(
             alerts.PARENT_MESSAGE_UNREACHABLE,
@@ -773,8 +773,8 @@ class ParentMessagesTest(unittest.TestCase):
         )
         self.assertEqual(
             alerts.PARENT_MESSAGE_SECURITY,
-            "Le chauffage s'est arrêté. Il ne redémarre pas tout seul. "
-            "Utilisez la télécommande.",
+            "Le chauffage s'est arrêté. "
+            "Vous pouvez le rallumer avec la télécommande.",
         )
         self.assertEqual(
             alerts.PARENT_MESSAGE_SECURITY, ui_strings.PARENT_MESSAGE_SECURITY

@@ -43,7 +43,7 @@ pellets Edilkamin équipé d'un pont ESP32 publiant le contrat MQTT
 >   autorité/admin stricts) mais refusées par défaut tant que les gates M3
 >   (`L0`, `P0 fermés`, `G-S1`, `G-S2`) ne sont pas levées.
 >
-> **Statut UI (v0.5.1) — refonte UX/UI produit** : panneau parent épuré
+> **Statut UI (v0.5.2) — refonte UX/UI produit** : panneau parent épuré
 > (température voulue dominante, phrase d'état unique, Confort/Éco,
 > « Plus chaud 2 h », Arrêter/Reprendre, mode manuel et graphiques repliés),
 > silence nominal, incidents courts et uniques (télécommande/contact

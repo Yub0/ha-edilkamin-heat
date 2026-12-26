@@ -153,11 +153,11 @@ REQUIRED_PARENT_FR = {
     "parent.read_only": "Affichage seul",
     "parent.incident.stale": "Les informations ne sont pas à jour.",
     "parent.incident.unreachable": "Le chauffage ne répond pas.",
-    "parent.incident.help_remote": "Utilisez la télécommande.",
+    "parent.incident.help_remote": "Vous pouvez utiliser la télécommande.",
     "parent.incident.help_contact": "Ou appelez {contact}.",
     "parent.incident.safety": "Le chauffage s'est arrêté.",
     "parent.incident.safety_help": (
-        "Il ne redémarre pas tout seul. Utilisez la télécommande."
+        "Vous pouvez le rallumer avec la télécommande."
     ),
     "parent.manual.title": "Chauffage en continu",
     "parent.manual.temperature": "Température",
@@ -763,12 +763,12 @@ class CanonicalAndAlertsCopyTest(unittest.TestCase):
     def test_ui_canonical_parent_messages_exact(self):
         self.assertEqual(
             ui.PARENT_MESSAGE_UNREACHABLE,
-            "Le chauffage ne répond pas. Utilisez la télécommande.",
+            "Le chauffage ne répond pas. Vous pouvez utiliser la télécommande.",
         )
         self.assertEqual(
             ui.PARENT_MESSAGE_SECURITY,
-            "Le chauffage s'est arrêté. Il ne redémarre pas tout seul. "
-            "Utilisez la télécommande.",
+            "Le chauffage s'est arrêté. "
+            "Vous pouvez le rallumer avec la télécommande.",
         )
         self.assertEqual(
             ui.PARENT_MESSAGE_STALE,
@@ -1645,18 +1645,18 @@ class UiKitDocAndReleaseTest(unittest.TestCase):
         self.assertRegex(plain, r"2026\.12\.3|validation visuelle")
 
     def test_version_0_5_1_everywhere(self):
-        self.assertEqual(const.INTEGRATION_VERSION, "0.5.1")
+        self.assertEqual(const.INTEGRATION_VERSION, "0.5.2")
         manifest = json.loads(
             (PACKAGE_DIR / "manifest.json").read_text(encoding="utf-8")
         )
-        self.assertEqual(manifest["version"], "0.5.1")
+        self.assertEqual(manifest["version"], "0.5.2")
         pyproject = (INTEGRATION_ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('version = "0.5.1"', pyproject)
+        self.assertIn('version = "0.5.2"', pyproject)
         changelog = (INTEGRATION_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         self.assertIn("## [0.5.1]", changelog)
         self.assertIn("0.5.0", changelog)
         readme = (INTEGRATION_ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("0.5.1", readme)
+        self.assertIn("0.5.2", readme)
 
 
 if __name__ == "__main__":

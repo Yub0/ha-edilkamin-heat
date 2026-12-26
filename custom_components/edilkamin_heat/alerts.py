@@ -128,11 +128,11 @@ TARGET_TOLERANCE_C = 0.4
 
 #: Canonical parent messages (zero jargon, used for the two parent cases).
 PARENT_MESSAGE_SECURITY = (
-    "Le chauffage s'est arrêté. Il ne redémarre pas tout seul. "
-    "Utilisez la télécommande."
+    "Le chauffage s'est arrêté. "
+    "Vous pouvez le rallumer avec la télécommande."
 )
 PARENT_MESSAGE_UNREACHABLE = (
-    "Le chauffage ne répond pas. Utilisez la télécommande."
+    "Le chauffage ne répond pas. Vous pouvez utiliser la télécommande."
 )
 
 ABNORMAL_RESET_REASONS = ("PANIC", "INT_WDT", "TASK_WDT", "WDT", "BROWNOUT")

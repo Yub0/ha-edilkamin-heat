@@ -17,11 +17,11 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 #: Canonical parent messages (v0.5.1 contract, zero jargon).
 PARENT_MESSAGE_UNREACHABLE = (
-    "Le chauffage ne répond pas. Utilisez la télécommande."
+    "Le chauffage ne répond pas. Vous pouvez utiliser la télécommande."
 )
 PARENT_MESSAGE_SECURITY = (
-    "Le chauffage s'est arrêté. Il ne redémarre pas tout seul. "
-    "Utilisez la télécommande."
+    "Le chauffage s'est arrêté. "
+    "Vous pouvez le rallumer avec la télécommande."
 )
 PARENT_MESSAGE_STALE = "Les informations ne sont pas à jour."
 
@@ -111,11 +111,11 @@ FR: Dict[str, str] = {
     "parent.state.suspended": "Chauffage en pause",
     "parent.incident.stale": "Les informations ne sont pas à jour.",
     "parent.incident.unreachable": "Le chauffage ne répond pas.",
-    "parent.incident.help_remote": "Utilisez la télécommande.",
+    "parent.incident.help_remote": "Vous pouvez utiliser la télécommande.",
     "parent.incident.help_contact": "Ou appelez {contact}.",
     "parent.incident.safety": "Le chauffage s'est arrêté.",
     "parent.incident.safety_help": (
-        "Il ne redémarre pas tout seul. Utilisez la télécommande."
+        "Vous pouvez le rallumer avec la télécommande."
     ),
     "parent.action.stop": "Arrêter",
     "parent.action.warmer": "Monter de 1 °C",
@@ -654,11 +654,11 @@ EN: Dict[str, str] = {
     "parent.state.suspended": "Heating paused",
     "parent.incident.stale": "Information is not up to date.",
     "parent.incident.unreachable": "Heating is not responding.",
-    "parent.incident.help_remote": "Use the remote control.",
+    "parent.incident.help_remote": "You can use the remote control.",
     "parent.incident.help_contact": "Or call {contact}.",
     "parent.incident.safety": "Heating has stopped.",
     "parent.incident.safety_help": (
-        "It will not restart by itself. Use the remote control."
+        "You can turn it back on with the remote control."
     ),
     "parent.action.stop": "Stop",
     "parent.action.warmer": "Raise by 1 °C",
@@ -1165,10 +1165,10 @@ PARENT_MESSAGES: Dict[str, Dict[str, str]] = {
         "stale": PARENT_MESSAGE_STALE,
     },
     "en": {
-        "unreachable": "Heating is not responding. Use the remote control.",
+        "unreachable": "Heating is not responding. You can use the remote control.",
         "security": (
             "Heating has stopped. It will not restart by itself. "
-            "Use the remote control."
+            "You can use the remote control."
         ),
         "stale": "Information is not up to date.",
     },
