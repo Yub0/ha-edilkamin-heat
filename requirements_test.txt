@@ -1,0 +1,4 @@
+# Test environment aligned with Home Assistant 2026.12.3 / Python 3.14.2.
+# Use pytest-homeassistant only (do not install the legacy custom-component extra).
+pytest-homeassistant==2026.12.3
+ruff>=0.8.0

@@ -1,0 +1,51 @@
+{
+  "source": "Derived read-only from src/PlannerMqtt.h caps (ScheduleSetMaxBytes=1536, OverrideSetMaxBytes=256, AuthoritySetMaxBytes=96, TimeSetAdminMaxBytes=64) and tests/planner_mqtt_test.cpp padTo boundary cases.",
+  "command_suffixes": [
+    "schedule/set",
+    "override/set",
+    "authority/set",
+    "time/set"
+  ],
+  "cases": [
+    {
+      "suffix": "schedule/set",
+      "limit": 1536,
+      "base_payload": "{\"version\":1,\"slots\":[{\"id\":\"jour\",\"start\":\"07:00\",\"end\":\"21:00\",\"temperature_dc\":200},{\"id\":\"nuit\",\"start\":\"21:00\",\"end\":\"07:00\",\"temperature_dc\":170}],\"fallback\":{\"temperature_dc\":170},\"outside\":\"eco\"}",
+      "at_limit": "{\"version\":1,\"slots\":[{\"id\":\"jour\",\"start\":\"07:00\",\"end\":\"21:00\",\"temperature_dc\":200},{\"id\":\"nuit\",\"start\":\"21:00\",\"end\":\"07:00\",\"temperature_dc\":170}],\"fallback\":{\"temperature_dc\":170},\"outside\":\"eco\"}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     ",
+      "above_limit": "{\"version\":1,\"slots\":[{\"id\":\"jour\",\"start\":\"07:00\",\"end\":\"21:00\",\"temperature_dc\":200},{\"id\":\"nuit\",\"start\":\"21:00\",\"end\":\"07:00\",\"temperature_dc\":170}],\"fallback\":{\"temperature_dc\":170},\"outside\":\"eco\"}                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      ",
+      "at_limit_length": 1536,
+      "above_limit_length": 1537
+    },
+    {
+      "suffix": "override/set",
+      "limit": 256,
+      "base_payload": "{\"v\":1,\"id\":\"a\",\"action\":\"stop\"}",
+      "at_limit": "{\"v\":1,\"id\":\"a\",\"action\":\"stop\"}                                                                                                                                                                                                                                ",
+      "above_limit": "{\"v\":1,\"id\":\"a\",\"action\":\"stop\"}                                                                                                                                                                                                                                 ",
+      "at_limit_length": 256,
+      "above_limit_length": 257
+    },
+    {
+      "suffix": "authority/set",
+      "limit": 96,
+      "base_payload": "{\"v\":1,\"mode\":\"esp\",\"auto_ignite\":false}",
+      "at_limit": "{\"v\":1,\"mode\":\"esp\",\"auto_ignite\":false}                                                        ",
+      "above_limit": "{\"v\":1,\"mode\":\"esp\",\"auto_ignite\":false}                                                         ",
+      "at_limit_length": 96,
+      "above_limit_length": 97
+    },
+    {
+      "suffix": "time/set",
+      "limit": 64,
+      "base_payload": "{\"epoch\":1767000000,\"admin\":true}",
+      "at_limit": "{\"epoch\":1767000000,\"admin\":true}                               ",
+      "above_limit": "{\"epoch\":1767000000,\"admin\":true}                                ",
+      "at_limit_length": 64,
+      "above_limit_length": 65
+    }
+  ],
+  "extra": {
+    "time/set_plain_epoch_16": "0000001600000000",
+    "time/set_plain_epoch_17": "00000001600000000"
+  }
+}

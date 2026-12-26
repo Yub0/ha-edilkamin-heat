@@ -1,0 +1,613 @@
+set_capability_flags:
+  name: Set capability flags
+  description: >-
+    Admin-only local update of capability flags for one Edilkamin Heat entry.
+    In M3 offline mode the live gates stay locked and the publisher stays
+    disabled: only observe=true and the observation capability alerts are
+    accepted; active capabilities (parent_actions, admin_planning,
+    safe_reset_admin) are refused with capability_locked_until_m3, deadman is
+    out of scope (capability_deferred_deadman), and auto_ignite=true is always
+    refused. This service never publishes MQTT.
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry. Required when multiple bridges exist (never updates all bridges silently).
+      required: false
+      selector:
+        text:
+    flags:
+      name: Flags mapping
+      description: Optional mapping of capability flags (same names as the individual fields).
+      required: false
+      selector:
+        object:
+    observe:
+      name: Observe mode
+      description: Forced true in live M3 locked mode (false is refused with observe_locked).
+      required: false
+      selector:
+        boolean:
+    alerts:
+      name: Alerts
+      description: Observation capability (journal + persistent notification only, 0 push, 0 publish).
+      required: false
+      selector:
+        boolean:
+    parent_actions:
+      name: Parent actions
+      description: Locked until M3 gates are validated (true is refused in live mode).
+      required: false
+      selector:
+        boolean:
+    admin_planning:
+      name: Admin planning
+      description: >-
+        Requires M4 gates (M3 gates + m4_planning_validated), flag and
+        observe=false; refused until M3 gates (capability_locked_until_m3),
+        with M3 gates only (capability_locked_until_m4) and always clamped
+        false in live runs (0 publish).
+      required: false
+      selector:
+        boolean:
+    deadman:
+      name: Dead-man (out of scope)
+      description: Deferred out of scope (true is refused with capability_deferred_deadman).
+      required: false
+      selector:
+        boolean:
+    safe_reset_admin:
+      name: Safe / reset admin
+      description: Locked until M3 gates are validated (true is refused in live mode).
+      required: false
+      selector:
+        boolean:
+    auto_ignite:
+      name: Auto ignite
+      description: Locked false forever in M3 (true is always refused with auto_ignite_locked).
+      required: false
+      selector:
+        boolean:
+acknowledge_alert:
+  name: Acknowledge alert
+  description: >-
+    Admin-only local acknowledgement of an active Edilkamin Heat alert. The
+    alert stays active until its cause is resolved; acknowledgement only stops
+    repetitions. Refuses system contexts and non-admins, refuses unknown keys,
+    writes only local state/journal, never publishes MQTT and never sends push.
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry. Optional when a single bridge is configured; required with multiple bridges (never acknowledges all bridges silently).
+      required: false
+      selector:
+        text:
+    key:
+      name: Alert key
+      description: One of the 11 alert keys (alarm_active, bridge_offline, uncertain, heating_expected_off, target_day_missed, cold_room, invalid_program, abnormal_reboot, time_invalid, planner_suspended, plan_rejected).
+      required: true
+      selector:
+        text:
+stop:
+  name: Stop heating
+  description: >-
+    Parent barrier action routed through the single CommandGateway. Allowed
+    even when the stove is unreachable or in safe/alarm/maintenance, but refused
+    while observe is true, gates are locked, authority is not esp, bridge is
+    offline or a command is in flight. Requires explicit confirmation when the
+    state is uncertain. Locked by default offline (0 publish).
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit two-step confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+boost:
+  name: Warmer 2 h
+  description: >-
+    Parent action (boost or boost_confirm when not already heating) through
+    the single CommandGateway. Requires confirmation when the stove is not
+    already heating. Locked by default offline (0 publish).
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit two-step confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+cancel_boost:
+  name: Cancel warmer 2 h
+  description: >-
+    Parent action cancelling the temporary warmer mode through the single
+    CommandGateway. Locked by default offline (0 publish).
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+resume:
+  name: Resume schedule
+  description: >-
+    Parent action returning to the schedule (override action auto). Requires
+    explicit confirmation and an admin role when the state is uncertain.
+    Locked by default offline (0 publish).
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit two-step confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+turn_on:
+  name: Turn on
+  description: >-
+    Parent action requesting heating on (override action on). Always requires
+    explicit confirmation. Locked by default offline (0 publish).
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit two-step confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+adjust:
+  name: Adjust target temperature
+  description: >-
+    Parent action setting the target temperature between 17 and 23 degC (0.1
+    degC step, tenths 170..230) through override/set adjust_set. Locked by
+    default offline (0 publish).
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+    value:
+      name: Target temperature (degC)
+      description: Number between 17 and 23 (0.1 degC precision).
+      required: false
+      selector:
+        number:
+          min: 17
+          max: 23
+          step: 0.1
+          unit_of_measurement: "°C"
+    temperature:
+      name: Target temperature alias
+      description: Alias for value, validated identically.
+      required: false
+      selector:
+        number:
+          min: 17
+          max: 23
+          step: 0.1
+          unit_of_measurement: "°C"
+set_profile:
+  name: Set profile
+  description: >-
+    Parent action selecting the confort or eco profile through override/set.
+    Locked by default offline (0 publish).
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+    profile:
+      name: Profile
+      description: Either confort or eco.
+      required: false
+      selector:
+        select:
+          options:
+            - confort
+            - eco
+set_manual:
+  name: Set manual mode temperature
+  description: >-
+    Parent manual-mode action (fixed 17..23 degC setpoint, no timer). Requires
+    explicit confirmation and is refused with manual_contract_unavailable until
+    the firmware contract gate is validated (never live). 0 publish by default.
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit two-step confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+    value:
+      name: Target temperature (degC)
+      description: Number between 17 and 23 (0.1 degC precision).
+      required: false
+      selector:
+        number:
+          min: 17
+          max: 23
+          step: 0.1
+          unit_of_measurement: "°C"
+    temperature:
+      name: Target temperature alias
+      description: Alias for value, validated identically.
+      required: false
+      selector:
+        number:
+          min: 17
+          max: 23
+          step: 0.1
+          unit_of_measurement: "°C"
+return_to_program:
+  name: Return to schedule
+  description: >-
+    Parent action returning to the schedule (existing override action auto).
+    Always requires explicit confirmation. Locked by default offline (0 publish).
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit two-step confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+enable_program:
+  name: Enable schedule
+  description: >-
+    Parent extension intention (program_on). Always requires explicit
+    confirmation and is refused with program_toggle_contract_unavailable until
+    the firmware contract gate is validated (never live). 0 publish by default.
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit two-step confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+disable_program:
+  name: Disable schedule
+  description: >-
+    Parent extension intention (program_off). Always requires explicit
+    confirmation and is refused with program_toggle_contract_unavailable until
+    the firmware contract gate is validated (never live). 0 publish by default.
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit two-step confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+safe:
+  name: Safe mode
+  description: >-
+    Admin-only action (safe override, value true or false). Requires explicit
+    confirmation and an existing Home Assistant admin context. Refused for
+    non-admins/system contexts, observe/shadow/gates locked (0 publish).
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit two-step confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+    enabled:
+      name: Enabled
+      description: True to enter safe mode, false to leave it.
+      required: false
+      selector:
+        boolean:
+    value:
+      name: Value alias
+      description: Alias for enabled, strict boolean.
+      required: false
+      selector:
+        boolean:
+reset_alarm:
+  name: Reset alarm
+  description: >-
+    Admin-only action requiring explicit confirmation and a non-empty cause.
+    Refused with reset_alarm_contract_unavailable until the firmware contract
+    gate is validated (never live). 0 publish by default.
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit two-step confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+    cause:
+      name: Cause
+      description: Non-empty reason for the alarm reset (not stored in clear in diagnostics).
+      required: false
+      selector:
+        text:
+set_authority:
+  name: Set authority
+  description: >-
+    Admin-only gated authority transition (target esp or shadow; ha is
+    refused). Requires explicit confirmation, gates M3 ready, safe_reset_admin
+    flag, observe=false, no command in flight. auto_ignite is forced false.
+    0 publish in live mode.
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit two-step confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+    mode:
+      name: Authority mode
+      description: Either shadow or esp (ha is refused).
+      required: false
+      selector:
+        select:
+          options:
+            - shadow
+            - esp
+    auto_ignite:
+      name: Auto ignite
+      description: Must stay false; true is always refused with auto_ignite_locked.
+      required: false
+      selector:
+        boolean:
+sync_time:
+  name: Sync time
+  description: >-
+    Admin-only time synchronisation (time/set JSON with epoch bounds
+    1600000000..4102444800 and admin=true). Requires explicit confirmation and
+    esp authority with observe=false. 0 publish in live mode.
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit two-step confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+    epoch:
+      name: Epoch seconds
+      description: Unix epoch seconds within the firmware bounds.
+      required: false
+      selector:
+        number:
+          min: 1600000000
+          max: 4102444800
+          mode: box
+set_auto_ignite:
+  name: Set auto ignite (locked)
+  description: >-
+    Admin-only. auto_ignite=true is always refused with auto_ignite_locked and
+    false is a local no-op (0 publish, 0 write). Never active in M3.
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+    auto_ignite:
+      name: Auto ignite
+      description: Must stay false; true is refused with auto_ignite_locked.
+      required: false
+      selector:
+        boolean:
+    enabled:
+      name: Enabled alias
+      description: Alias for auto_ignite, strict boolean.
+      required: false
+      selector:
+        boolean:
+reload_diagnostics:
+  name: Reload diagnostics
+  description: >-
+    Admin-only local diagnostics refresh. Refused while observe is true or
+    gates are locked; never publishes MQTT.
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+set_maintenance:
+  name: Set maintenance
+  description: >-
+    Admin-only local maintenance mode toggle. Never blocks stop and never
+    publishes MQTT. Refused while observe is true or gates are locked.
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+    enabled:
+      name: Enabled
+      description: True to enable local maintenance mode, false to disable it.
+      required: true
+      selector:
+        boolean:
+publish_schedule:
+  name: Publish schedule (M4, admin confirmed)
+  description: >-
+    Admin-only M4 schedule publication through the single CommandGateway.
+    Requires strict server-side admin, explicit confirmed=true, M4 gates
+    (M3 gates + m4_planning_validated), admin_planning flag, observe=false,
+    authority esp and a fresh/reachable bridge with no command in flight.
+    Publishes one canonical schedule/set (qos=0, retain=False) and waits up to
+    45 s for a fresh validated/validated:unchanged status + matching hash and
+    schedule/state. Rejections are never success; timeout is an uncertain lock
+    with no retry. Locked by default offline (0 publish).
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    confirmed:
+      name: Confirmed
+      description: Explicit confirmation (strict boolean true).
+      required: false
+      selector:
+        boolean:
+    schedule:
+      name: Schedule mapping
+      description: >-
+        Optional schedule mapping (version, slots jour/nuit, fallback, outside
+        eco). When omitted, the current per-bridge draft is published; missing
+        draft is refused with command_refused:no_schedule_draft.
+      required: false
+      selector:
+        object:
+    draft:
+      name: Draft alias
+      description: Alias for schedule (same strict validation).
+      required: false
+      selector:
+        object:
+schedule_save_draft:
+  name: Save schedule draft
+  description: >-
+    Admin-only local schedule draft save (0 publish, allowed in observe/shadow).
+    Validates the schedule with firmware parity rules and product publication
+    rules (17–23 °C step 1 °C, outside eco). Invalid schedules are refused with
+    command_refused:invalid_schedule:<token>. Persists only the per-bridge local
+    draft Store; never applies or publishes anything.
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:
+    schedule:
+      name: Schedule mapping
+      description: >-
+        Schedule mapping to validate and save as the local draft (version,
+        slots jour/nuit, fallback, outside eco).
+      required: true
+      selector:
+        object:
+adopt_schedule:
+  name: Adopt stove schedule
+  description: >-
+    Admin-only local adoption (0 publish, allowed in observe/shadow). Reads the
+    ESP schedule/state truth, validates it with firmware and product rules, and
+    copies it into the per-bridge local draft Store. Invalid or missing state
+    is refused with command_refused:schedule_state_invalid. Never writes to the
+    stove.
+  fields:
+    config_entry_id:
+      name: Config entry ID
+      description: Target entry (required when multiple bridges exist).
+      required: false
+      selector:
+        text:

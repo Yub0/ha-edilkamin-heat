@@ -1,0 +1,277 @@
+# Changelog
+
+Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
+versioning SemVer. `manifest.json.version` doit correspondre au tag de release.
+
+## [Unreleased]
+
+### Ajouté
+
+- **UI kit Home Assistant (E04-UIKIT, rétrofit M1–M2 inclus)** : panneaux
+  parent et admin reconstruits sur les éléments natifs HA 2026.12 (`ha-card`
+  + `.card-content`/`header`, `ha-icon` MDI sans emoji, `ha-button`
+  `variant`/`appearance`/`size`/`disabled`, `ha-alert`, `ha-dialog` de
+  confirmation 2 temps avec `slot="primaryAction"`/`"secondaryAction"` et
+  événement `closed`, `ha-form` admin, `ha-selector` parent), tokens `--ha-*`
+  avec replis sûrs, zéro couleur hexadécimale dans le JS, CSS réduit à la mise
+  en page, accessibilité parent conservée (texte ≥ 20 px, cibles ≥ 56 px, une
+  colonne, `role=status`/`aria-live`). Graphiques natifs via
+  `window.loadCardHelpers().createCardElement` : `sensor` sparkline et `gauge`
+  côté parent, `gauge`/`history-graph`/sparkline côté admin Diagnostic,
+  conteneurs `data-native-card` montés par `appendChild`, `card.hass` mis à
+  jour, sélection stricte `attributes.bridge_id === bridge` configuré, repli
+  `ha-alert` traduit si helpers/entités indisponibles. Documentation
+  `docs/UI_KIT.md` + README (composants, cartes, tokens, limites : panneau
+  custom ≠ dashboard Lovelace, `ha-*` non API promise, validation visuelle HA
+  2026.12.3 requise, pas de plugin externe/HACS/CDN).
+- **Persistance du verrou incertain (revue sécurité P1-04)** :
+  `CommandGateway.export_state()` / `restore_state()` purs (restaure
+  strictement `uncertain_locked is True`, ne restaure ni ne rejoue aucune
+  commande, n'appelle jamais le publisher) et callback `state_listener`
+  notifié sur changement (timeout/incertain firmware → `True`, stop/reprise
+  confirmés → `False`). Glue HA : `Store` par pont
+  (`edilkamin_heat.<bridge>.command`, version 1), chargement best effort au
+  setup avant exposition runtime, sauvegarde asynchrone sur changement,
+  flush/annulation propre à l'unload, indépendant de l'option alerts ;
+  diagnostics `commands.persisted` / `commands.uncertain_state_store`.
+- Chaînes FR/EN paritaires ajoutées dans `ui_strings.py` (graphiques,
+  dialogues/conséquences de confirmation, formulaires admin cause/autorité/
+  epoch, aides) et copie fidèle embarquée dans les JS.
+
+## [0.4.0] — 2026-12-26 — M4 éditeur de planning admin, verrouillé hors ligne (0 publish)
+
+### Ajouté
+
+- `schedule.py` pur (sans Home Assistant, Python ≥ 3.9) : `ScheduleSlot`/
+  `Schedule` gelés, `parse_time`/`format_time`, DST 02:00–02:59, ignition
+  04:00–12:00, `parse_schedule` miroir strict `ScheduleModel::parse+validate`
+  (tokens firmware exacts), `validate_publication` (règles produit 17–23 °C
+  par pas de 1 °C, `temperature_range`/`temperature_step`, `outside: eco`
+  uniquement), canonique compact 203 octets et CRC32 `c32cac64` par défaut
+  (`c32cac64` vérifié), `from_mapping`, `extract_schedule_state` (hash
+  vérifié), `diff_schedules`, `preview_24h`, `summarize`,
+  `export_draft_state`/`restore_draft_state` stricts, `draft_diverges`,
+  `schedule_publish_outcome` (fraîcheur `at` ≥ sent-5 s, hash status/état,
+  canonique état, `rejected:*` jamais succès), messages de refus FR/EN
+  fidèles v2 `planning_publier.json`.
+- Gates/flags M4 : `GateStatus.m4_planning_ready()` = gates M3 +
+  `m4_planning_validated` ; `m4_unlocked_gates()` réservé aux tests ;
+  `admin_planning` refusé `capability_locked_until_m3:admin_planning` sans M3,
+  `capability_locked_until_m4:admin_planning` avec M3 seules, accepté et
+  reflété par `from_options` uniquement avec gates M4 ; live
+  `locked_gates()` inchangé (`admin_planning` clampé faux).
+- `gateway.py` : `GatewayResult.schedule_hash`,
+  `schedule_confirmation_timeout_s=45.0`, `publish_schedule` derrière toutes
+  les gardes (admin serveur, `confirmed=true`, observe, gates M3 puis M4, flag
+  `admin_planning`, params `schedule` unique, autorité esp/shadow/ha,
+  vol/`planner_busy` `applying:*`, maintenance/safe/alarme/incertain/suspendu/
+  failsafe, pont hors ligne/état périmé/poêle injoignable), une seule
+  publication `schedule/set` canonique ≤1536 o (`qos=0`, `retain=False`),
+  confirmation corrélée 45 s (`schedule_publish_outcome`), `rejected:*` mappé
+  jamais succès sans verrou ajouté, timeout `uncertain_timeout` verrouillé
+  sans retry, journal/récent sans payload brut (+ hash/payload_bytes bornés).
+- `command_services.py`/`const.py`/`services.yaml`/`translations` :
+  `publish_schedule` réécrit (admin strict, `confirmed`, `schedule`/`draft`
+  optionnel sinon brouillon courant, `command_refused:no_schedule_draft`,
+  succès `on_schedule_published` + événement `schedule_published`, refus/rejet/
+  timeout `command_refused:<reason>` + événement, 0 retry) ; nouveaux services
+  locaux admin 0 publish `schedule_save_draft` (validation
+  `command_refused:invalid_schedule:<token>`, observe/shadow OK) et
+  `adopt_schedule` (lit `schedule/state` ESP, refuse
+  `command_refused:schedule_state_invalid`, observe/shadow OK), multi-pont
+  explicite (`config_entry_id` requis dès 2 ponts). Allowlist 23 services mise
+  à jour (`M4_SERVICES`, `ALL_SERVICES`).
+- `coordinator.py`/`__init__.py` : brouillon par pont persisté
+  `edilkamin_heat.<bridge>.schedule_draft` via `Store` v1
+  (`async_load_schedule_draft`, `async_save_schedule_draft`,
+  `async_adopt_schedule`, `on_schedule_published`, `async_flush_schedule_draft`,
+  tâches en attente suivies, invalide ignoré + journal, best effort sans
+  blocage, jamais de publish/rejeu) ; `command_snapshot()` expose
+  `schedule_status`, `schedule_state`, `schedule_hash` ; divergence
+  brouillon/ESP ; `_build_snapshot` attributs brouillon ; chargement au setup
+  et flush à l'unload. Entités lecture seule : `draft_divergent` câblé
+  (`draft_available`, `draft_hash`, `esp_hash`, `draft_updated_at`,
+  `draft_applied`, `reason`) et `schedule_hash` enrichi (`schedule`, `draft`,
+  `draft_hash`, `draft_divergent`). Aucune plateforme d'écriture ajoutée.
+- Panneau admin `panels.py`/`frontend/edilkamin-admin-panel.js`/`ui_strings.py` :
+  config 5 clés strict `is True` (`admin_planning_enabled`), activation runtime
+  uniquement gates M4 + flag + `observe=false` ; onglet Planning éditeur UI kit
+  HA (`ha-card`, `ha-icon`, `ha-button`, `ha-alert`, `ha-dialog`, `ha-form`,
+  `ha-selector`, `ha-selector` time/number 17–23 pas 1 °C), aperçu 24 h, diff
+  ESP→brouillon, validation live (DST 02:00–02:59, chevauchement, trou
+  autorisé, `jour.start` 04:00–12:00, 17–23 pas 1, outside eco), bannière
+  « Modifications non appliquées », boutons Enregistrer le brouillon / Adopter
+  le poêle / Publier, confirmations `ha-dialog` 2 temps (conséquence explicite :
+  une seule publication, ancien programme conservé en cas de refus/timeout,
+  aucun renvoi automatique), Publier désactivé + explication si
+  `admin_planning_enabled !== true`, messages succès/refus mappés FR/EN ;
+  allowlist JS admin étendue (`publish_schedule`, `schedule_save_draft`,
+  `adopt_schedule`) uniquement dans `_invokeService`. Chaînes FR/EN paritaires
+  `ui_strings.py` ↔ JS.
+- Diagnostics : section `schedule` (ESP valid/hash/accepted_at, statut borné,
+  brouillon hash/source/applied/diverges/persisted, verrou M4
+  `m4_planning_validated`/`m4_ready`/`admin_planning`/`lock_reason`/
+  `publish_timeout_s`), `locked_capabilities` M3 conservé + raisons M4,
+  caviardage/bornes 32768 conservés, aucun payload brut.
+
+### Modifié / Sécurité
+
+- Version `0.4.0`, phase `M4-locked-offline`.
+- **Live strictement verrouillé hors ligne** : gates `locked_gates()` non
+  configurables, `observe=True`, `admin_planning` clampé faux, publisher live
+  `_m0_publish_disabled` qui lève ; **0 publish garanti**.
+- **Cutover/rollback M4 (E08-S2)** documentés dans `docs/M4_CUTOVER.md` et le
+  README : couper `chauffage_planning_publication` et
+  `chauffage_planning_comparer` v2, vérifier `input_boolean.planning_esp_actif`,
+  backups ciblés, A/B payload/CRC dry-run (par défaut 203 octets `c32cac64`),
+  canary admin, audit broker 1 publish, rollback désactivation d'entrée (ESP
+  autonome), aucune publication automatique au boot.
+- Aucune modification de `src/`, `ha/v2/`, `webflash-esp32dev/`, aucun réseau,
+  aucun second écrivain, aucune plateforme d'écriture.
+
+## [0.3.0] — 2026-12-26 — M3 actions codées derrière flags/gates, verrouillées hors ligne (0 publish)
+
+### Ajouté
+
+- `gates.py` pur : `GateStatus` figé (L0, P0 fermés, G-S1, G-S2, G-S3a, G-S3,
+  gates de contrat manuel/programme/reset, M4), `locked_gates()`,
+  `m3_unlocked_gates()` (tests uniquement), `auto_ignite_gates_ready()`
+  toujours faux, `gate_status_from_mapping` strict booléens.
+- `flags.py` : signatures rétrocompatibles `validate_flags(mapping, gates=None)`
+  et `from_options(mapping, gates=None)`. Gates verrouillées en live :
+  `observe=True`, flags actifs faux, `auto_ignite=False` forcé. Gates M3
+  simulées : `parent_actions`/`safe_reset_admin`/`observe=False` acceptés,
+  `admin_planning` refusé `capability_locked_until_m4:admin_planning`,
+  `deadman` et `auto_ignite` toujours refusés.
+- `commands.py` pur : rôles, catalogue d'actions, IDs uniques
+  `ord-YYYYMMDDTHHMMSS-NNN`, validation de consigne 17–23 °C (170–230
+  dixièmes), builders JSON canoniques bornés override/authority/time
+  (`auto_ignite:true` et `ha` impossibles), règles de confirmation 2 temps,
+  modèle de mode manuel pur, corrélation de confirmation fraîche par id/at.
+- `gateway.py` : `CommandGateway.async_execute` — gardes rôle/flags/gates/
+  autorité/params/extensions/vol/confirmations/états pont-safe-alarme-
+  incertain-suspendu-failsafe/heure/planning, publication unique
+  (`qos=0, retain=False`), attente de confirmation bornée avec horloge et
+  sleep injectables, timeout `uncertain_timeout` verrouillé sans retry,
+  rejets firmware jamais transformés en succès, journal borné 200 et
+  `recent_commands` borné 50 sans payload brut. `async_send` M0 inchangé.
+- `command_services.py` : 19 services M3 parent/admin avec autorisation
+  serveur stricte (`context.user_id` + `is_admin`), ciblage multi-pont
+  explicite (`config_entry_id` requis dès 2 ponts), résolution de rôle jamais
+  issue des données, appels uniques au gateway, journal d'audit.
+- `coordinator.command_snapshot()` : snapshot pur (autorité, états retenus,
+  fraîcheur, safe/alarme/incertain, heure/planning, commande en vol), sans
+  secret.
+- Panneaux parent/admin gatés par `parent_actions_enabled`/
+  `admin_actions_enabled` (faux par défaut en live), confirmations 2 temps
+  inline, feedback parent sans jargon, allowlist JS stricte
+  `hass.callService("edilkamin_heat", ...)`, mentions FR/EN paritaires.
+- Diagnostics : sections `commands`, `gates`, `capabilities`, `safe_active`,
+  `maintenance`, compteurs `double_writer_count`/`uncertain_locked`, redaction
+  et bornage conservés.
+
+### Sécurité / limites
+
+- **Live M3 verrouillé hors ligne** : `gates=locked_gates()` non
+  configurable par options, `flags.observe=True`, capacités M3 clampées
+  `False`, publisher live `_m0_publish_disabled` qui lève ⇒ **0 publish
+  garanti**.
+- Extensions `manual`/`program_on`/`program_off`/`reset_alarm` refusées avant
+  tout publish (`*_contract_unavailable`) tant que les gates de contrat
+  firmware sont fausses (jamais en live).
+- Aucune plateforme d'écriture, aucun réseau, aucun second écrivain.
+
+## [0.2.0] — 2026-12-26 — M1–M2 observation enrichie (alertes, panneaux, repairs, 0 publish)
+
+### Ajouté
+
+- Module pur `alerts.py` : 11 règles P1/P2, `AlertEvent`, `AlertEngine`
+  (`evaluate` tri-état, délais, cooldown 30–60 min, `acknowledge` sans reset,
+  maintenance P2 seulement, preuve d'âge au redémarrage, dédup `boot_count`,
+  messages admin + 2 messages parent canoniques sans jargon, `active_alerts`,
+  `active_summary`).
+- Intégration alertes au coordinateur : évaluation sur message MQTT, tick
+  périodique, setup et `EVENT_HOMEASSISTANT_STARTED` ; `persistent_notification`
+  à id stable avec lien panneau admin, suppression à résolution saine ; 0 push
+  en `observe` ; journal borné. Entités `binary_sensor.alert_active`,
+  `binary_sensor.alert_p1_active`, `sensor.active_alerts` (diagnostic).
+- Service admin local `edilkamin_heat.acknowledge_alert` (contrôle serveur
+  `context.user_id`+`is_admin`, refus système/non-admin/clé inconnue, 0 publish).
+- Module pur `ui_strings.py` (FR/EN parité stricte, garde anti-jargon
+  `parent_text_violations()`, messages canoniques) aligné avec les panneaux.
+- Panneaux intégrés lecture seule `frontend/edilkamin-parent-panel.js`
+  (non-admin, une colonne, accessibilité, actions désactivées avec
+  « Indisponible — utilisez la télécommande ») et
+  `frontend/edilkamin-admin-panel.js` (require_admin, Diagnostic / Planning /
+  Sécurité, `auto_ignite` verrouillé avec raison, lien diagnostics) enregistrés
+  via `panel_custom` + static path (`panels.py`), désenregistrés à l'unload.
+- Module `repairs.py` : décisions pures + glue `issue_registry` idempotente
+  (firmware < minimum, contrat incompatible, horloge invalide persistante,
+  erreur setup, conflit discovery en information).
+- Flags M1–M2 : `alerts` capacité d'observation acceptée ; capacités actives
+  (`parent_actions`, `admin_planning`, `safe_reset_admin`) refusées
+  `capability_locked_until_m3:<key>` ; `auto_ignite_locked`/`observe_locked`
+  conservés.
+- Options : seuil pièce froide ; diagnostics enrichis (état alertes, verrous
+  M3/M4, compteurs) sans secret.
+
+### Modifié
+
+- `INTEGRATION_VERSION`/manifest `0.2.0`, traductions FR/EN complètes et
+  paritaires (`services`, `issues`, nouvelles entités/options), `services.yaml`.
+- Attribut `edilkamin_key` ajouté aux entités pour la résolution par les
+  panneaux (aucune régression des entités M0).
+
+### Hors périmètre / décision
+
+- **Dead-man hors périmètre M1–M2 (décision utilisateur, réévaluation
+  ultérieure)** : pas de module, pas d'option d'URL, pas d'entité, aucune
+  requête réseau. Flag `deadman` conservé à `False` forcé et refusé
+  (`capability_deferred_deadman`).
+
+### Sécurité
+
+- 0 publication MQTT, 0 push notify en `observe`, 0 action chauffage, autorité
+  `shadow` inchangée, `observe=True`/`auto_ignite=False` forcés, aucune
+  plateforme d'écriture.
+
+## [0.1.0] — 2026-12-26 — M0 observation (lecture seule, 0 publish)
+
+### Ajouté
+
+- Socle d'intégration custom `edilkamin_heat` conforme HA 2026.12.3 /
+  Marketplace (`manifest.json`, `hacs.json`, `brand/icon.png`, traductions
+  FR/EN, workflows `tests`, `hassfest`, `hacs/action`).
+- Module pur `protocol.py` : contrat MQTT (18 topics d'état, 4 topics de
+  commande), `parse_message` tolérant (JSON vs token), bornes de payload
+  (1536/256/96/64 o, epoch simple 16 o), timestamps ISO à offset obligatoire,
+  fraîcheur avec horloge injectée.
+- Module pur `flags.py` : `CapabilityFlags` (défauts sûrs), `from_options`
+  (observe forcé vrai, auto_ignite forcé faux), `validate_flags` (refuse les
+  capacités hors M0 et `auto_ignite=true`).
+- Module pur `gateway.py` : `CommandGateway` à publisher injecté, refus typés
+  `observe_read_only`, `shadow_read_only`, `authority_ha`, `authority_not_esp`,
+  `auto_ignite_locked`, `empty_payload`, `payload_too_large`, `unknown_command`,
+  compteurs `publishes`/`refused`, journal borné 200, zéro retry.
+- Module pur `redaction.py` : caviardage récursif sans mutation.
+- `coordinator.py` : `RawStateStore` par pont, coordinateur push abonné via
+  `homeassistant.components.mqtt.async_subscribe` uniquement, fraîcheur, journal
+  anneau 200, transitions pont sans spam, silence en shadow.
+- Config flow (Probatio si disponible, sinon voluptuous compatible), test en
+  lecture seule 10 s (0 publish), création en attente si pont hors ligne,
+  aborts `mqtt_required`/`already_configured`/`unsupported_firmware`/
+  `cannot_connect`, options avec `OptionsFlowWithReload` sans listener,
+  reconfiguration avec revalidation lecture seule.
+- Entités lecture seule (capteurs, binaires), device `DeviceInfo` dataclass,
+  unique_ids `edilkamin_heat_<bridge>_<key>`, switch « Mode observation »
+  verrouillé M0, service admin local `set_capability_flags` (0 publish).
+- Diagnostics caviardés et bornés (entrée + device).
+- Documentation : README, SECURITY, `docs/entity-mapping.md`.
+
+### Sécurité
+
+- Mode observation forcé, aucune publication MQTT atteignable, `auto_ignite`
+  verrouillé, aucune plateforme d'écriture (`climate`, `number`, `time`,
+  `select`, `button` absents).
+- Prérequis firmware RC1f, gates `L0`/`G-S1`/`G-S2`/`G-S3a` non levés,
+  contenu communautaire non audité par Home Assistant.

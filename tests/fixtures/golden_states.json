@@ -1,0 +1,221 @@
+{
+  "source": "Derived read-only from src/PlannerMqtt.h, src/ScheduleModel.h, src/PosixTz.h, src/main.cpp and tests/planner_mqtt_test.cpp (firmware RC1f format).",
+  "bridge_id": "322707E4",
+  "prefix": "edilkamin/322707E4/",
+  "topics": {
+    "schedule/state": {
+      "kind": "json",
+      "cases": [
+        {
+          "name": "valid_default_crc32_c32cac64",
+          "payload": "{\"version\":1,\"valid\":true,\"hash\":\"c32cac64\",\"accepted_at\":\"2026-12-25T10:00:00Z\",\"schedule\":{\"version\":1,\"slots\":[{\"id\":\"jour\",\"start\":\"07:00\",\"end\":\"21:00\",\"temperature_dc\":200},{\"id\":\"nuit\",\"start\":\"21:00\",\"end\":\"07:00\",\"temperature_dc\":170}],\"fallback\":{\"temperature_dc\":170},\"outside\":\"eco\"}}"
+        },
+        {
+          "name": "valid_invalid_schedule_missing",
+          "payload": "{\"version\":1,\"valid\":false,\"reason\":\"missing\"}"
+        },
+        {
+          "name": "valid_invalid_schedule_corrupt",
+          "payload": "{\"version\":1,\"valid\":false,\"reason\":\"corrupt\"}"
+        }
+      ]
+    },
+    "schedule/status": {
+      "kind": "json",
+      "cases": [
+        {
+          "name": "validated_default",
+          "payload": "{\"v\":1,\"status\":\"validated\",\"reason\":\"\",\"hash\":\"c32cac64\",\"at\":\"2026-12-25T10:00:00Z\"}"
+        },
+        {
+          "name": "rejected_overlap",
+          "payload": "{\"v\":1,\"status\":\"rejected:overlap\",\"reason\":\"overlap\",\"hash\":\"\",\"at\":\"2026-12-25T10:00:01Z\"}"
+        },
+        {
+          "name": "validated_unchanged",
+          "payload": "{\"v\":1,\"status\":\"validated:unchanged\",\"reason\":\"\",\"hash\":\"c32cac64\",\"at\":\"2026-12-25T10:00:02Z\"}"
+        },
+        {
+          "name": "restored_bak",
+          "payload": "{\"v\":1,\"status\":\"restored:bak\",\"reason\":\"bak\",\"hash\":\"c32cac64\",\"at\":\"2026-12-25T10:00:03Z\"}"
+        }
+      ]
+    },
+    "authority/state": {
+      "kind": "json",
+      "cases": [
+        {
+          "name": "esp_auto_ignite_false",
+          "payload": "{\"v\":1,\"mode\":\"esp\",\"auto_ignite\":false,\"at\":\"2026-12-25T10:00:00Z\",\"by\":\"ha\"}"
+        },
+        {
+          "name": "shadow_auto_ignite_false",
+          "payload": "{\"v\":1,\"mode\":\"shadow\",\"auto_ignite\":false,\"at\":\"2026-12-25T10:00:00Z\",\"by\":\"esp\"}"
+        }
+      ]
+    },
+    "override/state": {
+      "kind": "json",
+      "cases": [
+        {
+          "name": "boost_confort_target",
+          "payload": "{\"v\":1,\"mode\":\"boost\",\"profile\":\"confort\",\"target_temp\":22.0,\"until\":\"2026-12-25T21:00:00\",\"active_slot\":\"jour\",\"chauffage_attendu\":true,\"status\":\"applied\",\"last_id\":\"ord-1\",\"at\":\"2026-12-25T19:00:00Z\"}"
+        },
+        {
+          "name": "auto_null_variant",
+          "payload": "{\"v\":1,\"mode\":\"auto\",\"profile\":null,\"target_temp\":null,\"until\":null,\"active_slot\":\"none\",\"chauffage_attendu\":false,\"status\":\"applied\",\"last_id\":\"\",\"at\":\"2026-12-25T19:00:00Z\"}"
+        }
+      ]
+    },
+    "override/until/state": {
+      "kind": "token",
+      "cases": [
+        {
+          "name": "none",
+          "payload": "none"
+        },
+        {
+          "name": "iso_local_offset_winter",
+          "payload": "2026-12-25T21:00:00+01:00"
+        },
+        {
+          "name": "iso_local_offset_summer",
+          "payload": "2026-07-15T14:00:00+02:00"
+        }
+      ]
+    },
+    "planner/state": {
+      "kind": "token",
+      "cases": [
+        {"name": "auto", "payload": "auto"},
+        {"name": "shadow", "payload": "shadow"},
+        {"name": "hold", "payload": "hold"},
+        {"name": "disabled", "payload": "disabled"},
+        {"name": "time_invalid", "payload": "time_invalid"},
+        {"name": "applying_verify", "payload": "applying:verify"},
+        {"name": "applying_write", "payload": "applying:write"},
+        {"name": "suspended_chrono_on", "payload": "suspended:chrono_on"},
+        {"name": "suspended_chrono_unknown", "payload": "suspended:chrono_unknown"},
+        {"name": "failsafe_state_corrupt", "payload": "failsafe:state_corrupt"},
+        {"name": "manual_override_profile_confort", "payload": "manual_override:profile_confort"}
+      ]
+    },
+    "active_slot/state": {
+      "kind": "token",
+      "cases": [
+        {"name": "jour", "payload": "jour"},
+        {"name": "nuit", "payload": "nuit"},
+        {"name": "fallback", "payload": "fallback"},
+        {"name": "none", "payload": "none"}
+      ]
+    },
+    "next_action/state": {
+      "kind": "json",
+      "cases": [
+        {
+          "name": "next_nuit_with_temp",
+          "payload": "{\"at\":\"2026-12-25T21:00:00+01:00\",\"profile\":\"nuit\",\"temp\":17.0}"
+        },
+        {
+          "name": "no_action",
+          "payload": "{\"at\":\"none\",\"profile\":\"none\",\"temp\":null}"
+        },
+        {
+          "name": "next_jour_summer_offset",
+          "payload": "{\"at\":\"2026-07-15T21:00:00+02:00\",\"profile\":\"jour\",\"temp\":20.0}"
+        }
+      ]
+    },
+    "planner/last_result/state": {
+      "kind": "token",
+      "cases": [
+        {"name": "confirmed", "payload": "confirmed"},
+        {"name": "ignored_stale", "payload": "ignored:stale"},
+        {"name": "ignored_ignition_budget", "payload": "ignored:ignition_budget"},
+        {"name": "observed_manual_on", "payload": "observed:manual_on"},
+        {"name": "uncertain", "payload": "uncertain"},
+        {"name": "rejected_overlap", "payload": "rejected:overlap"},
+        {"name": "failed_queue_full", "payload": "failed:queue_full"}
+      ]
+    },
+    "planner/diag/state": {
+      "kind": "json",
+      "cases": [
+        {
+          "name": "diag_populated",
+          "payload": "{\"ignition_count_today\":1,\"last_ignition_date\":\"2026-12-25\",\"boot_epoch\":1798192800,\"time_valid_since\":1798192810,\"double_writer_count\":2}"
+        }
+      ]
+    },
+    "time_valid/state": {
+      "kind": "token",
+      "cases": [
+        {"name": "on", "payload": "ON"},
+        {"name": "off", "payload": "OFF"}
+      ]
+    },
+    "time_source/state": {
+      "kind": "token",
+      "cases": [
+        {"name": "sntp", "payload": "sntp"},
+        {"name": "lan", "payload": "lan"},
+        {"name": "ha", "payload": "ha"},
+        {"name": "rtc", "payload": "rtc"},
+        {"name": "none", "payload": "none"}
+      ]
+    },
+    "time/last_sync/state": {
+      "kind": "token",
+      "cases": [
+        {"name": "iso_utc_z", "payload": "2026-12-25T10:00:00Z"},
+        {"name": "none", "payload": "none"}
+      ]
+    },
+    "bridge/last_seen": {
+      "kind": "json",
+      "cases": [
+        {
+          "name": "heartbeat",
+          "payload": "{\"at\":\"2026-12-25T10:00:00Z\",\"uptime_s\":123456,\"heap\":123456,\"rssi\":-57,\"reset_reason\":\"POWERON\",\"boot_count\":7}"
+        },
+        {
+          "name": "heartbeat_boot_brownout",
+          "payload": "{\"at\":\"2026-12-25T10:00:05Z\",\"uptime_s\":5,\"heap\":180000,\"rssi\":-70,\"reset_reason\":\"BROWNOUT\",\"boot_count\":8}"
+        }
+      ]
+    },
+    "bridge/availability": {
+      "kind": "token",
+      "cases": [
+        {"name": "online", "payload": "ONLINE"},
+        {"name": "offline_lwt", "payload": "OFFLINE"}
+      ]
+    },
+    "bridge/alert/state": {
+      "kind": "token",
+      "cases": [
+        {"name": "ble_scan_failed", "payload": "ble_scan_failed"}
+      ]
+    },
+    "stove_reachable/state": {
+      "kind": "token",
+      "cases": [
+        {"name": "on", "payload": "ON"},
+        {"name": "off", "payload": "OFF"}
+      ]
+    },
+    "command_result/state": {
+      "kind": "json",
+      "cases": [
+        {
+          "name": "confirmed_target_temperature",
+          "payload": "{\"v\":1,\"id\":\"ord-1\",\"origin\":\"ha\",\"field\":\"target_temperature\",\"status\":\"confirmed\",\"reason\":\"\",\"at\":\"2026-12-25T10:00:00Z\"}"
+        },
+        {
+          "name": "rejected_authority_shadow",
+          "payload": "{\"v\":1,\"id\":\"\",\"origin\":\"ha\",\"field\":\"command\",\"status\":\"rejected:authority\",\"reason\":\"shadow\",\"at\":\"2026-12-25T10:00:00Z\"}"
+        }
+      ]
+    }
+  }
+}

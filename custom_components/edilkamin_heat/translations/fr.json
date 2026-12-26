@@ -1,0 +1,687 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configurer Edilkamin Chauffage",
+        "description": "Renseignez l'identifiant du pont ESP32. L'intégration démarre en mode observation (lecture seule, aucune publication MQTT).",
+        "data": {
+          "bridge_id": "Identifiant du pont (ID MQTT)",
+          "name": "Nom de l'appareil",
+          "room": "Pièce"
+        }
+      },
+      "test": {
+        "title": "Test en lecture seule",
+        "description": "Pont {bridge_id} : {status}. Autorité : {authority}. Firmware : {firmware}. Contrat : {contract}. Aucune publication n'est effectuée. Si le pont est hors ligne, l'entrée peut être créée en attente et sera réévaluée automatiquement.",
+        "data": {
+          "create_pending": "Créer l'entrée même si le pont est hors ligne (mode attente)"
+        }
+      },
+      "options": {
+        "title": "Options de présentation",
+        "description": "Options facultatives de présentation et de supervision (alertes en observation : journal et notification persistante uniquement). Les actions M3 sont codées hors ligne mais verrouillées jusqu'aux gates (observe=true, flags M3 off, 0 publication MQTT).",
+        "data": {
+          "room_temperature_sensor": "Capteur de température ambiante (optionnel)",
+          "notify_service": "Service de notification (optionnel)",
+          "contact_name": "Nom du contact parent (optionnel)",
+          "contact_phone": "Téléphone du contact parent (optionnel)",
+          "freshness_timeout": "Délai avant donnée périmée (secondes)",
+          "cold_room_threshold": "Seuil de pièce froide (°C, si capteur configuré)",
+          "alerts": "Alertes (observation : journal + notification persistante)",
+          "parent_actions": "Actions parent (codées M3, verrouillées jusqu'aux gates)",
+          "admin_planning": "Édition planning admin (verrouillée jusqu'aux gates M4 ; 0 publish en live)",
+          "deadman": "Dead-man (hors périmètre)",
+          "safe_reset_admin": "Safe / reset admin (codés M3, verrouillés jusqu'aux gates)"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurer Edilkamin Chauffage",
+        "description": "Modifiez l'identifiant du pont, le nom ou la pièce. Une revalidation en lecture seule est effectuée, sans aucune publication.",
+        "data": {
+          "bridge_id": "Identifiant du pont (ID MQTT)",
+          "name": "Nom de l'appareil",
+          "room": "Pièce"
+        }
+      }
+    },
+    "error": {
+      "invalid_bridge_id": "Identifiant de pont invalide (1 à 32 caractères alphanumériques, tirets ou underscores).",
+      "invalid_flags": "Capacité refusée : {error}"
+    },
+    "abort": {
+      "already_configured": "Ce pont est déjà configuré.",
+      "mqtt_required": "Activez d'abord l'intégration MQTT de Home Assistant.",
+      "unsupported_firmware": "Firmware ou contrat MQTT incompatible (firmware RC1f requis).",
+      "cannot_connect": "Impossible de joindre le pont. Vérifiez son alimentation et son WiFi, puis réessayez."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options Edilkamin Chauffage",
+        "description": "Options facultatives de présentation et de supervision (alertes en observation : journal et notification persistante uniquement). Les actions M3 sont codées hors ligne mais verrouillées jusqu'aux gates (observe=true, flags M3 off, 0 publication MQTT).",
+        "data": {
+          "room_temperature_sensor": "Capteur de température ambiante (optionnel)",
+          "notify_service": "Service de notification (optionnel)",
+          "contact_name": "Nom du contact parent (optionnel)",
+          "contact_phone": "Téléphone du contact parent (optionnel)",
+          "freshness_timeout": "Délai avant donnée périmée (secondes)",
+          "cold_room_threshold": "Seuil de pièce froide (°C, si capteur configuré)",
+          "alerts": "Alertes (observation : journal + notification persistante)",
+          "parent_actions": "Actions parent (codées M3, verrouillées jusqu'aux gates)",
+          "admin_planning": "Édition planning admin (verrouillée jusqu'aux gates M4 ; 0 publish en live)",
+          "deadman": "Dead-man (hors périmètre)",
+          "safe_reset_admin": "Safe / reset admin (codés M3, verrouillés jusqu'aux gates)"
+        }
+      }
+    },
+    "error": {
+      "invalid_flags": "Capacité refusée : {error}"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "heating_state": {
+        "name": "État du chauffage",
+        "state": {
+          "heating": "En chauffe",
+          "boost": "Plus chaud",
+          "stopped": "Arrêté",
+          "manual": "Manuel",
+          "safe": "Sécurité",
+          "suspended": "Suspendu",
+          "uncertain": "Incertain",
+          "disabled": "Désactivé",
+          "off": "Éteint"
+        }
+      },
+      "target_temperature": {
+        "name": "Consigne active"
+      },
+      "room_temperature": {
+        "name": "Température pièce"
+      },
+      "override_mode": {
+        "name": "Mode / override",
+        "state": {
+          "auto": "Programme",
+          "boost": "Plus chaud",
+          "stop": "Arrêt",
+          "adjust": "Ajustement",
+          "profile_confort": "Confort",
+          "profile_eco": "Éco",
+          "manual_on": "Marche manuelle",
+          "safe": "Sécurité",
+          "hold": "Maintien",
+          "manual": "Manuel"
+        }
+      },
+      "active_slot": {
+        "name": "Créneau actif",
+        "state": {
+          "jour": "Jour",
+          "nuit": "Nuit",
+          "fallback": "Secours",
+          "none": "Aucun"
+        }
+      },
+      "next_action": {
+        "name": "Prochaine action"
+      },
+      "schedule_status": {
+        "name": "Statut du planning"
+      },
+      "schedule_hash": {
+        "name": "Hash du planning"
+      },
+      "schedule_accepted_at": {
+        "name": "Planning accepté le"
+      },
+      "override_until": {
+        "name": "Chauffage jusqu'à"
+      },
+      "authority_mode": {
+        "name": "Autorité",
+        "state": {
+          "ha": "Home Assistant",
+          "shadow": "Observation (shadow)",
+          "esp": "ESP"
+        }
+      },
+      "auto_ignite": {
+        "name": "Allumage automatique",
+        "state": {
+          "on": "Activé (verrouillé)",
+          "off": "Désactivé (verrouillé M0)"
+        }
+      },
+      "time_valid": {
+        "name": "Heure valide",
+        "state": {
+          "on": "Oui",
+          "off": "Non"
+        }
+      },
+      "time_source": {
+        "name": "Source de l'heure",
+        "state": {
+          "sntp": "SNTP",
+          "lan": "LAN",
+          "ha": "Home Assistant",
+          "rtc": "RTC",
+          "none": "Aucune"
+        }
+      },
+      "time_last_sync": {
+        "name": "Dernière synchro horaire"
+      },
+      "last_result": {
+        "name": "Dernier résultat"
+      },
+      "planner_state": {
+        "name": "État du programme"
+      },
+      "last_command": {
+        "name": "Dernière commande"
+      },
+      "planner_ignition_count_today": {
+        "name": "Allumages du jour"
+      },
+      "planner_double_writer_count": {
+        "name": "Compteur double écrivain"
+      },
+      "planner_boot": {
+        "name": "Démarrage du pont"
+      },
+      "bridge_last_seen": {
+        "name": "Pont vu"
+      },
+      "firmware_version": {
+        "name": "Version firmware"
+      },
+      "bridge_alert": {
+        "name": "Alerte du pont"
+      },
+      "active_alerts": {
+        "name": "Alertes actives"
+      }
+    },
+    "binary_sensor": {
+      "bridge_online": {
+        "name": "Pont en ligne"
+      },
+      "stove_reachable": {
+        "name": "Poêle joignable"
+      },
+      "heating_expected": {
+        "name": "Chauffage attendu"
+      },
+      "uncertain": {
+        "name": "Incertain"
+      },
+      "alarm_active": {
+        "name": "Alarme active"
+      },
+      "schedule_valid": {
+        "name": "Planning valide"
+      },
+      "draft_divergent": {
+        "name": "Divergence brouillon / ESP"
+      },
+      "maintenance": {
+        "name": "Maintenance"
+      },
+      "safe_active": {
+        "name": "Safe actif"
+      },
+      "planner_suspended": {
+        "name": "Programme suspendu"
+      },
+      "alert_active": {
+        "name": "Alerte active"
+      },
+      "alert_p1_active": {
+        "name": "Alerte sécurité active"
+      }
+    },
+    "switch": {
+      "observation_mode": {
+        "name": "Mode observation"
+      }
+    }
+  },
+  "services": {
+    "set_capability_flags": {
+      "name": "Définir les capacités",
+      "description": "Mise à jour locale admin des capacités. En mode M3 hors ligne, les gates restent verrouillées : observe=true et alerts seulement, flags actifs refusés, auto_ignite=true toujours refusé. Aucune publication MQTT.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible (requise avec plusieurs ponts)."
+        },
+        "flags": {
+          "name": "Mapping des flags",
+          "description": "Mapping optionnel des flags de capacité."
+        },
+        "observe": {
+          "name": "Mode observation",
+          "description": "Forcé vrai en mode verrouillé (false refusé)."
+        },
+        "alerts": {
+          "name": "Alertes",
+          "description": "Capacité d'observation locale (journal + notification persistante, 0 push, 0 publish)."
+        },
+        "parent_actions": {
+          "name": "Actions parent",
+          "description": "Verrouillé jusqu'aux gates M3 (true refusé en live)."
+        },
+        "admin_planning": {
+          "name": "Planning admin",
+          "description": "Verrouillé jusqu'à M4 (true refusé)."
+        },
+        "deadman": {
+          "name": "Dead-man (hors périmètre)",
+          "description": "Hors périmètre (true refusé)."
+        },
+        "safe_reset_admin": {
+          "name": "Safe / reset admin",
+          "description": "Verrouillé jusqu'aux gates M3 (true refusé en live)."
+        },
+        "auto_ignite": {
+          "name": "Allumage automatique",
+          "description": "Verrouillé faux (true toujours refusé)."
+        }
+      }
+    },
+    "acknowledge_alert": {
+      "name": "Acquitter une alerte",
+      "description": "Acquittement local admin d'une alerte active : coupe les répétitions sans effacer la cause. Aucune publication MQTT, aucune notification push.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Optionnelle avec un seul pont ; obligatoire avec plusieurs ponts (aucun acquittement silencieux de tous les ponts)."
+        },
+        "key": {
+          "name": "Clé d'alerte",
+          "description": "Clé d'alerte connue parmi les 11 règles."
+        }
+      }
+    },
+    "stop": {
+      "name": "Arrêter le chauffage",
+      "description": "Action parent barrière via la passerelle unique : permis même poêle injoignable ou en safe/alarme/maintenance, refusé en observation, gates verrouillées, autorité non esp, pont hors ligne ou commande en vol. Confirmation explicite si état incertain. Verrouillé hors ligne (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        }
+      }
+    },
+    "boost": {
+      "name": "Plus chaud 2 h",
+      "description": "Action parent plus chaud 2 h via la passerelle unique. Confirmation requise si le chauffage n'est pas déjà en chauffe. Verrouillé hors ligne (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        }
+      }
+    },
+    "cancel_boost": {
+      "name": "Annuler Plus chaud 2 h",
+      "description": "Action parent annulant le mode plus chaud temporaire. Verrouillé hors ligne (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        }
+      }
+    },
+    "resume": {
+      "name": "Reprendre le programme",
+      "description": "Action parent retour au programme. En état incertain, réservée admin avec confirmation explicite. Verrouillé hors ligne (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        }
+      }
+    },
+    "turn_on": {
+      "name": "Allumer",
+      "description": "Action parent demandant la marche. Confirmation explicite toujours requise. Verrouillé hors ligne (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        }
+      }
+    },
+    "adjust": {
+      "name": "Ajuster la consigne",
+      "description": "Action parent réglant la température voulue entre 17 et 23 °C (pas de 0,1 °C). Verrouillé hors ligne (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        },
+        "value": {
+          "name": "Température voulue (°C)",
+          "description": "Nombre entre 17 et 23 (précision 0,1 °C)."
+        },
+        "temperature": {
+          "name": "Alias de température",
+          "description": "Alias de value, validé à l'identique."
+        }
+      }
+    },
+    "set_profile": {
+      "name": "Choisir un profil",
+      "description": "Action parent confort ou éco. Verrouillé hors ligne (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        },
+        "profile": {
+          "name": "Profil",
+          "description": "confort ou eco."
+        }
+      }
+    },
+    "set_manual": {
+      "name": "Mode manuel — température",
+      "description": "Action parent mode manuel (consigne fixe 17–23 °C, sans horaire ni planning). Confirmation requise ; refusée tant que le contrat n'est pas validé (manual_contract_unavailable). 0 publish par défaut.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        },
+        "value": {
+          "name": "Température voulue (°C)",
+          "description": "Nombre entre 17 et 23 (précision 0,1 °C)."
+        },
+        "temperature": {
+          "name": "Alias de température",
+          "description": "Alias de value, validé à l'identique."
+        }
+      }
+    },
+    "return_to_program": {
+      "name": "Revenir au programme",
+      "description": "Action parent retour au programme (contrat existant auto). Confirmation explicite toujours requise. Verrouillé hors ligne (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        }
+      }
+    },
+    "enable_program": {
+      "name": "Activer le programme",
+      "description": "Intention parent program_on. Confirmation requise ; refusée tant que le contrat n'est pas validé (program_toggle_contract_unavailable). 0 publish par défaut.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        }
+      }
+    },
+    "disable_program": {
+      "name": "Désactiver le programme",
+      "description": "Intention parent program_off. Confirmation requise ; refusée tant que le contrat n'est pas validé (program_toggle_contract_unavailable). 0 publish par défaut.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        }
+      }
+    },
+    "safe": {
+      "name": "Mode safe",
+      "description": "Action admin safe (value true/false). Confirmation explicite et utilisateur Home Assistant admin requis. Refusée pour non-admin/système, observation/shadow/gates verrouillées (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        },
+        "enabled": {
+          "name": "Activé",
+          "description": "Vrai pour entrer en safe, faux pour en sortir."
+        },
+        "value": {
+          "name": "Valeur (alias)",
+          "description": "Alias de enabled, booléen strict."
+        }
+      }
+    },
+    "reset_alarm": {
+      "name": "Réinitialiser l'alarme",
+      "description": "Action admin avec confirmation explicite et cause non vide. Refusée tant que le contrat n'est pas validé (reset_alarm_contract_unavailable). 0 publish par défaut.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        },
+        "cause": {
+          "name": "Cause",
+          "description": "Raison non vide de la réinitialisation (caviardée dans les diagnostics)."
+        }
+      }
+    },
+    "set_authority": {
+      "name": "Définir l'autorité",
+      "description": "Action admin de transition d'autorité (cible esp ou shadow, ha refusé). Exige confirmation, gates M3, flag safe_reset_admin, observe=false et aucune commande en vol. auto_ignite forcé faux. 0 publish en live.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        },
+        "mode": {
+          "name": "Mode d'autorité",
+          "description": "shadow ou esp (ha refusé)."
+        },
+        "auto_ignite": {
+          "name": "Allumage automatique",
+          "description": "Doit rester faux ; vrai toujours refusé (auto_ignite_locked)."
+        }
+      }
+    },
+    "sync_time": {
+      "name": "Synchroniser l'heure",
+      "description": "Action admin time/set avec epoch borné 1600000000..4102444800 et admin=true. Confirmation requise, autorité esp et observe=false. 0 publish en live.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        },
+        "epoch": {
+          "name": "Epoch (secondes)",
+          "description": "Secondes Unix dans les bornes du firmware."
+        }
+      }
+    },
+    "set_auto_ignite": {
+      "name": "Allumage automatique (verrouillé)",
+      "description": "Action admin : auto_ignite=true toujours refusé (auto_ignite_locked), false est un no-op local (0 publish, 0 écriture). Jamais actif en M3.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        },
+        "auto_ignite": {
+          "name": "Allumage automatique",
+          "description": "Doit rester faux ; vrai refusé."
+        },
+        "enabled": {
+          "name": "Alias activé",
+          "description": "Alias de auto_ignite, booléen strict."
+        }
+      }
+    },
+    "reload_diagnostics": {
+      "name": "Recharger les diagnostics",
+      "description": "Action locale admin de rafraîchissement des diagnostics. Refusée en observation/gates verrouillées ; aucune publication MQTT.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        }
+      }
+    },
+    "set_maintenance": {
+      "name": "Définir la maintenance",
+      "description": "Action locale admin de maintenance. Ne bloque jamais l'arrêt et ne publie rien. Refusée en observation/gates verrouillées.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        },
+        "enabled": {
+          "name": "Activé",
+          "description": "Vrai pour activer la maintenance locale, faux pour la désactiver."
+        }
+      }
+    },
+    "publish_schedule": {
+      "name": "Publier le planning (M4, admin confirmé)",
+      "description": "Action admin M4 via la passerelle unique : admin serveur, confirmed=true explicite, gates M4, flag admin_planning, observe=false, autorité esp, pont frais/joignable et aucune commande en vol. Une seule publication schedule/set canonique (qos=0, retain=False), attente de confirmation fraîche 45 s (statut validated* + hash + schedule/state). Refus jamais transformés en succès ; timeout = verrou incertain sans nouvel essai. Verrouillé hors ligne (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "confirmed": {
+          "name": "Confirmé",
+          "description": "Confirmation explicite en deux temps (booléen strict true)."
+        },
+        "schedule": {
+          "name": "Planning (mapping)",
+          "description": "Mapping de planning optionnel (version, créneaux jour/nuit, fallback, outside eco). Absent, le brouillon courant du pont est publié ; sans brouillon, refus command_refused:no_schedule_draft."
+        },
+        "draft": {
+          "name": "Alias brouillon",
+          "description": "Alias de schedule (même validation stricte)."
+        }
+      }
+    },
+    "schedule_save_draft": {
+      "name": "Enregistrer le brouillon de planning",
+      "description": "Action admin locale (0 publish, autorisée en observation/shadow). Valide le planning selon les règles firmware et les règles produit (17–23 °C par pas de 1 °C, outside eco). Refus command_refused:invalid_schedule:<token> si invalide. Persiste uniquement le brouillon local par pont ; jamais appliqué ni publié.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        },
+        "schedule": {
+          "name": "Planning (mapping)",
+          "description": "Mapping de planning à valider et enregistrer comme brouillon local (version, créneaux jour/nuit, fallback, outside eco)."
+        }
+      }
+    },
+    "adopt_schedule": {
+      "name": "Adopter le planning du poêle",
+      "description": "Action admin locale (0 publish, autorisée en observation/shadow). Lit la vérité ESP schedule/state, la valide (règles firmware et produit) et la copie dans le brouillon local par pont. État invalide ou absent refusé command_refused:schedule_state_invalid. N'écrit jamais sur le poêle.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Identifiant de configuration",
+          "description": "Entrée cible. Requise avec plusieurs ponts (jamais d'application silencieuse à tous les ponts)."
+        }
+      }
+    }
+  },
+  "issues": {
+    "firmware_below_min": {
+      "title": "Firmware du pont sous la version minimale",
+      "description": "Firmware {firmware} inférieur au minimum requis {minimum}. Mettez à jour le pont ; l'intégration reste en observation."
+    },
+    "contract_incompatible": {
+      "title": "Contrat MQTT incompatible",
+      "description": "Le pont ne publie pas le contrat MQTT attendu. Vérifiez le firmware RC1f ; aucune écriture n'est effectuée."
+    },
+    "clock_invalid_persistent": {
+      "title": "Horloge du poêle invalide de façon persistante",
+      "description": "L'heure du poêle est invalide ou périmée durablement : aucun allumage automatique. Vérifiez NTP LAN et le pont."
+    },
+    "setup_error": {
+      "title": "Erreur de configuration de l'intégration",
+      "description": "L'entrée Edilkamin Heat n'a pas pu se charger correctement ({error}). Consultez le journal puis rechargez l'entrée."
+    },
+    "discovery_conflict": {
+      "title": "Entités de découverte encore présentes",
+      "description": "Des entités de découverte firmware/legacy coexistent avec l'intégration. Information seulement : aucun nettoyage automatique (INV-11)."
+    }
+  }
+}

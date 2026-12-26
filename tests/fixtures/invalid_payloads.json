@@ -1,0 +1,190 @@
+{
+  "source": "Read-only derivation of firmware tolerance rules in src/PlannerMqtt.h (parseFlatObject, parseTimeSet) and tests/planner_mqtt_test.cpp invalid cases.",
+  "cases": [
+    {
+      "name": "empty",
+      "suffix": "planner/state",
+      "payload": "",
+      "expected": "none",
+      "reason": "empty payload is unknown, no exception"
+    },
+    {
+      "name": "empty_json_topic",
+      "suffix": "authority/state",
+      "payload": "",
+      "expected": "none",
+      "reason": "empty payload on JSON topic"
+    },
+    {
+      "name": "whitespace_only",
+      "suffix": "authority/state",
+      "payload": "   ",
+      "expected": "none",
+      "reason": "whitespace only JSON is invalid"
+    },
+    {
+      "name": "whitespace_only_token",
+      "suffix": "bridge/availability",
+      "payload": " \t\n ",
+      "expected": "none",
+      "reason": "whitespace only token is empty/invalid"
+    },
+    {
+      "name": "broken_json",
+      "suffix": "authority/state",
+      "payload": "{\"v\":1,\"mode\":",
+      "expected": "none",
+      "reason": "truncated JSON"
+    },
+    {
+      "name": "not_json",
+      "suffix": "planner/diag/state",
+      "payload": "not json",
+      "expected": "none",
+      "reason": "invalid JSON text"
+    },
+    {
+      "name": "json_trailing_comma",
+      "suffix": "schedule/status",
+      "payload": "{\"v\":1,\"status\":\"validated\",}",
+      "expected": "none",
+      "reason": "trailing comma invalid JSON"
+    },
+    {
+      "name": "non_object_array",
+      "suffix": "authority/state",
+      "payload": "[]",
+      "expected": "none",
+      "reason": "JSON array is not an object"
+    },
+    {
+      "name": "non_object_string",
+      "suffix": "bridge/last_seen",
+      "payload": "\"ONLINE\"",
+      "expected": "none",
+      "reason": "JSON string is not an object"
+    },
+    {
+      "name": "non_object_number",
+      "suffix": "next_action/state",
+      "payload": "42",
+      "expected": "none",
+      "reason": "JSON number is not an object"
+    },
+    {
+      "name": "non_object_bool",
+      "suffix": "override/state",
+      "payload": "true",
+      "expected": "none",
+      "reason": "JSON bool is not an object"
+    },
+    {
+      "name": "non_object_null",
+      "suffix": "command_result/state",
+      "payload": "null",
+      "expected": "none",
+      "reason": "JSON null is not an object"
+    },
+    {
+      "name": "misleading_token_on_json_topic",
+      "suffix": "authority/state",
+      "payload": "ONLINE",
+      "expected": "none",
+      "reason": "plain token where JSON object is required"
+    },
+    {
+      "name": "misleading_json_on_token_topic",
+      "suffix": "planner/state",
+      "payload": "{\"state\":\"auto\"}",
+      "expected": "none",
+      "reason": "JSON object where plain token is required"
+    },
+    {
+      "name": "misleading_type_bool_mode",
+      "suffix": "authority/state",
+      "payload": "{\"v\":1,\"mode\":true,\"auto_ignite\":\"false\"}",
+      "expected": "parsed_with_tolerant_fields",
+      "reason": "valid JSON object; fields have wrong types and must be tolerated as None, not crash"
+    },
+    {
+      "name": "unknown_suffix",
+      "suffix": "planner/unknown/state",
+      "payload": "auto",
+      "expected": "none",
+      "reason": "unknown suffix rejected"
+    },
+    {
+      "name": "naive_until_timestamp",
+      "suffix": "override/until/state",
+      "payload": "2026-12-25T21:00:00",
+      "expected": "timestamp_none",
+      "reason": "offset mandatory; naive timestamp must not parse as offset-aware"
+    },
+    {
+      "name": "empty_schedule_status_token",
+      "suffix": "schedule/status",
+      "payload": "validated",
+      "expected": "none",
+      "reason": "token where JSON object is expected"
+    },
+    {
+      "name": "misleading_token_on_override_until",
+      "suffix": "override/until/state",
+      "payload": "{\"until\":\"2026-12-25T21:00:00+01:00\"}",
+      "expected": "none",
+      "reason": "JSON object where token/ISO is expected"
+    }
+  ],
+  "timestamps": [
+    {
+      "name": "offset_z",
+      "value": "2026-12-25T10:00:00Z",
+      "expected": "valid"
+    },
+    {
+      "name": "offset_plus_0100",
+      "value": "2026-12-25T21:00:00+01:00",
+      "expected": "valid"
+    },
+    {
+      "name": "offset_plus_0200_summer",
+      "value": "2026-07-15T14:00:00+02:00",
+      "expected": "valid"
+    },
+    {
+      "name": "offset_negative",
+      "value": "2026-12-25T05:00:00-05:00",
+      "expected": "valid"
+    },
+    {
+      "name": "naive_no_offset",
+      "value": "2026-12-25T21:00:00",
+      "expected": "none"
+    },
+    {
+      "name": "naive_fractional_no_offset",
+      "value": "2026-12-25T21:00:00.123456",
+      "expected": "none"
+    },
+    {
+      "name": "none_token",
+      "value": "none",
+      "expected": "none"
+    },
+    {
+      "name": "empty",
+      "value": "",
+      "expected": "none"
+    },
+    {
+      "name": "invalid_date",
+      "value": "2026-13-40T25:61:00+01:00",
+      "expected": "none"
+    },
+    {
+      "name": "garbage",
+      "value": "not-a-timestamp",
+      "expected": "none"
+    }
+  ]
+}

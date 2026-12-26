@@ -1,0 +1,687 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Edilkamin Heat",
+        "description": "Enter the ESP32 bridge identifier. The integration starts in observation mode (read-only, no MQTT publication).",
+        "data": {
+          "bridge_id": "Bridge identifier (MQTT ID)",
+          "name": "Device name",
+          "room": "Room"
+        }
+      },
+      "test": {
+        "title": "Read-only test",
+        "description": "Bridge {bridge_id}: {status}. Authority: {authority}. Firmware: {firmware}. Contract: {contract}. No publication is performed. If the bridge is offline, the entry can still be created as pending and will re-evaluate automatically.",
+        "data": {
+          "create_pending": "Create entry even if the bridge is offline (pending mode)"
+        }
+      },
+      "options": {
+        "title": "Presentation options",
+        "description": "Optional presentation and supervision options (observation alerts: journal and persistent notification only). M3 actions are coded offline but locked until gates are ready (observe=true, M3 flags off, 0 MQTT publish).",
+        "data": {
+          "room_temperature_sensor": "Room temperature sensor (optional)",
+          "notify_service": "Notification service (optional)",
+          "contact_name": "Parent contact name (optional)",
+          "contact_phone": "Parent contact phone (optional)",
+          "freshness_timeout": "Stale data timeout (seconds)",
+          "cold_room_threshold": "Cold room threshold (°C, if sensor configured)",
+          "alerts": "Alerts (observation: journal + persistent notification)",
+          "parent_actions": "Parent actions (M3 coded, locked until gates)",
+          "admin_planning": "Admin schedule editing (locked until M4 gates; 0 publish live)",
+          "deadman": "Dead-man (out of scope)",
+          "safe_reset_admin": "Safe / reset admin (M3 coded, locked until gates)"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Edilkamin Heat",
+        "description": "Change the bridge identifier, name or room. A read-only revalidation is performed, with no publication.",
+        "data": {
+          "bridge_id": "Bridge identifier (MQTT ID)",
+          "name": "Device name",
+          "room": "Room"
+        }
+      }
+    },
+    "error": {
+      "invalid_bridge_id": "Invalid bridge identifier (1 to 32 alphanumeric characters, dashes or underscores).",
+      "invalid_flags": "Capability refused: {error}"
+    },
+    "abort": {
+      "already_configured": "This bridge is already configured.",
+      "mqtt_required": "Enable the Home Assistant MQTT integration first.",
+      "unsupported_firmware": "Unsupported firmware or MQTT contract (RC1f firmware required).",
+      "cannot_connect": "Unable to reach the bridge. Check its power and WiFi, then try again."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Edilkamin Heat options",
+        "description": "Optional presentation and supervision options (observation alerts: journal and persistent notification only). M3 actions are coded offline but locked until gates are ready (observe=true, M3 flags off, 0 MQTT publish).",
+        "data": {
+          "room_temperature_sensor": "Room temperature sensor (optional)",
+          "notify_service": "Notification service (optional)",
+          "contact_name": "Parent contact name (optional)",
+          "contact_phone": "Parent contact phone (optional)",
+          "freshness_timeout": "Stale data timeout (seconds)",
+          "cold_room_threshold": "Cold room threshold (°C, if sensor configured)",
+          "alerts": "Alerts (observation: journal + persistent notification)",
+          "parent_actions": "Parent actions (M3 coded, locked until gates)",
+          "admin_planning": "Admin schedule editing (locked until M4 gates; 0 publish live)",
+          "deadman": "Dead-man (out of scope)",
+          "safe_reset_admin": "Safe / reset admin (M3 coded, locked until gates)"
+        }
+      }
+    },
+    "error": {
+      "invalid_flags": "Capability refused: {error}"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "heating_state": {
+        "name": "Heating state",
+        "state": {
+          "heating": "Heating",
+          "boost": "Boost",
+          "stopped": "Stopped",
+          "manual": "Manual",
+          "safe": "Safety",
+          "suspended": "Suspended",
+          "uncertain": "Uncertain",
+          "disabled": "Disabled",
+          "off": "Off"
+        }
+      },
+      "target_temperature": {
+        "name": "Active target"
+      },
+      "room_temperature": {
+        "name": "Room temperature"
+      },
+      "override_mode": {
+        "name": "Mode / override",
+        "state": {
+          "auto": "Schedule",
+          "boost": "Boost",
+          "stop": "Stop",
+          "adjust": "Adjust",
+          "profile_confort": "Comfort",
+          "profile_eco": "Eco",
+          "manual_on": "Manual on",
+          "safe": "Safety",
+          "hold": "Hold",
+          "manual": "Manual"
+        }
+      },
+      "active_slot": {
+        "name": "Active slot",
+        "state": {
+          "jour": "Day",
+          "nuit": "Night",
+          "fallback": "Fallback",
+          "none": "None"
+        }
+      },
+      "next_action": {
+        "name": "Next action"
+      },
+      "schedule_status": {
+        "name": "Schedule status"
+      },
+      "schedule_hash": {
+        "name": "Schedule hash"
+      },
+      "schedule_accepted_at": {
+        "name": "Schedule accepted at"
+      },
+      "override_until": {
+        "name": "Heating until"
+      },
+      "authority_mode": {
+        "name": "Authority",
+        "state": {
+          "ha": "Home Assistant",
+          "shadow": "Observation (shadow)",
+          "esp": "ESP"
+        }
+      },
+      "auto_ignite": {
+        "name": "Auto ignite",
+        "state": {
+          "on": "Enabled (locked)",
+          "off": "Disabled (M0 locked)"
+        }
+      },
+      "time_valid": {
+        "name": "Time valid",
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
+      },
+      "time_source": {
+        "name": "Time source",
+        "state": {
+          "sntp": "SNTP",
+          "lan": "LAN",
+          "ha": "Home Assistant",
+          "rtc": "RTC",
+          "none": "None"
+        }
+      },
+      "time_last_sync": {
+        "name": "Last time sync"
+      },
+      "last_result": {
+        "name": "Last result"
+      },
+      "planner_state": {
+        "name": "Schedule state"
+      },
+      "last_command": {
+        "name": "Last command"
+      },
+      "planner_ignition_count_today": {
+        "name": "Ignitions today"
+      },
+      "planner_double_writer_count": {
+        "name": "Double writer count"
+      },
+      "planner_boot": {
+        "name": "Bridge boot"
+      },
+      "bridge_last_seen": {
+        "name": "Bridge last seen"
+      },
+      "firmware_version": {
+        "name": "Firmware version"
+      },
+      "bridge_alert": {
+        "name": "Bridge alert"
+      },
+      "active_alerts": {
+        "name": "Active alerts"
+      }
+    },
+    "binary_sensor": {
+      "bridge_online": {
+        "name": "Bridge online"
+      },
+      "stove_reachable": {
+        "name": "Stove reachable"
+      },
+      "heating_expected": {
+        "name": "Heating expected"
+      },
+      "uncertain": {
+        "name": "Uncertain"
+      },
+      "alarm_active": {
+        "name": "Alarm active"
+      },
+      "schedule_valid": {
+        "name": "Schedule valid"
+      },
+      "draft_divergent": {
+        "name": "Draft / ESP divergence"
+      },
+      "maintenance": {
+        "name": "Maintenance"
+      },
+      "safe_active": {
+        "name": "Safe active"
+      },
+      "planner_suspended": {
+        "name": "Schedule suspended"
+      },
+      "alert_active": {
+        "name": "Alert active"
+      },
+      "alert_p1_active": {
+        "name": "Safety alert active"
+      }
+    },
+    "switch": {
+      "observation_mode": {
+        "name": "Observation mode"
+      }
+    }
+  },
+  "services": {
+    "set_capability_flags": {
+      "name": "Set capability flags",
+      "description": "Admin-only local update of capability flags. In offline M3 mode gates stay locked: observe=true and alerts only, active flags refused, auto_ignite=true always refused. No MQTT publish.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry (required with multiple bridges)."
+        },
+        "flags": {
+          "name": "Flags mapping",
+          "description": "Optional capability flags mapping."
+        },
+        "observe": {
+          "name": "Observe mode",
+          "description": "Forced true in locked mode (false refused)."
+        },
+        "alerts": {
+          "name": "Alerts",
+          "description": "Local observation capability (journal + persistent notification, 0 push, 0 publish)."
+        },
+        "parent_actions": {
+          "name": "Parent actions",
+          "description": "Locked until M3 gates (true refused in live)."
+        },
+        "admin_planning": {
+          "name": "Admin planning",
+          "description": "Locked until M4 (true refused)."
+        },
+        "deadman": {
+          "name": "Dead-man (out of scope)",
+          "description": "Out of scope (true refused)."
+        },
+        "safe_reset_admin": {
+          "name": "Safe / reset admin",
+          "description": "Locked until M3 gates (true refused in live)."
+        },
+        "auto_ignite": {
+          "name": "Auto ignite",
+          "description": "Locked false (true always refused)."
+        }
+      }
+    },
+    "acknowledge_alert": {
+      "name": "Acknowledge alert",
+      "description": "Admin-only local acknowledgement of an active alert: stops repetitions without clearing the cause. No MQTT publish, no push notification.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Optional with a single bridge; required with multiple bridges (never acknowledges all bridges silently)."
+        },
+        "key": {
+          "name": "Alert key",
+          "description": "Known alert key among the 11 rules."
+        }
+      }
+    },
+    "stop": {
+      "name": "Stop heating",
+      "description": "Parent barrier action through the single command gateway: allowed even when the stove is unreachable or in safe/alarm/maintenance, refused in observation, locked gates, non-esp authority, offline bridge or command in flight. Explicit confirmation in uncertain state. Locked offline (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        }
+      }
+    },
+    "boost": {
+      "name": "Warmer 2 h",
+      "description": "Parent warmer-2h action through the single command gateway. Confirmation required when heating is not already warming. Locked offline (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        }
+      }
+    },
+    "cancel_boost": {
+      "name": "Cancel warmer 2 h",
+      "description": "Parent action cancelling the temporary warmer mode. Locked offline (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        }
+      }
+    },
+    "resume": {
+      "name": "Resume schedule",
+      "description": "Parent action returning to the schedule. In uncertain state reserved to admins with explicit confirmation. Locked offline (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        }
+      }
+    },
+    "turn_on": {
+      "name": "Turn on",
+      "description": "Parent action requesting heating on. Explicit confirmation always required. Locked offline (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        }
+      }
+    },
+    "adjust": {
+      "name": "Adjust target temperature",
+      "description": "Parent action setting the target temperature between 17 and 23 degC (0.1 degC step). Locked offline (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        },
+        "value": {
+          "name": "Target temperature (degC)",
+          "description": "Number between 17 and 23 (0.1 degC precision)."
+        },
+        "temperature": {
+          "name": "Temperature alias",
+          "description": "Alias for value, validated identically."
+        }
+      }
+    },
+    "set_profile": {
+      "name": "Set profile",
+      "description": "Parent confort or eco action. Locked offline (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        },
+        "profile": {
+          "name": "Profile",
+          "description": "confort or eco."
+        }
+      }
+    },
+    "set_manual": {
+      "name": "Manual mode — temperature",
+      "description": "Parent manual-mode action (fixed 17-23 degC setpoint, no timer or schedule). Confirmation required; refused until the contract is validated (manual_contract_unavailable). 0 publish by default.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        },
+        "value": {
+          "name": "Target temperature (degC)",
+          "description": "Number between 17 and 23 (0.1 degC precision)."
+        },
+        "temperature": {
+          "name": "Temperature alias",
+          "description": "Alias for value, validated identically."
+        }
+      }
+    },
+    "return_to_program": {
+      "name": "Return to schedule",
+      "description": "Parent action returning to the schedule (existing auto contract). Explicit confirmation always required. Locked offline (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        }
+      }
+    },
+    "enable_program": {
+      "name": "Enable schedule",
+      "description": "Parent program_on intention. Confirmation required; refused until the contract is validated (program_toggle_contract_unavailable). 0 publish by default.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        }
+      }
+    },
+    "disable_program": {
+      "name": "Disable schedule",
+      "description": "Parent program_off intention. Confirmation required; refused until the contract is validated (program_toggle_contract_unavailable). 0 publish by default.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        }
+      }
+    },
+    "safe": {
+      "name": "Safe mode",
+      "description": "Admin safe action (value true/false). Explicit confirmation and existing Home Assistant admin user required. Refused for non-admin/system, observation/shadow/locked gates (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "True to enter safe mode, false to leave it."
+        },
+        "value": {
+          "name": "Value alias",
+          "description": "Alias for enabled, strict boolean."
+        }
+      }
+    },
+    "reset_alarm": {
+      "name": "Reset alarm",
+      "description": "Admin action with explicit confirmation and non-empty cause. Refused until the contract is validated (reset_alarm_contract_unavailable). 0 publish by default.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        },
+        "cause": {
+          "name": "Cause",
+          "description": "Non-empty reason for the reset (redacted in diagnostics)."
+        }
+      }
+    },
+    "set_authority": {
+      "name": "Set authority",
+      "description": "Admin authority transition action (target esp or shadow, ha refused). Requires confirmation, M3 gates, safe_reset_admin flag, observe=false and no command in flight. auto_ignite forced false. 0 publish live.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        },
+        "mode": {
+          "name": "Authority mode",
+          "description": "shadow or esp (ha refused)."
+        },
+        "auto_ignite": {
+          "name": "Auto ignite",
+          "description": "Must stay false; true always refused (auto_ignite_locked)."
+        }
+      }
+    },
+    "sync_time": {
+      "name": "Sync time",
+      "description": "Admin time/set action with bounded epoch 1600000000..4102444800 and admin=true. Confirmation required, esp authority and observe=false. 0 publish live.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        },
+        "epoch": {
+          "name": "Epoch seconds",
+          "description": "Unix seconds within firmware bounds."
+        }
+      }
+    },
+    "set_auto_ignite": {
+      "name": "Set auto ignite (locked)",
+      "description": "Admin action: auto_ignite=true always refused (auto_ignite_locked), false is a local no-op (0 publish, 0 write). Never active in M3.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        },
+        "auto_ignite": {
+          "name": "Auto ignite",
+          "description": "Must stay false; true refused."
+        },
+        "enabled": {
+          "name": "Enabled alias",
+          "description": "Alias for auto_ignite, strict boolean."
+        }
+      }
+    },
+    "reload_diagnostics": {
+      "name": "Reload diagnostics",
+      "description": "Admin-only local diagnostics refresh. Refused in observation/locked gates; no MQTT publish.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        }
+      }
+    },
+    "set_maintenance": {
+      "name": "Set maintenance",
+      "description": "Admin-only local maintenance toggle. Never blocks stop and never publishes. Refused in observation/locked gates.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        },
+        "enabled": {
+          "name": "Enabled",
+          "description": "True to enable local maintenance mode, false to disable it."
+        }
+      }
+    },
+    "publish_schedule": {
+      "name": "Publish schedule (M4, admin confirmed)",
+      "description": "Admin-only M4 action through the single gateway: server-side admin, explicit confirmed=true, M4 gates, admin_planning flag, observe=false, authority esp, fresh/reachable bridge and no command in flight. One canonical schedule/set publication (qos=0, retain=False), 45 s fresh confirmation wait (validated* status + hash + schedule/state). Rejections are never success; timeout = uncertain lock with no retry. Locked offline (0 publish).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "confirmed": {
+          "name": "Confirmed",
+          "description": "Explicit two-step confirmation (strict boolean true)."
+        },
+        "schedule": {
+          "name": "Schedule mapping",
+          "description": "Optional schedule mapping (version, jour/nuit slots, fallback, outside eco). When omitted, the current bridge draft is published; without a draft it is refused with command_refused:no_schedule_draft."
+        },
+        "draft": {
+          "name": "Draft alias",
+          "description": "Alias for schedule (same strict validation)."
+        }
+      }
+    },
+    "schedule_save_draft": {
+      "name": "Save schedule draft",
+      "description": "Admin-only local action (0 publish, allowed in observe/shadow). Validates the schedule with firmware and product rules (17–23 °C step 1 °C, outside eco). Refused with command_refused:invalid_schedule:<token> when invalid. Persists only the per-bridge local draft; never applied or published.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        },
+        "schedule": {
+          "name": "Schedule mapping",
+          "description": "Schedule mapping to validate and save as the local draft (version, jour/nuit slots, fallback, outside eco)."
+        }
+      }
+    },
+    "adopt_schedule": {
+      "name": "Adopt stove schedule",
+      "description": "Admin-only local action (0 publish, allowed in observe/shadow). Reads the ESP schedule/state truth, validates it (firmware and product rules) and copies it into the per-bridge local draft. Invalid or missing state is refused with command_refused:schedule_state_invalid. Never writes to the stove.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Config entry ID",
+          "description": "Target entry. Required with multiple bridges (never applies silently to all bridges)."
+        }
+      }
+    }
+  },
+  "issues": {
+    "firmware_below_min": {
+      "title": "Bridge firmware below minimum version",
+      "description": "Firmware {firmware} is below the required minimum {minimum}. Update the bridge; the integration stays in observation."
+    },
+    "contract_incompatible": {
+      "title": "Incompatible MQTT contract",
+      "description": "The bridge does not publish the expected MQTT contract. Check the RC1f firmware; no write is performed."
+    },
+    "clock_invalid_persistent": {
+      "title": "Persistently invalid stove clock",
+      "description": "The stove clock is invalid or persistently stale: no automatic ignition. Check LAN NTP and the bridge."
+    },
+    "setup_error": {
+      "title": "Integration setup error",
+      "description": "The Edilkamin Heat entry failed to load correctly ({error}). Check the log then reload the entry."
+    },
+    "discovery_conflict": {
+      "title": "Discovery entities still present",
+      "description": "Firmware/legacy discovery entities coexist with the integration. Information only: no automatic cleanup (INV-11)."
+    }
+  }
+}
