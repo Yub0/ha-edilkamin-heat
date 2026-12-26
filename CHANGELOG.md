@@ -3,6 +3,59 @@
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 versioning SemVer. `manifest.json.version` doit correspondre au tag de release.
 
+## [0.5.1] - 2026-12-26 — Refonte UX/UI (parent thermostat, admin hiérarchisé)
+
+Refonte UX/UI hors ligne à partir de la spec UX dédiée. **Aucun changement
+backend** : gates verrouillées, `observe=True`, `auto_ignite=False`,
+`_m0_publish_disabled`, rôles, confirmations 2 temps, `require_admin=True` et
+redaction inchangés (0 publish).
+
+### Modifié
+
+- **Panneau parent épuré (niveau produit)** : une seule colonne, carte héros
+  avec température voulue dominante (`—` si périmée), stepper −/+ borné
+  17–23 °C, ligne pièce, phrase d'état unique (`role="status"`), sélecteur
+  Confort/Éco (`aria-pressed`), au maximum deux actions principales
+  (`Plus chaud 2 h` / `Annuler Plus chaud`, `Arrêter`, `Reprendre`/`Allumer`
+  exclusifs), `Arrêter` seul en sécurité/alarme/incertain (confirmation 2 temps
+  en incertain), `Affichage seul` discret si lecture seule, actions
+  indisponibles masquées (plus de boutons grisés ni de rappel télécommande
+  permanent). Mode manuel et graphiques dans des sections
+  `ha-expansion-panel` repliées ; cartes Lovelace natives montées au premier
+  dépliage ; état replié/focus conservé.
+- **Incidents silencieux et uniques** : aucun `ha-alert` en état nominal ;
+  un seul message court par incident (`parent.incident.*`), télécommande et
+  contact configuré (`Ou appelez {contact}.`) affichés uniquement en incident ;
+  suppression des messages condescendants (« En cas de doute… », « appelez
+  votre fils », « il ne redémarrera pas tout seul » hors incident, disclaimers
+  permanents) de `ui_strings.py`, des panneaux JS, d'`alerts.py` et des
+  traductions FR/EN. Constantes `PARENT_MESSAGE_*` alignées
+  `ui_strings.py` ↔ `alerts.py` ; titres et messages admin d'alertes courts
+  (≤ 140 caractères).
+- **Panneau admin dense hiérarchisé** : en-tête compact sans alerte
+  permanente, trois onglets conservés, sections `ha-expansion-panel` repliées
+  par défaut (Alertes actives, Santé du système, Graphiques, États bruts et
+  journal, Détails techniques ; Règles du planning, Aperçu 24 h, Différences,
+  Détails techniques ; Capacités, Allumage automatique, Publication et
+  journal), actions admin en un clic dans Sécurité (Urgence / Horloge et
+  maintenance), confirmations 2 temps `ha-dialog` avec le verbe de l'action et
+  conséquences courtes, jargon cantonné aux sections « Détails techniques ».
+  `auto_ignite` toujours verrouillé, sans contrôle actif ; allowlists JS
+  inchangées ; `publish`/`adopt`/`save` confirmés en 2 temps.
+- **UI kit HA, accessibilité et i18n** : `ha-card`/`ha-icon`/`ha-button`/
+  `ha-alert`/`ha-dialog`/`ha-form`/`ha-selector`/`ha-expansion-panel`, tokens
+  `--ha-*` uniquement, thèmes clair/sombre, texte parent ≥ 20 px, cibles
+  ≥ 56 px, admin ≥ 16 px/48 px, `aria-live` ciblé, parité FR/EN stricte
+  `ui_strings.py` ↔ blocs `EDILKAMIN_STRINGS` ↔ `alerts.py`.
+- **Tests** : nouveaux tests statiques anti-régression UX (phrases bannies,
+  éléments clés parent/admin, accessibilité, parité FR/EN, invariants de
+  sécurité inchangés) ; tests existants adaptés sans relâcher les invariants
+  (0 publish, allowlist, gates/flags, confirmations 2 temps, `auto_ignite`
+  verrouillé).
+- **Docs** : `docs/UI_KIT.md` mis à jour (sections repliées, chargement
+  différé des cartes natives, règles de rédaction, accessibilité) ; README
+  statut UI v0.5.1 ; version `0.5.1` (manifest, pyproject, const).
+
 ## [0.5.0] - 2026-12-26 — M5 `auto_ignite` gaté hors ligne + kill-switch (0 publish)
 
 > **UI provisoire (non finale)** : la release 0.5.0 est une release

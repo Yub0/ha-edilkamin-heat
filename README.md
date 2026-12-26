@@ -43,13 +43,15 @@ pellets Edilkamin équipé d'un pont ESP32 publiant le contrat MQTT
 >   autorité/admin stricts) mais refusées par défaut tant que les gates M3
 >   (`L0`, `P0 fermés`, `G-S1`, `G-S2`) ne sont pas levées.
 >
-> **Statut UI (v0.5.0) — provisoire, non final** : les panneaux parent/admin
-> livrés en M1–M2/M3/M4 restent fonctionnels et verrouillés côté serveur, mais
-> ne constituent **pas** un produit fini (trop de texte/jargon, disclaimers et
-> messages anxiogènes à remplacer). Une refonte UX/design (style produit
-> grand public type Netatmo) est prévue en **v0.5.1/v0.6** à partir de la spec
-> UX dédiée ; les invariants de sécurité serveur (0 publish live, gates,
-> confirmations, rôles, redaction) restent inchangés.
+> **Statut UI (v0.5.1) — refonte UX/UI produit** : panneau parent épuré
+> (température voulue dominante, phrase d'état unique, Confort/Éco,
+> « Plus chaud 2 h », Arrêter/Reprendre, mode manuel et graphiques repliés),
+> silence nominal, incidents courts et uniques (télécommande/contact
+> uniquement en incident), panneau admin dense hiérarchisé avec sections
+> `ha-expansion-panel` repliées et jargon cantonné aux « Détails
+> techniques ». Les invariants de sécurité serveur restent inchangés :
+> 0 publish live, gates verrouillées, `observe=True`, `auto_ignite=False`,
+> confirmations 2 temps, rôles, `require_admin=True`, redaction.
 
 ## M5 — `auto_ignite` gaté hors ligne + kill-switch (0 publish)
 

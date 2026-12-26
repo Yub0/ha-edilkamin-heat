@@ -376,19 +376,26 @@ class PlanningTabUiKitTest(unittest.TestCase):
             r"publishDisabledPart\s*=\s*[^;]*(?:adminPlanning|_adminPlanningEnabled)",
         )
         self.assertRegex(source, r"data-prepare=\"schedule_publish\"[^>]*\$\{publishDisabledPart\}")
-        # Explication spécifique du verrou (flag/gates/observe/esp).
+        # Surface : motif court « conditions d'écriture non réunies » référencé.
         note_keys = _keys_matching(r"Publication désactivée")
         self.assertTrue(note_keys)
         note_text = " ".join(ui.PANEL_STRINGS["fr"][key] for key in note_keys).lower()
-        for word in ("admin_planning", "gates", "observation", "esp"):
-            self.assertIn(word, note_text)
+        self.assertIn("conditions d'écriture non réunies", note_text)
         self.assertTrue(any(key in source for key in note_keys))
+        # Détail technique déplacé dans « Détails techniques » (flag/gates/observe/esp).
+        detail_keys = _keys_matching(r"flag admin_planning|gates M4")
+        self.assertTrue(detail_keys, "détail publication désactivée absent")
+        detail_text = " ".join(ui.PANEL_STRINGS["fr"][key] for key in detail_keys).lower()
+        for word in ("admin_planning", "gates", "observation", "esp"):
+            self.assertIn(word, detail_text)
+        self.assertTrue(any(key in source for key in detail_keys))
 
     def test_publish_confirmation_two_step_dialog_explicit_consequence(self):
         source = ADMIN_JS.read_text(encoding="utf-8")
         code = _strip_comments(source)
         for needle in (
             "ha-dialog",
+            'header-title=',
             'slot="primaryAction"',
             'slot="secondaryAction"',
             'data-confirm="yes"',
@@ -397,38 +404,40 @@ class PlanningTabUiKitTest(unittest.TestCase):
             'addEventListener("closed"',
             "_onConfirm(decision)",
             "_pending",
-            "admin.dialog.consequence",
+            "escapeHtml(consequence)",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, code.replace("'", '"'))
-        # Conséquence explicite : 1 publication, ancien programme conservé, aucun renvoi.
+        self.assertNotIn("admin.dialog.consequence", code)
+        # Dialogue 2 temps : titre question + conséquence + bouton verbe d'action.
+        self.assertIn('t["admin.action.confirm_question"].replace("{action}", label)', code)
+        self.assertRegex(code, r'data-confirm="yes"[\s\S]{0,260}escapeHtml\(label\)')
+        # Conséquence explicite courte : un seul envoi, ancien programme reste actif.
         consequence_keys = _keys_matching(
-            r"une seule publication|single publication"
+            r"un seul envoi|single send|one send"
         )
-        self.assertTrue(consequence_keys, "conséquence 1 publication absente")
+        self.assertTrue(consequence_keys, "conséquence un seul envoi absente")
         old_kept = _keys_matching(r"ancien programme")
-        self.assertTrue(old_kept, "conséquence ancien programme conservé absente")
-        no_resend = _keys_matching(r"aucun renvoi|no automatic resend|no resend|aucun renvoi automatique")
-        self.assertTrue(no_resend, "conséquence aucun renvoi absent")
-        self.assertTrue(any(key in source for key in consequence_keys + old_kept + no_resend))
+        self.assertTrue(old_kept, "conséquence ancien programme conservée absente")
+        self.assertTrue(any(key in source for key in consequence_keys + old_kept))
         fr_values = " ".join(_admin_keys("fr").values()).casefold()
-        self.assertIn("une seule publication", fr_values)
+        self.assertIn("un seul envoi", fr_values)
         self.assertIn("ancien programme", fr_values)
-        self.assertTrue("renvoi" in fr_values or "renvoy" in fr_values)
+        self.assertIn("reste actif", fr_values)
         # Les conséquences Publier et Adopter sont bien câblées dans le dialogue.
         self.assertIn("admin.planning.publish_consequence", source)
         self.assertIn("admin.planning.adopt_consequence", source)
         fr_publish = ui.PANEL_STRINGS["fr"]["admin.planning.publish_consequence"].casefold()
-        self.assertIn("une seule publication", fr_publish)
+        self.assertIn("un seul envoi", fr_publish)
         self.assertIn("ancien programme", fr_publish)
-        self.assertIn("aucun renvoi", fr_publish)
+        self.assertIn("reste actif", fr_publish)
         en_publish = ui.PANEL_STRINGS["en"]["admin.planning.publish_consequence"].casefold()
-        self.assertIn("single publication", en_publish)
+        self.assertRegex(en_publish, r"single send|one send")
         self.assertIn("previous schedule", en_publish)
-        self.assertIn("no automatic resend", en_publish)
-        # Adopter est aussi confirmé en 2 temps, sans publication.
+        # Adopter est aussi confirmé en 2 temps, sans envoi/publication.
         fr_adopt = ui.PANEL_STRINGS["fr"]["admin.planning.adopt_consequence"].casefold()
-        self.assertIn("aucune publication", fr_adopt)
+        self.assertIn("aucun envoi", fr_adopt)
+        self.assertNotIn("aucune publication", fr_adopt)
 
     def test_messages_success_refused_mapped_unconfirmed_and_reject_keys(self):
         source = ADMIN_JS.read_text(encoding="utf-8")

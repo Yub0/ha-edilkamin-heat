@@ -54,15 +54,15 @@ def _text_files():
 
 
 class M5VersionAndDocsTest(unittest.TestCase):
-    def test_version_0_5_0_phase_m5_locked_offline(self):
-        self.assertEqual(const.INTEGRATION_VERSION, "0.5.0")
+    def test_version_0_5_1_phase_m5_locked_offline(self):
+        self.assertEqual(const.INTEGRATION_VERSION, "0.5.1")
         self.assertEqual(const.INTEGRATION_PHASE, "M5-locked-offline")
         manifest = json.loads((PACKAGE_DIR / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.5.0")
+        self.assertEqual(manifest["version"], "0.5.1")
         self.assertEqual(manifest["domain"], "edilkamin_heat")
         self.assertEqual(manifest["dependencies"], ["mqtt", "http"])
         pyproject = (INTEGRATION_ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('version = "0.5.0"', pyproject)
+        self.assertIn('version = "0.5.1"', pyproject)
 
     def test_changelog_section_0_5_0_and_m5_docs(self):
         changelog = (INTEGRATION_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
@@ -94,10 +94,12 @@ class M5VersionAndDocsTest(unittest.TestCase):
             "spypublisher",
         ):
             self.assertIn(needle, doc)
+        self.assertIn("## [0.5.1]", changelog)
         readme = (INTEGRATION_ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("docs/M5_AUTO_IGNITE.md", readme)
         self.assertIn("M5-locked-offline", readme)
-        self.assertIn("0.5.0", readme + changelog)
+        self.assertIn("0.5.1", readme + changelog)
+        self.assertIn("0.5.0", changelog)
 
 
 class M5LiveLockStaticTest(unittest.TestCase):
@@ -336,8 +338,23 @@ class M5ServicesTranslationsUiTest(unittest.TestCase):
             self.assertIsNone(re.search(forbidden, body, re.I))
         self.assertIn("escapeHtml", body)
         self.assertIn("_autoIgniteView", body)
-        # No new event listeners (still 5) and no control for auto_ignite.
-        self.assertEqual(len(re.findall(r"addEventListener\(([^,]*),", source)), 5)
+        # 6 listeners (dont expanded-changed) et aucun contrôle auto_ignite.
+        listeners = re.findall(r"addEventListener\(([^,]*),", source)
+        self.assertEqual(len(listeners), 6, listeners)
+        self.assertIn('"expanded-changed"', listeners)
+        self.assertEqual(
+            sorted(listeners),
+            sorted(
+                [
+                    '"value-changed"',
+                    '"click"',
+                    '"click"',
+                    '"click"',
+                    '"closed"',
+                    '"expanded-changed"',
+                ]
+            ),
+        )
 
 
 class M5DiagnosticsSensorStaticTest(unittest.TestCase):

@@ -765,7 +765,7 @@ class ParentMessagesTest(unittest.TestCase):
     def test_canonical_messages_exact_and_no_jargon(self):
         self.assertEqual(
             alerts.PARENT_MESSAGE_UNREACHABLE,
-            "Impossible de joindre le chauffage. Utilisez la télécommande.",
+            "Le chauffage ne répond pas. Utilisez la télécommande.",
         )
         self.assertEqual(
             alerts.PARENT_MESSAGE_UNREACHABLE,
@@ -773,11 +773,24 @@ class ParentMessagesTest(unittest.TestCase):
         )
         self.assertEqual(
             alerts.PARENT_MESSAGE_SECURITY,
-            "Le chauffage s'est arrêté en sécurité. Il ne redémarrera pas tout seul. "
-            "Utilisez la télécommande ou appelez …",
+            "Le chauffage s'est arrêté. Il ne redémarre pas tout seul. "
+            "Utilisez la télécommande.",
         )
         self.assertEqual(
             alerts.PARENT_MESSAGE_SECURITY, ui_strings.PARENT_MESSAGE_SECURITY
+        )
+        self.assertEqual(
+            set(alerts.PARENT_MESSAGES),
+            {"alarm_active", "uncertain", "bridge_offline"},
+        )
+        self.assertEqual(
+            alerts.PARENT_MESSAGES["alarm_active"], alerts.PARENT_MESSAGE_SECURITY
+        )
+        self.assertEqual(
+            alerts.PARENT_MESSAGES["uncertain"], alerts.PARENT_MESSAGE_SECURITY
+        )
+        self.assertEqual(
+            alerts.PARENT_MESSAGES["bridge_offline"], alerts.PARENT_MESSAGE_UNREACHABLE
         )
         forbidden = [word.casefold() for word in ui_strings.FORBIDDEN_PARENT_WORDS]
         for message in (
@@ -788,10 +801,20 @@ class ParentMessagesTest(unittest.TestCase):
             for word in forbidden:
                 with self.subTest(message=message, word=word):
                     self.assertNotIn(word, lower)
-        self.assertEqual(
-            set(alerts.PARENT_MESSAGES),
-            {"alarm_active", "uncertain", "bridge_offline"},
-        )
+
+    def test_alert_titles_short_and_admin_messages_bounded(self):
+        self.assertEqual(set(alerts.ALERT_TITLES), set(alerts.ALERT_KEYS))
+        self.assertEqual(set(alerts.ALERT_TITLES_EN), set(alerts.ALERT_KEYS))
+        for key in alerts.ALERT_KEYS:
+            with self.subTest(key=key):
+                self.assertTrue(alerts.ALERT_TITLES[key].strip())
+                self.assertTrue(alerts.ALERT_TITLES_EN[key].strip())
+                self.assertNotIn("chauffage —", alerts.ALERT_TITLES[key].lower())
+                self.assertNotIn("heating —", alerts.ALERT_TITLES_EN[key].lower())
+                self.assertLessEqual(len(alerts.ALERT_ADMIN_MESSAGES[key]), 140)
+                self.assertLessEqual(len(alerts.ALERT_ADMIN_MESSAGES_EN[key]), 140)
+                self.assertNotIn("None", alerts.ALERT_ADMIN_MESSAGES[key])
+                self.assertNotIn("None", alerts.ALERT_ADMIN_MESSAGES_EN[key])
 
     def test_admin_messages_and_titles_present_without_placeholders(self):
         for key in EXPECTED_KEYS:

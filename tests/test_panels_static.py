@@ -397,6 +397,13 @@ class NoWriteOrExternalCallsTest(unittest.TestCase):
             "alertsHtml",
             "body",
             "freshText",
+            "readOnlyHtml",
+            "incidentHtml",
+            "heroHtml",
+            "modeHtml",
+            "actionsHtml",
+            "detailsHtml",
+            "dialogHtml",
             "this._renderStatus(t)",
             "this._renderConfirm(t)",
             "this._renderTabs(t)",
@@ -420,17 +427,24 @@ class NoWriteOrExternalCallsTest(unittest.TestCase):
                     )
         parent = PARENT_JS.read_text(encoding="utf-8")
         admin = ADMIN_JS.read_text(encoding="utf-8")
-        # Fragments pré-échappés: vérifier leurs constructeurs.
-        self.assertIn("escapeHtml(note)", parent)
+        # Fragments pré-échappés: vérifier leurs constructeurs (UX v0.5.1).
+        self.assertIn("escapeHtml(view.incidentTitle)", parent)
+        self.assertIn("escapeHtml(view.incidentHelp)", parent)
+        self.assertIn("escapeHtml(view.incidentContact)", parent)
+        self.assertIn("escapeHtml(view.stateText)", parent)
+        self.assertIn("escapeHtml(view.targetText)", parent)
         self.assertIn("escapeHtml(text)", parent)
-        self.assertIn('escapeHtml(consequence)', parent)
-        self.assertIn('escapeHtml(question)', parent)
-        self.assertIn('escapeHtml(String(manualValue))', parent)
-        self.assertIn('escapeHtml(t["parent.action.manual_apply"])', parent)
-        self.assertIn('escapeHtml(t["parent.action.confirm"])', parent)
+        self.assertIn("escapeHtml(consequence)", parent)
+        self.assertIn("escapeHtml(question)", parent)
+        self.assertIn("escapeHtml(confirmLabel)", parent)
+        self.assertIn("escapeHtml(String(manualValue))", parent)
+        self.assertIn("escapeHtml(actionLabel)", parent)
+        self.assertIn("parent.manual.action", parent)
         self.assertIn('escapeHtml(t["parent.action.cancel"])', parent)
         self.assertIn("escapeHtml(icon)", parent)
-        self.assertIn('escapeHtml(item.key)', admin)
+        self.assertIn("escapeHtml(label)", parent)
+        self.assertIn('escapeHtml(title)', admin)
+        self.assertIn('item.title || item.key', admin)
         self.assertIn('escapeHtml(item.severity)', admin)
         self.assertIn('escapeHtml(item.admin_message || "")', admin)
         self.assertIn("escapeHtml(text)", admin)
@@ -438,7 +452,7 @@ class NoWriteOrExternalCallsTest(unittest.TestCase):
         self.assertIn("escapeHtml(prepareKey)", admin)
         self.assertIn("escapeHtml(t[labelKey])", admin)
         self.assertIn('escapeHtml(question)', admin)
-        self.assertIn('escapeHtml(t["admin.action.confirm"])', admin)
+        self.assertIn("escapeHtml(label)", admin)
         self.assertIn('escapeHtml(t["admin.action.cancel"])', admin)
         self.assertIn("escapeHtml(icon)", admin)
         row_match = re.search(
@@ -647,15 +661,13 @@ class ButtonsAndAccessibilityTest(unittest.TestCase):
     def test_parent_actions_visible_and_disabled_by_default(self):
         source = PARENT_JS.read_text(encoding="utf-8")
         template = _extract_template_after(source, "shadowRoot.innerHTML =")
-        # Actions rendues par _renderActions et désactivées par défaut : le
-        # runtime doit fournir parent_actions_enabled === true.
+        # Actions rendues par _renderActions et conditionnées par le runtime :
+        # le runtime doit fournir parent_actions_enabled === true.
         self.assertIn("parent_actions_enabled === true", source)
         self.assertIn("_actionsEnabled()", source)
         self.assertIn("if (!this._actionsEnabled()) return;", source)
-        self.assertIn('const disabled = "disabled";', source)
-        self.assertIn("""const ariaDisabled = 'aria-disabled="true"';""", source)
         self.assertNotIn("onclick", source)
-        # Les actions M3 sont toutes présentes, via le helper _button gaté.
+        # Les actions M3 sont présentes via des attributs data-action gatés.
         for action in (
             "stop",
             "boost",
@@ -668,77 +680,119 @@ class ButtonsAndAccessibilityTest(unittest.TestCase):
             "turn_on",
             "manual",
             "return_program",
-            "enable_program",
-            "disable_program",
         ):
             with self.subTest(action=action):
-                if action == "manual":
-                    self.assertIn('data-action="manual"', source)
-                else:
-                    self.assertIn(f'this._button(t, "{action}",', source)
-        # Le helper _button applique disabled/aria-disabled et le rappel
-        # télécommande quand les actions ne sont pas activées.
+                self.assertIn(f'data-action="{action}"', source)
+        # Les extensions verrouillées ne sont plus rendues sur la surface parent.
+        self.assertNotIn('data-action="enable_program"', source)
+        self.assertNotIn('data-action="disable_program"', source)
+        # Plus de boutons grisés avec motif : actions omises en lecture seule.
+        self.assertIn("if (!view.actionsEnabled) return", source)
+        self.assertNotIn("parent.actions.disabled_note", source)
+        self.assertNotIn("parent.actions.contract_locked", source)
+        self.assertNotIn("this._button(", source)
+        self.assertIn("_actionButton(", source)
+        self.assertIn("const disabled = \"disabled\";", source)
+        self.assertIn("""const ariaDisabled = 'aria-disabled="true"';""", source)
+        # Le helper _actionButton échappe libellé/icône et n'émet pas de note grisée.
         button_match = re.search(
-            r"_button\(t, action, labelKey, helpKey, enabled, disabledAttr, ariaDisabled\)\s*\{(.*?)\n  \}",
+            r"_actionButton\(t, action, labelKey, variant, appearance\)\s*\{(.*?)\n  \}",
             source,
             re.S,
         )
         self.assertIsNotNone(button_match)
         body = button_match.group(1)
-        self.assertIn("const disabledPart = enabled ? \"\" : `${disabledAttr} ${ariaDisabled}`;", body)
-        self.assertIn("parent.actions.disabled_note", body)
-        self.assertIn("${disabledPart}", body)
-        self.assertIn("${unavailable}", body)
         self.assertIn("escapeHtml(", body)
         self.assertIn("<ha-button", body)
         self.assertIn("<ha-icon", body)
-        # Sélecteur manuel natif désactivé par défaut et borné 17..23.
+        self.assertNotIn("disabled_note", body)
+        self.assertNotIn("contract_locked", body)
+        # En lecture seule, mention discrète « Affichage seul », aucune barre d'actions.
+        self.assertIn("parent.read_only_short", source)
+        self.assertIn('data-confirm="yes"', source)
+        self.assertIn('data-confirm="no"', source)
+        # Sélecteur manuel natif dans son dialogue conditionnel, borné 17..23.
         self.assertIn('<ha-selector id="manual-temp"', source)
         self.assertIn("min: 17", source)
         self.assertIn("max: 23", source)
         self.assertIn("step: 1", source)
-        self.assertIn("${inputDisabled}", source)
-        # Confirmation 2 temps native (deuxième appui explicite Confirmer).
+        self.assertIn("contractExtensionsEnabled", source)
+        self.assertIn("parent.details.manual", source)
+        self.assertIn("parent.manual.confirm_title", source)
+        # Confirmation 2 temps native avec verbe d'action (plus de « Confirmer »).
         self.assertIn("needsConfirm", source)
         self.assertIn("_pending", source)
-        self.assertIn('data-confirm="yes"', source)
-        self.assertIn('data-confirm="no"', source)
-        self.assertIn("parent.action.confirm", source)
         self.assertIn("parent.action.cancel", source)
+        self.assertIn("parent.confirm.stop_title", source)
+        self.assertIn("parent.confirm.stop_consequence", source)
         self.assertIn("payload.confirmed = true", source)
         self.assertIn("_onConfirm(decision)", source)
         self.assertIn("ha-dialog", source)
-        # Textes M2/M3 présents.
+        self.assertNotIn("parent.action.confirm\"", source.replace("'", '"'))
+        self.assertNotIn('t["parent.action.confirm"]', source)
+        # Nouveaux textes/incidents présents, anciens textes supprimés.
         for key in (
             "parent.action.stop",
             "parent.action.boost",
+            "parent.action.boost_cancel",
             "parent.action.manual",
             "parent.action.return_program",
-            "parent.action.enable_program",
-            "parent.action.disable_program",
-            "parent.action.confirm",
             "parent.action.cancel",
-            "parent.actions.disabled_note",
-            "parent.dialog.consequence",
-            "parent.confirm.stop_consequence",
+            "parent.action.turn_on",
+            "parent.action.resume",
+            "parent.confirm.stop_title",
+            "parent.incident.help_remote",
+            "parent.incident.help_contact",
+            "parent.incident.unreachable",
+            "parent.incident.safety",
+            "parent.details.temperatures",
         ):
             self.assertIn(key, source)
-        # Listeners limités aux actions, confirmation, sélecteur et dialogue.
+        for old_key in (
+            "parent.action.enable_program",
+            "parent.action.disable_program",
+            "parent.action.confirm\"",
+            "parent.actions.disabled_note",
+            "parent.actions.enabled_banner",
+            "parent.actions.readonly_banner",
+            "parent.dialog.consequence",
+            "parent.remote_reminder",
+            "parent.contact_reminder",
+        ):
+            normalized = old_key.replace('"', "")
+            self.assertNotIn(normalized + '"', source.replace("'", '"'))
+        # 5 listeners : actions, confirmation, sélecteur, dialogue, dépliage.
         listeners = re.findall(r"addEventListener\(([^,]*),", source)
-        self.assertEqual(len(listeners), 4, listeners)
+        self.assertEqual(len(listeners), 5, listeners)
         self.assertEqual(
             sorted(listeners),
-            sorted(['"value-changed"', '"click"', '"click"', '"closed"']),
+            sorted(
+                [
+                    '"value-changed"',
+                    '"click"',
+                    '"click"',
+                    '"closed"',
+                    '"expanded-changed"',
+                ]
+            ),
         )
         self.assertIn('querySelectorAll("[data-action]")', source)
         self.assertIn('querySelectorAll("[data-confirm]")', source)
         self.assertIn('querySelector("ha-dialog")', source)
-        # Le template principal ne contient que du HTML échappé.
+        self.assertIn('querySelectorAll("ha-expansion-panel")', source)
+        # Le template principal ne contient que des helpers/HTML échappés.
         self.assertIn("${escapeHtml", template)
-        self.assertIn("${noteHtml}", template)
-        self.assertIn("${body}", template)
-        self.assertIn("${this._renderStatus(t)}", template)
-        self.assertIn("${this._renderConfirm(t)}", template)
+        for expr in (
+            "${readOnlyHtml}",
+            "${incidentHtml}",
+            "${heroHtml}",
+            "${modeHtml}",
+            "${actionsHtml}",
+            "${detailsHtml}",
+            "${dialogHtml}",
+            "${this._renderStatus(t)}",
+        ):
+            self.assertIn(expr, template)
 
     def test_admin_actions_gated_by_default_and_no_active_auto_ignite(self):
         source = ADMIN_JS.read_text(encoding="utf-8")
@@ -769,21 +823,22 @@ class ButtonsAndAccessibilityTest(unittest.TestCase):
                 source,
                 r'_adminButton\(t, "admin\.action\.[a-z_]+", "(?:safe_on|safe_off|reset_alarm|authority|sync_time|maintenance_on|maintenance_off|reload_diagnostics)"',
             )
-        # Confirmation 2 temps pour actions dangereuses.
+        # Confirmation 2 temps pour actions dangereuses, bouton verbe d'action.
         for needle in (
-            "admin.action.confirm",
             "admin.action.cancel",
             "admin.action.confirm_question",
             'data-confirm="yes"',
             'data-confirm="no"',
-            'confirmed: true',
+            "confirmed: true",
             "_onConfirm(decision)",
             "reset_cause_required",
             "ha-dialog",
-            "admin.dialog.consequence",
             "admin.confirm.safe_on_consequence",
+            "escapeHtml(label)",
         ):
             self.assertIn(needle, source)
+        self.assertNotIn("admin.dialog.consequence", source)
+        self.assertNotIn('t["admin.action.confirm"]', source)
         # auto_ignite affiché verrouillé sans contrôle actif.
         self.assertIn("admin.security.auto_ignite_locked", source)
         self.assertIn("admin.action.auto_ignite_locked", source)
@@ -792,17 +847,25 @@ class ButtonsAndAccessibilityTest(unittest.TestCase):
         self.assertNotIn('name="auto_ignite"', source)
         self.assertNotIn('id="auto_ignite"', source)
         self.assertNotIn("set_auto_ignite", source)
-        # Planning M4 verrouillé : alerte + bouton désactivé, pas de publication.
+        # Planning M4 verrouillé : motif court + détail replié, pas de publication.
         self.assertIn("admin.action.planning_locked", source)
         self.assertIn("admin.planning.no_edit", source)
+        self.assertIn("admin.planning.publish_disabled_detail", source)
         # Listeners limités aux onglets, actions préparées, confirmation,
-        # formulaires et fermeture du dialogue.
+        # formulaires, dialogue et dépliage des sections.
         listeners = re.findall(r"addEventListener\(([^,]*),", source)
-        self.assertEqual(len(listeners), 5, listeners)
+        self.assertEqual(len(listeners), 6, listeners)
         self.assertEqual(
             sorted(listeners),
             sorted(
-                ['"value-changed"', '"click"', '"click"', '"click"', '"closed"']
+                [
+                    '"value-changed"',
+                    '"click"',
+                    '"click"',
+                    '"click"',
+                    '"closed"',
+                    '"expanded-changed"',
+                ]
             ),
         )
         for selector in (
@@ -855,8 +918,10 @@ class ButtonsAndAccessibilityTest(unittest.TestCase):
         self.assertIn('role="status"', source)
         self.assertIn('aria-live="polite"', source)
         self.assertIn("aria-disabled", source)
-        # Télécommande rappelée dans les deux langues.
-        self.assertIn("parent.remote_reminder", source)
+        self.assertIn("aria-pressed", source)
+        # Télécommande uniquement en incident, plus de rappel permanent.
+        self.assertNotIn("parent.remote_reminder", source)
+        self.assertIn("parent.incident.help_remote", source)
         self.assertIn("télécommande", source.lower())
         self.assertIn("remote control", source.lower())
 

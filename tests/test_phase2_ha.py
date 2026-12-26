@@ -386,6 +386,9 @@ else:
             {"alarm_active": True, "condition_age_s": 61.0}
         )
         assert events
-        assert "Heating" in events[0].title
+        assert events[0].title
+        assert "Heating —" not in events[0].title
+        assert "stove" in events[0].title.lower() or "alarm" in events[0].title.lower()
+        assert "Heating" not in events[0].admin_message
         assert "alarm" in events[0].admin_message.lower()
         assert fake.publish_calls == []

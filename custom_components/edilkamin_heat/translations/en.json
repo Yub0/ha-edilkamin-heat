@@ -23,8 +23,8 @@
         "data": {
           "room_temperature_sensor": "Room temperature sensor (optional)",
           "notify_service": "Notification service (optional)",
-          "contact_name": "Parent contact name (optional)",
-          "contact_phone": "Parent contact phone (optional)",
+          "contact_name": "Contact to call if there is a problem (name, optional)",
+          "contact_phone": "Contact phone (optional)",
           "freshness_timeout": "Stale data timeout (seconds)",
           "cold_room_threshold": "Cold room threshold (°C, if sensor configured)",
           "alerts": "Alerts (observation: journal + persistent notification)",
@@ -64,8 +64,8 @@
         "data": {
           "room_temperature_sensor": "Room temperature sensor (optional)",
           "notify_service": "Notification service (optional)",
-          "contact_name": "Parent contact name (optional)",
-          "contact_phone": "Parent contact phone (optional)",
+          "contact_name": "Contact to call if there is a problem (name, optional)",
+          "contact_phone": "Contact phone (optional)",
           "freshness_timeout": "Stale data timeout (seconds)",
           "cold_room_threshold": "Cold room threshold (°C, if sensor configured)",
           "alerts": "Alerts (observation: journal + persistent notification)",

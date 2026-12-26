@@ -128,11 +128,11 @@ TARGET_TOLERANCE_C = 0.4
 
 #: Canonical parent messages (zero jargon, used for the two parent cases).
 PARENT_MESSAGE_SECURITY = (
-    "Le chauffage s'est arrêté en sécurité. Il ne redémarrera pas tout seul. "
-    "Utilisez la télécommande ou appelez …"
+    "Le chauffage s'est arrêté. Il ne redémarre pas tout seul. "
+    "Utilisez la télécommande."
 )
 PARENT_MESSAGE_UNREACHABLE = (
-    "Impossible de joindre le chauffage. Utilisez la télécommande."
+    "Le chauffage ne répond pas. Utilisez la télécommande."
 )
 
 ABNORMAL_RESET_REASONS = ("PANIC", "INT_WDT", "TASK_WDT", "WDT", "BROWNOUT")
@@ -165,133 +165,111 @@ _UNCERTAIN_RESULTS = (
 )
 
 ALERT_TITLES: Dict[str, str] = {
-    "alarm_active": "Chauffage — Alarme poêle active",
-    "bridge_offline": "Chauffage — Pont / ESP hors ligne",
-    "uncertain": "Chauffage — État incertain ou allumage échoué",
-    "heating_expected_off": "Chauffage — Chauffage attendu mais poêle éteint",
-    "target_day_missed": "Chauffage — Cible non atteinte en journée",
-    "cold_room": "Chauffage — Pièce froide",
-    "invalid_program": "Chauffage — Programme absent ou corrompu",
-    "abnormal_reboot": "Chauffage — Redémarrage anormal du pont ESP",
-    "time_invalid": "Chauffage — Heure du poêle invalide ou périmée",
-    "planner_suspended": "Chauffage — Programme suspendu ou commande refusée",
-    "plan_rejected": "Chauffage — Planning refusé, non confirmé ou divergent",
+    "alarm_active": "Alarme poêle",
+    "bridge_offline": "Pont hors ligne",
+    "uncertain": "État incertain",
+    "heating_expected_off": "Poêle éteint",
+    "target_day_missed": "Cible non atteinte",
+    "cold_room": "Pièce froide",
+    "invalid_program": "Programme invalide",
+    "abnormal_reboot": "Redémarrage anormal",
+    "time_invalid": "Heure invalide",
+    "planner_suspended": "Programme suspendu",
+    "plan_rejected": "Planning refusé",
 }
 
 ALERT_ADMIN_MESSAGES: Dict[str, str] = {
     "alarm_active": (
-        "Alarme poêle active. Ne réinitialisez pas sans vérifier le poêle ; "
-        "utilisez la télécommande si besoin. Aucun reset automatique."
+        "Alarme poêle active. Vérifiez le poêle avant toute réinitialisation."
     ),
     "bridge_offline": (
-        "Pont ou ESP hors ligne ou heartbeat trop ancien. Le programme continue "
-        "sur le poêle s'il est alimenté ; vérifiez le pont et le WiFi. "
-        "Utilisez la télécommande si nécessaire."
+        "Pont ou ESP hors ligne. Vérifiez le pont et le WiFi ; le programme "
+        "continue sur le poêle s'il est alimenté."
     ),
     "uncertain": (
-        "État incertain, arrêt non confirmé ou démarrage automatique échoué. "
-        "Vérifiez le poêle et utilisez la télécommande si besoin. "
-        "Aucun reset automatique."
+        "État incertain ou arrêt non confirmé. Vérifiez le poêle et le "
+        "diagnostic."
     ),
     "heating_expected_off": (
-        "Le chauffage est attendu mais le poêle est éteint. Vérifiez le poêle "
-        "(granulés, alarme, nettoyage) ; utilisez la télécommande. "
-        "Pas de rallumage automatique."
+        "Chauffage attendu mais poêle éteint. Vérifiez granulés, alarme et "
+        "nettoyage."
     ),
     "target_day_missed": (
-        "La cible réelle du poêle diffère de la consigne voulue en créneau Jour. "
-        "Vérifiez le poêle et le diagnostic ; pas de renvoi automatique."
+        "Cible du poêle différente de la consigne Jour. Vérifiez le poêle et "
+        "le diagnostic."
     ),
     "cold_room": (
-        "Température de la pièce trop basse (seuil chauffage attendu ou seuil "
-        "absolu) alors que le chauffage devrait chauffer. Vérifiez le poêle et "
-        "chauffez autrement si nécessaire."
+        "Pièce trop froide alors que le chauffage devrait chauffer. Vérifiez "
+        "le poêle."
     ),
     "invalid_program": (
-        "Aucun programme valide sur le poêle (absent ou corrompu) : chauffage "
-        "manuel uniquement, aucun allumage automatique. Vérifiez le poêle et le "
-        "diagnostic ; la republication du planning n'est pas disponible en M1-M2."
+        "Programme absent ou corrompu sur le poêle. Vérifiez le diagnostic."
     ),
     "abnormal_reboot": (
-        "Le pont ESP a redémarré anormalement ({reason}). Vérifiez l'alimentation "
-        "et l'historique ; le programme continue sur l'ESP si l'heure reste valide."
+        "Redémarrage anormal du pont ({reason}). Vérifiez l'alimentation et "
+        "l'historique."
     ),
     "time_invalid": (
-        "Heure du poêle invalide ou périmée (plus de 36 h sans synchronisation) : "
-        "aucun allumage automatique. Vérifiez NTP LAN / le pont."
+        "Heure du poêle invalide ou périmée. Vérifiez NTP LAN et le pont."
     ),
     "planner_suspended": (
-        "Le programme est suspendu ou une commande a été refusée. Ouvrez le "
-        "diagnostic d'administration ; utilisez la télécommande si le programme "
-        "ne reprend pas."
+        "Programme suspendu ou commande refusée. Ouvrez le diagnostic."
     ),
     "plan_rejected": (
-        "Le planning n'a pas été confirmé, a été refusé, ou diverge du programme "
-        "du poêle. Ouvrez le panneau d'administration pour le diagnostic."
+        "Planning non confirmé, refusé ou divergent. Ouvrez le panneau "
+        "d'administration."
     ),
 }
 
 ALERT_TITLES_EN: Dict[str, str] = {
-    "alarm_active": "Heating — Stove alarm active",
-    "bridge_offline": "Heating — Bridge / ESP offline",
-    "uncertain": "Heating — Uncertain state or failed ignition",
-    "heating_expected_off": "Heating — Heating expected but stove is off",
-    "target_day_missed": "Heating — Day target not reached",
-    "cold_room": "Heating — Cold room",
-    "invalid_program": "Heating — Missing or corrupted schedule",
-    "abnormal_reboot": "Heating — Abnormal ESP bridge reboot",
-    "time_invalid": "Heating — Stove clock invalid or stale",
-    "planner_suspended": "Heating — Schedule suspended or command refused",
-    "plan_rejected": "Heating — Schedule rejected, unconfirmed or divergent",
+    "alarm_active": "Stove alarm",
+    "bridge_offline": "Bridge offline",
+    "uncertain": "Uncertain state",
+    "heating_expected_off": "Stove off",
+    "target_day_missed": "Target not reached",
+    "cold_room": "Cold room",
+    "invalid_program": "Invalid schedule",
+    "abnormal_reboot": "Abnormal reboot",
+    "time_invalid": "Invalid clock",
+    "planner_suspended": "Schedule suspended",
+    "plan_rejected": "Schedule rejected",
 }
 
 ALERT_ADMIN_MESSAGES_EN: Dict[str, str] = {
     "alarm_active": (
-        "Stove alarm active. Do not reset without checking the stove; use the "
-        "remote control if needed. No automatic reset."
+        "Stove alarm active. Check the stove before any reset."
     ),
     "bridge_offline": (
-        "Bridge or ESP offline, or heartbeat too old. The schedule continues "
-        "on the stove if powered; check the bridge and WiFi. Use the remote "
-        "control if needed."
+        "Bridge or ESP offline. Check the bridge and WiFi; the schedule "
+        "continues on the stove if powered."
     ),
     "uncertain": (
-        "Uncertain state, unconfirmed stop or failed automatic start. Check "
-        "the stove and use the remote control if needed. No automatic reset."
+        "Uncertain state or unconfirmed stop. Check the stove and diagnostics."
     ),
     "heating_expected_off": (
-        "Heating is expected but the stove is off. Check the stove (pellets, "
-        "alarm, cleaning); use the remote control. No automatic restart."
+        "Heating expected but stove off. Check pellets, alarm and cleaning."
     ),
     "target_day_missed": (
-        "The real stove target differs from the wanted Day setpoint. Check the "
-        "stove and diagnostics; no automatic resend."
+        "Stove target differs from the Day setpoint. Check the stove and "
+        "diagnostics."
     ),
     "cold_room": (
-        "Room temperature too low (expected heating threshold or absolute "
-        "threshold) while heating should be active. Check the stove and heat "
-        "another way if needed."
+        "Room too cold while heating should run. Check the stove."
     ),
     "invalid_program": (
-        "No valid schedule on the stove (missing or corrupted): manual heating "
-        "only, no automatic ignition. Check the stove and diagnostics; schedule "
-        "republication is not available in M1-M2."
+        "Schedule missing or corrupted on the stove. Check diagnostics."
     ),
     "abnormal_reboot": (
-        "The ESP bridge rebooted abnormally ({reason}). Check power and "
-        "history; the schedule continues on the ESP if the clock is valid."
+        "Abnormal bridge reboot ({reason}). Check power and history."
     ),
     "time_invalid": (
-        "Stove clock invalid or stale (more than 36 h without sync): no "
-        "automatic ignition. Check LAN NTP / bridge."
+        "Stove clock invalid or stale. Check LAN NTP and the bridge."
     ),
     "planner_suspended": (
-        "The schedule is suspended or a command was refused. Open the admin "
-        "diagnostics; use the remote control if the schedule does not resume."
+        "Schedule suspended or command refused. Open diagnostics."
     ),
     "plan_rejected": (
-        "The schedule was not confirmed, was rejected, or diverges from the "
-        "stove schedule. Open the admin panel for diagnostics."
+        "Schedule not confirmed, rejected or divergent. Open the admin panel."
     ),
 }
 

@@ -1,8 +1,8 @@
 /*
- * Edilkamin Heat — parent panel (M3 actions gated by runtime config).
+ * Edilkamin Heat — parent panel (UX v0.5.1, read-only by default).
  * Built on Home Assistant UI kit elements (ha-card, ha-icon, ha-button,
- * ha-alert, ha-dialog, ha-selector) plus built-in Lovelace cards loaded via
- * window.loadCardHelpers(). No external plugin, CDN or network dependency.
+ * ha-alert, ha-dialog, ha-selector, ha-expansion-panel) plus built-in
+ * Lovelace cards loaded via window.loadCardHelpers().
  * Strings are an exact embedded copy of ui_strings.PANEL_STRINGS parent keys.
  * Read-only by default (parent_actions_enabled !== true); actions only call
  * the edilkamin_heat parent service allowlist.
@@ -10,205 +10,179 @@
 const EDILKAMIN_STRINGS = {
   "fr": {
     "parent.title": "Chauffage",
-    "parent.subtitle": "Écran de consultation",
-    "parent.remote_reminder": "En cas de doute ou si l'écran ne répond pas, utilisez la télécommande du poêle ou appelez votre fils.",
-    "parent.contact_reminder": "En cas de doute, appelez {contact}. Sinon utilisez la télécommande du poêle.",
-    "parent.actions.stop_only_banner": "Seul l'arrêt est disponible.",
-    "parent.actions.degraded_banner": "Certaines commandes sont indisponibles — utilisez la télécommande.",
-    "parent.actions.contract_locked": "Fonction non disponible — utilisez la télécommande",
-    "parent.label.state": "État du chauffage",
+    "parent.read_only": "Affichage seul",
+    "parent.read_only_short": "Affichage seul",
     "parent.label.target": "Température voulue",
-    "parent.label.room": "Température de la pièce",
-    "parent.label.until": "Jusqu'à",
-    "parent.label.messages": "À savoir",
-    "parent.actions.title": "Commandes",
-    "parent.actions.disabled_note": "Indisponible — utilisez la télécommande",
-    "parent.actions.readonly_banner": "Écran de consultation : aucune commande n'est disponible ici.",
-    "parent.action.stop": "Arrêter le chauffage",
-    "parent.action.warmer": "Plus chaud",
-    "parent.action.resume": "Reprendre",
-    "parent.action.stop_help": "Le chauffage ne redémarrera pas tout seul.",
-    "parent.action.warmer_help": "Le chauffage revient au programme ensuite.",
-    "parent.action.resume_help": "Le chauffage suit à nouveau les horaires.",
-    "parent.state.heating": "En chauffe jusqu'à {time}",
-    "parent.state.heating_no_time": "En chauffe",
+    "parent.label.room": "Pièce",
+    "parent.target.unit": "{value}°",
+    "parent.target.missing": "—",
+    "parent.room.missing": "Pièce —",
+    "parent.state.heating": "Chauffage en marche jusqu'à {time}",
+    "parent.state.heating_no_time": "Chauffage en marche",
     "parent.state.boost": "Plus chaud jusqu'à {time}",
     "parent.state.boost_no_time": "Plus chaud",
-    "parent.state.stopped": "Chauffage arrêté — il ne redémarrera pas tout seul",
-    "parent.state.off": "Chauffage éteint (hors programme)",
-    "parent.state.disabled": "Aucun programme actif — chauffage manuel",
-    "parent.state.starting": "Démarrage en cours",
-    "parent.state.safety": "Le chauffage s'est arrêté en sécurité. Il ne redémarrera pas tout seul.",
-    "parent.state.safety_call": "Le chauffage s'est arrêté en sécurité. Il ne redémarrera pas tout seul. Utilisez la télécommande ou appelez …",
-    "parent.state.unreachable": "Impossible de joindre le chauffage. Utilisez la télécommande.",
-    "parent.state.stale": "Information pas à jour",
-    "parent.state.unavailable": "Indisponible — utilisez la télécommande",
-    "parent.state.unknown": "Information pas à jour",
-    "parent.state.waiting": "Merci de patienter",
+    "parent.state.stopped": "Chauffage arrêté",
+    "parent.state.off": "Chauffage éteint",
+    "parent.state.disabled": "Programme en pause",
+    "parent.state.starting": "Démarrage…",
+    "parent.state.safety": "Le chauffage s'est arrêté.",
+    "parent.state.unreachable": "Le chauffage ne répond pas.",
+    "parent.state.stale": "Informations pas à jour",
+    "parent.state.unknown": "Informations pas à jour",
+    "parent.state.no_reading": "Informations pas à jour",
+    "parent.state.waiting": "Un instant…",
     "parent.state.manual": "Chauffage manuel",
-    "parent.state.suspended": "Le chauffage est en pause",
-    "parent.state.no_reading": "Information pas à jour",
-    "parent.target.unit": "{value} °C",
-    "parent.target.missing": "Indisponible — utilisez la télécommande",
-    "parent.room.missing": "Température de la pièce non disponible",
-    "parent.messages.none": "Aucune information particulière.",
-    "parent.messages.stale": "Information pas à jour",
-    "parent.messages.security": "Le chauffage s'est arrêté en sécurité. Il ne redémarrera pas tout seul. Utilisez la télécommande ou appelez …",
-    "parent.messages.unreachable": "Impossible de joindre le chauffage. Utilisez la télécommande.",
-    "parent.language": "fr",
-    "parent.read_only": "Lecture seule",
-    "parent.subtitle_commands": "Écran de commande",
-    "parent.actions.enabled_banner": "Les commandes sont disponibles.",
+    "parent.state.suspended": "Chauffage en pause",
+    "parent.incident.stale": "Les informations ne sont pas à jour.",
+    "parent.incident.unreachable": "Le chauffage ne répond pas.",
+    "parent.incident.help_remote": "Utilisez la télécommande.",
+    "parent.incident.help_contact": "Ou appelez {contact}.",
+    "parent.incident.safety": "Le chauffage s'est arrêté.",
+    "parent.incident.safety_help": "Il ne redémarre pas tout seul. Utilisez la télécommande.",
+    "parent.action.stop": "Arrêter",
+    "parent.action.warmer": "Monter de 1 °C",
+    "parent.action.cooler": "Baisser de 1 °C",
     "parent.action.boost": "Plus chaud 2 h",
-    "parent.action.boost_help": "Le chauffage reste plus chaud pendant 2 heures.",
-    "parent.action.boost_cancel": "Annuler Plus chaud 2 h",
-    "parent.action.boost_cancel_help": "Le chauffage revient au réglage prévu.",
-    "parent.action.cooler": "Moins chaud",
-    "parent.action.cooler_help": "La température voulue baisse de 1 °C.",
-    "parent.action.warmer_up_help": "La température voulue monte de 1 °C.",
+    "parent.action.boost_cancel": "Annuler Plus chaud",
+    "parent.action.resume": "Reprendre",
     "parent.action.turn_on": "Allumer",
-    "parent.action.turn_on_help": "Le chauffage suit le programme.",
-    "parent.action.manual": "Mode manuel",
-    "parent.action.manual_help": "Chauffage continu à la température choisie, sans horaire.",
-    "parent.action.manual_temperature": "Température voulue en mode manuel",
-    "parent.action.manual_apply": "Régler la température",
-    "parent.action.return_program": "Revenir au programme",
-    "parent.action.return_program_help": "Le chauffage suit à nouveau les horaires.",
-    "parent.action.enable_program": "Activer le programme",
-    "parent.action.disable_program": "Désactiver le programme",
-    "parent.action.program_help": "Le programme reprend ses horaires.",
-    "parent.action.program_disable_help": "Le programme est mis en pause.",
     "parent.action.confort": "Confort",
     "parent.action.eco": "Éco",
-    "parent.action.confirm": "Confirmer",
+    "parent.action.manual": "Mode manuel",
+    "parent.action.manual_temperature": "Température",
+    "parent.action.manual_apply": "Chauffer à {value}°",
+    "parent.action.return_program": "Revenir au programme",
     "parent.action.cancel": "Annuler",
-    "parent.action.confirm_question": "Confirmer « {action} » ?",
-    "parent.action.confirm_help": "Appuyez sur Confirmer pour valider.",
-    "parent.status.stop_requested": "Arrêt demandé…",
-    "parent.status.stop_confirmed": "Chauffage arrêté — il ne redémarrera pas tout seul.",
-    "parent.status.stop_unconfirmed": "Arrêt demandé, pas encore confirmé…",
-    "parent.status.sending": "Demande envoyée…",
-    "parent.status.sent": "Commande envoyée.",
-    "parent.status.not_confirmed": "Commande non confirmée. Le chauffage garde son réglage actuel.",
-    "parent.action.temperature_invalid": "Température entre 17 et 23 °C.",
-    "parent.chart.title": "Température",
-    "parent.chart.target_title": "Température voulue",
-    "parent.chart.room_title": "Température de la pièce",
-    "parent.chart.history_title": "Températures sur 24 heures",
-    "parent.chart.sparkline_title": "Évolution récente",
-    "parent.chart.unavailable": "Graphique indisponible pour le moment.",
-    "parent.chart.no_data": "Aucune température disponible.",
-    "parent.dialog.title": "Confirmation",
-    "parent.dialog.consequence": "Ce qui va se passer",
-    "parent.confirm.stop_consequence": "Le chauffage ne redémarrera pas tout seul.",
-    "parent.confirm.boost_consequence": "Le chauffage restera plus chaud pendant 2 heures.",
-    "parent.confirm.resume_consequence": "Le chauffage suit à nouveau les horaires.",
+    "parent.action.confirm_question": "{action} ?",
+    "parent.action.temperature_invalid": "Choisissez entre 17 et 23 °C.",
+    "parent.status.stop_requested": "Arrêt en cours…",
+    "parent.status.stop_confirmed": "Chauffage arrêté.",
+    "parent.status.stop_unconfirmed": "Arrêt non confirmé.",
+    "parent.status.sending": "Envoi…",
+    "parent.status.sent": "Demande envoyée.",
+    "parent.status.not_confirmed": "Non confirmé. Le chauffage garde son réglage.",
+    "parent.confirm.stop_title": "Arrêter le chauffage ?",
+    "parent.confirm.stop_consequence": "Le chauffage s'arrête et reste arrêté jusqu'à ce que vous le relanciez.",
+    "parent.confirm.boost_title": "Plus chaud pendant 2 h ?",
+    "parent.confirm.boost_consequence": "Le chauffage reste plus chaud pendant 2 h.",
+    "parent.confirm.resume_title": "Reprendre le programme ?",
+    "parent.confirm.resume_consequence": "Le chauffage suit à nouveau le programme.",
+    "parent.confirm.turn_on_title": "Allumer le chauffage ?",
     "parent.confirm.turn_on_consequence": "Le chauffage suit le programme.",
-    "parent.confirm.manual_consequence": "Le chauffage chauffe en continu à la température choisie, sans horaire.",
-    "parent.confirm.return_program_consequence": "Le chauffage suit à nouveau les horaires.",
-    "parent.confirm.enable_program_consequence": "Le programme reprend ses horaires.",
-    "parent.confirm.disable_program_consequence": "Le programme est mis en pause."
+    "parent.confirm.manual_consequence": "Le chauffage chauffe à {value} °C sans suivre le programme.",
+    "parent.confirm.return_program_title": "Revenir au programme ?",
+    "parent.confirm.return_program_consequence": "Le chauffage suit à nouveau le programme.",
+    "parent.manual.title": "Chauffage en continu",
+    "parent.manual.temperature": "Température",
+    "parent.manual.help_dialog": "Le chauffage chauffe sans suivre le programme.",
+    "parent.manual.action": "Chauffer à {value}°",
+    "parent.manual.confirm_title": "Chauffer à {value}° en continu ?",
+    "parent.manual.confirm_body": "Le chauffage chauffe à {value} °C sans suivre le programme.",
+    "parent.manual.confirm_action": "Chauffer en continu",
+    "parent.manual.edit": "Modifier la température",
+    "parent.details.temperatures": "Températures",
+    "parent.details.manual": "Mode manuel",
+    "parent.chart.title": "Températures",
+    "parent.chart.target_title": "Température voulue",
+    "parent.chart.room_title": "Pièce",
+    "parent.chart.history_title": "24 dernières heures",
+    "parent.chart.sparkline_title": "Évolution récente",
+    "parent.chart.unavailable": "Graphique indisponible.",
+    "parent.chart.no_data": "Aucune température enregistrée.",
+    "parent.aria.mode": "Mode",
+    "parent.aria.warmer": "Monter de 1 °C",
+    "parent.aria.cooler": "Baisser de 1 °C",
+    "parent.aria.stop": "Arrêter le chauffage",
+    "parent.aria.temperature": "{value} degrés",
+    "parent.language": "fr"
   },
   "en": {
     "parent.title": "Heating",
-    "parent.subtitle": "Information screen",
-    "parent.remote_reminder": "If in doubt or if this screen does not respond, use the stove remote control or call your son.",
-    "parent.contact_reminder": "If in doubt, call {contact}. Otherwise use the stove remote control.",
-    "parent.actions.stop_only_banner": "Only stop is available.",
-    "parent.actions.degraded_banner": "Some controls are unavailable — use the remote control.",
-    "parent.actions.contract_locked": "Feature not available — use the remote control",
-    "parent.label.state": "Heating status",
+    "parent.read_only": "Display only",
+    "parent.read_only_short": "Display only",
     "parent.label.target": "Wanted temperature",
-    "parent.label.room": "Room temperature",
-    "parent.label.until": "Until",
-    "parent.label.messages": "Good to know",
-    "parent.actions.title": "Controls",
-    "parent.actions.disabled_note": "Unavailable — use the remote control",
-    "parent.actions.readonly_banner": "Information screen: no control is available here.",
-    "parent.action.stop": "Stop heating",
-    "parent.action.warmer": "Warmer",
-    "parent.action.resume": "Resume",
-    "parent.action.stop_help": "Heating will not restart by itself.",
-    "parent.action.warmer_help": "Heating returns to the schedule afterwards.",
-    "parent.action.resume_help": "Heating follows the schedule again.",
-    "parent.state.heating": "Heating until {time}",
-    "parent.state.heating_no_time": "Heating",
+    "parent.label.room": "Room",
+    "parent.target.unit": "{value}°",
+    "parent.target.missing": "—",
+    "parent.room.missing": "Room —",
+    "parent.state.heating": "Heating on until {time}",
+    "parent.state.heating_no_time": "Heating on",
     "parent.state.boost": "Warmer until {time}",
     "parent.state.boost_no_time": "Warmer",
-    "parent.state.stopped": "Heating stopped — it will not restart by itself",
-    "parent.state.off": "Heating off (outside schedule)",
-    "parent.state.disabled": "No active schedule — manual heating",
-    "parent.state.starting": "Starting",
-    "parent.state.safety": "Heating stopped for safety. It will not restart by itself.",
-    "parent.state.safety_call": "Heating stopped for safety. It will not restart by itself. Use the remote control or call …",
-    "parent.state.unreachable": "Cannot reach heating. Use the remote control.",
+    "parent.state.stopped": "Heating stopped",
+    "parent.state.off": "Heating off",
+    "parent.state.disabled": "Schedule paused",
+    "parent.state.starting": "Starting…",
+    "parent.state.safety": "Heating has stopped.",
+    "parent.state.unreachable": "Heating is not responding.",
     "parent.state.stale": "Information not up to date",
-    "parent.state.unavailable": "Unavailable — use the remote control",
     "parent.state.unknown": "Information not up to date",
-    "parent.state.waiting": "Please wait",
-    "parent.state.manual": "Manual heating",
-    "parent.state.suspended": "Heating is paused",
     "parent.state.no_reading": "Information not up to date",
-    "parent.target.unit": "{value} °C",
-    "parent.target.missing": "Unavailable — use the remote control",
-    "parent.room.missing": "Room temperature not available",
-    "parent.messages.none": "Nothing particular to report.",
-    "parent.messages.stale": "Information not up to date",
-    "parent.messages.security": "Heating stopped for safety. It will not restart by itself. Use the remote control or call …",
-    "parent.messages.unreachable": "Cannot reach heating. Use the remote control.",
-    "parent.language": "en",
-    "parent.read_only": "Read only",
-    "parent.subtitle_commands": "Control screen",
-    "parent.actions.enabled_banner": "Controls are available.",
+    "parent.state.waiting": "One moment…",
+    "parent.state.manual": "Manual heating",
+    "parent.state.suspended": "Heating paused",
+    "parent.incident.stale": "Information is not up to date.",
+    "parent.incident.unreachable": "Heating is not responding.",
+    "parent.incident.help_remote": "Use the remote control.",
+    "parent.incident.help_contact": "Or call {contact}.",
+    "parent.incident.safety": "Heating has stopped.",
+    "parent.incident.safety_help": "It will not restart by itself. Use the remote control.",
+    "parent.action.stop": "Stop",
+    "parent.action.warmer": "Raise by 1 °C",
+    "parent.action.cooler": "Lower by 1 °C",
     "parent.action.boost": "Warmer 2 h",
-    "parent.action.boost_help": "Heating stays warmer for 2 hours.",
-    "parent.action.boost_cancel": "Cancel Warmer 2 h",
-    "parent.action.boost_cancel_help": "Heating returns to the planned setting.",
-    "parent.action.cooler": "Cooler",
-    "parent.action.cooler_help": "The wanted temperature goes down by 1 °C.",
-    "parent.action.warmer_up_help": "The wanted temperature goes up by 1 °C.",
+    "parent.action.boost_cancel": "Cancel Warmer",
+    "parent.action.resume": "Resume",
     "parent.action.turn_on": "Turn on",
-    "parent.action.turn_on_help": "Heating follows the schedule.",
-    "parent.action.manual": "Manual mode",
-    "parent.action.manual_help": "Continuous heating at the chosen temperature, without a schedule.",
-    "parent.action.manual_temperature": "Wanted temperature in manual mode",
-    "parent.action.manual_apply": "Set the temperature",
-    "parent.action.return_program": "Return to schedule",
-    "parent.action.return_program_help": "Heating follows the schedule again.",
-    "parent.action.enable_program": "Enable schedule",
-    "parent.action.disable_program": "Disable schedule",
-    "parent.action.program_help": "The schedule resumes its times.",
-    "parent.action.program_disable_help": "The schedule is paused.",
     "parent.action.confort": "Comfort",
     "parent.action.eco": "Eco",
-    "parent.action.confirm": "Confirm",
+    "parent.action.manual": "Manual mode",
+    "parent.action.manual_temperature": "Temperature",
+    "parent.action.manual_apply": "Heat to {value}°",
+    "parent.action.return_program": "Return to schedule",
     "parent.action.cancel": "Cancel",
-    "parent.action.confirm_question": "Confirm \"{action}\"?",
-    "parent.action.confirm_help": "Press Confirm to validate.",
-    "parent.status.stop_requested": "Stop requested…",
-    "parent.status.stop_confirmed": "Heating stopped — it will not restart by itself.",
-    "parent.status.stop_unconfirmed": "Stop requested, not confirmed yet…",
-    "parent.status.sending": "Request sent…",
-    "parent.status.sent": "Command sent.",
-    "parent.status.not_confirmed": "Command not confirmed. Heating keeps its current setting.",
-    "parent.action.temperature_invalid": "Temperature between 17 and 23 °C.",
-    "parent.chart.title": "Temperature",
-    "parent.chart.target_title": "Wanted temperature",
-    "parent.chart.room_title": "Room temperature",
-    "parent.chart.history_title": "Temperatures over 24 hours",
-    "parent.chart.sparkline_title": "Recent trend",
-    "parent.chart.unavailable": "Chart unavailable for now.",
-    "parent.chart.no_data": "No temperature available.",
-    "parent.dialog.title": "Confirmation",
-    "parent.dialog.consequence": "What will happen",
-    "parent.confirm.stop_consequence": "Heating will not restart by itself.",
-    "parent.confirm.boost_consequence": "Heating stays warmer for 2 hours.",
+    "parent.action.confirm_question": "{action}?",
+    "parent.action.temperature_invalid": "Choose between 17 and 23 °C.",
+    "parent.status.stop_requested": "Stopping…",
+    "parent.status.stop_confirmed": "Heating stopped.",
+    "parent.status.stop_unconfirmed": "Stop not confirmed.",
+    "parent.status.sending": "Sending…",
+    "parent.status.sent": "Request sent.",
+    "parent.status.not_confirmed": "Not confirmed. Heating keeps its setting.",
+    "parent.confirm.stop_title": "Stop heating?",
+    "parent.confirm.stop_consequence": "Heating stops and stays off until you turn it back on.",
+    "parent.confirm.boost_title": "Warmer for 2 h?",
+    "parent.confirm.boost_consequence": "Heating stays warmer for 2 h.",
+    "parent.confirm.resume_title": "Resume the schedule?",
     "parent.confirm.resume_consequence": "Heating follows the schedule again.",
+    "parent.confirm.turn_on_title": "Turn heating on?",
     "parent.confirm.turn_on_consequence": "Heating follows the schedule.",
-    "parent.confirm.manual_consequence": "Continuous heating at the chosen temperature, without a schedule.",
+    "parent.confirm.manual_consequence": "Heating runs at {value} °C without following the schedule.",
+    "parent.confirm.return_program_title": "Return to the schedule?",
     "parent.confirm.return_program_consequence": "Heating follows the schedule again.",
-    "parent.confirm.enable_program_consequence": "The schedule resumes its times.",
-    "parent.confirm.disable_program_consequence": "The schedule is paused."
+    "parent.manual.title": "Continuous heating",
+    "parent.manual.temperature": "Temperature",
+    "parent.manual.help_dialog": "Heating runs without following the schedule.",
+    "parent.manual.action": "Heat to {value}°",
+    "parent.manual.confirm_title": "Heat to {value}° continuously?",
+    "parent.manual.confirm_body": "Heating runs at {value} °C without following the schedule.",
+    "parent.manual.confirm_action": "Heat continuously",
+    "parent.manual.edit": "Change temperature",
+    "parent.details.temperatures": "Temperatures",
+    "parent.details.manual": "Manual mode",
+    "parent.chart.title": "Temperatures",
+    "parent.chart.target_title": "Wanted temperature",
+    "parent.chart.room_title": "Room",
+    "parent.chart.history_title": "Last 24 hours",
+    "parent.chart.sparkline_title": "Recent trend",
+    "parent.chart.unavailable": "Chart unavailable.",
+    "parent.chart.no_data": "No temperature recorded.",
+    "parent.aria.mode": "Mode",
+    "parent.aria.warmer": "Raise by 1 °C",
+    "parent.aria.cooler": "Lower by 1 °C",
+    "parent.aria.stop": "Stop heating",
+    "parent.aria.temperature": "{value} degrees",
+    "parent.language": "en"
   }
 };
 
@@ -231,33 +205,40 @@ const PARENT_CONTRACT_EXTENSION_ACTIONS = [
   "enable_program",
   "disable_program",
 ];
+
 const ROOM_SENSOR_MAX_AGE_MS = 30 * 60 * 1000;
+
+const disabled = "disabled";
+const ariaDisabled = 'aria-disabled="true"';
 
 const PARENT_ACTION_ICONS = {
   stop: "mdi:power",
   boost: "mdi:fire",
   cancel_boost: "mdi:fire-off",
-  cooler: "mdi:thermometer-low",
-  warmer: "mdi:thermometer-high",
+  cooler: "mdi:minus",
+  warmer: "mdi:plus",
   confort: "mdi:home-thermometer",
   eco: "mdi:leaf",
   resume: "mdi:play",
   turn_on: "mdi:power-on",
   manual: "mdi:thermometer",
   return_program: "mdi:calendar-clock",
-  enable_program: "mdi:calendar-check",
-  disable_program: "mdi:calendar-remove",
 };
 
-const PARENT_CONFIRM_CONSEQUENCES = {
-  stop: "parent.confirm.stop_consequence",
-  boost: "parent.confirm.boost_consequence",
-  resume: "parent.confirm.resume_consequence",
-  turn_on: "parent.confirm.turn_on_consequence",
-  manual: "parent.confirm.manual_consequence",
-  return_program: "parent.confirm.return_program_consequence",
-  enable_program: "parent.confirm.enable_program_consequence",
-  disable_program: "parent.confirm.disable_program_consequence",
+const PARENT_ACTION_ATTRS = {
+  stop: 'data-action="stop"',
+  boost: 'data-action="boost"',
+  cancel_boost: 'data-action="cancel_boost"',
+  cooler: 'data-action="cooler"',
+  warmer: 'data-action="warmer"',
+  confort: 'data-action="confort"',
+  eco: 'data-action="eco"',
+  resume: 'data-action="resume"',
+  turn_on: 'data-action="turn_on"',
+  return_program: 'data-action="return_program"',
+  manual: 'data-action="manual"',
+  manual_edit: 'data-action="manual_edit"',
+  manual_open: 'data-action="manual_open"',
 };
 
 function parentStrings(lang) {
@@ -300,8 +281,12 @@ class EdilkaminParentPanel extends HTMLElement {
     this._panel = null;
     this._config = {};
     this._pending = null;
+    this._manualOpen = false;
+    this._pendingRender = false;
     this._status = null;
     this._manualTemperature = null;
+    this._expanded = {};
+    this._dialogReturnFocus = null;
     this._cardHelpers = null;
     this._cardHelpersPromise = null;
     this._nativeCards = {};
@@ -310,6 +295,10 @@ class EdilkaminParentPanel extends HTMLElement {
   set hass(value) {
     this._hass = value;
     this._updateNativeCardHass();
+    if (this._pending || this._manualOpen) {
+      this._pendingRender = true;
+      return;
+    }
     this.render();
   }
 
@@ -323,6 +312,10 @@ class EdilkaminParentPanel extends HTMLElement {
       this._config = value.config;
     } else if (value && value.config === undefined) {
       this._config = this._config || {};
+    }
+    if (this._pending || this._manualOpen) {
+      this._pendingRender = true;
+      return;
     }
     this.render();
   }
@@ -387,6 +380,11 @@ class EdilkaminParentPanel extends HTMLElement {
     return state;
   }
 
+  _attrs(key) {
+    const state = this._findState(key);
+    return (state && state.attributes) || {};
+  }
+
   _formatTime(raw) {
     if (!raw || raw === "unknown" || raw === "unavailable" || raw === "none") {
       return "";
@@ -449,11 +447,44 @@ class EdilkaminParentPanel extends HTMLElement {
     return state ? String(state.state).trim().toLowerCase() : "";
   }
 
+  _profileValue() {
+    const sources = [this._attrs("override_mode"), this._attrs("target_temperature")];
+    for (const attrs of sources) {
+      const raw = attrs && attrs.profile;
+      if (typeof raw !== "string") continue;
+      const value = raw.trim().toLowerCase();
+      if (value === "confort" || value === "eco") return value;
+    }
+    return "";
+  }
+
   _currentTargetTemperature() {
     const state = this._stateValue("target_temperature");
     if (!state) return 20;
     const parsed = clampTemperature(state.state);
     return parsed === null ? 20 : parsed;
+  }
+
+  _formatTempValue(numeric, lang) {
+    const value = Number(numeric);
+    if (!Number.isFinite(value)) return "";
+    const raw = String(value);
+    const english = String(lang || "fr").toLowerCase().startsWith("en");
+    return english ? raw : raw.replace(".", ",");
+  }
+
+  _manualValue() {
+    const current = clampTemperature(this._currentTargetTemperature());
+    const fallback = current === null ? 20 : current;
+    if (
+      this._manualTemperature !== null &&
+      this._manualTemperature !== undefined &&
+      String(this._manualTemperature).trim() !== ""
+    ) {
+      const parsed = clampTemperature(this._manualTemperature);
+      if (parsed !== null) return parsed;
+    }
+    return fallback;
   }
 
   _isUncertain(heatingValue, alertKeys) {
@@ -469,6 +500,21 @@ class EdilkaminParentPanel extends HTMLElement {
       return template.replace("{reason}", String(this._status.reason));
     }
     return template;
+  }
+
+  _statusAlertType(key) {
+    let alertType = "info";
+    if (key === "parent.status.stop_confirmed" || key === "parent.status.sent") {
+      alertType = "success";
+    } else if (
+      key === "parent.status.stop_unconfirmed" ||
+      key === "parent.status.not_confirmed"
+    ) {
+      alertType = "warning";
+    } else if (key === "parent.action.temperature_invalid") {
+      alertType = "error";
+    }
+    return alertType;
   }
 
   _computeView() {
@@ -501,23 +547,35 @@ class EdilkaminParentPanel extends HTMLElement {
     const parentContact = String(
       (this._config && this._config.parent_contact) || ""
     ).trim();
+    const profile = this._profileValue();
 
-    let stateText = t["parent.state.no_reading"];
-    let degraded = null;
     let alertType = "info";
+    let incidentTitle = "";
+    let incidentHelp = "";
     if (degradedSafety) {
-      stateText = t["parent.state.safety_call"];
-      degraded = t["parent.messages.security"];
+      incidentTitle = t["parent.incident.safety"];
+      incidentHelp = t["parent.incident.safety_help"];
       alertType = "error";
     } else if (bridgeOffline) {
-      stateText = t["parent.state.unreachable"];
-      degraded = t["parent.messages.unreachable"];
+      incidentTitle = t["parent.incident.unreachable"];
+      incidentHelp = t["parent.incident.help_remote"];
       alertType = "warning";
     } else if (stale) {
-      stateText = t["parent.state.stale"];
-      degraded = t["parent.messages.stale"];
+      incidentTitle = t["parent.incident.stale"];
+      incidentHelp = t["parent.incident.help_remote"];
       alertType = "warning";
-    } else if (heatingValue === "heating") {
+    }
+    const incident = Boolean(incidentTitle);
+    let incidentContact = "";
+    if (incident && parentContact) {
+      incidentContact = t["parent.incident.help_contact"].replace(
+        "{contact}",
+        parentContact
+      );
+    }
+
+    let stateText = t["parent.state.no_reading"];
+    if (heatingValue === "heating") {
       stateText = until
         ? t["parent.state.heating"].replace("{time}", until)
         : t["parent.state.heating_no_time"];
@@ -535,37 +593,38 @@ class EdilkaminParentPanel extends HTMLElement {
       stateText = t["parent.state.suspended"];
     } else if (heatingValue === "manual") {
       stateText = t["parent.state.manual"];
+    } else if (heatingValue === "starting") {
+      stateText = t["parent.state.starting"];
     }
+    if (incident) stateText = "";
 
-    let notes = [t["parent.messages.none"]];
-    if (degraded) notes = [degraded];
-
+    const hideValues = Boolean(incident || !valuesFresh);
     let targetText = t["parent.target.missing"];
+    let targetNumeric = null;
+    let targetAria = "";
+    let targetBase = 20;
     let roomText = t["parent.room.missing"];
-    if (!valuesFresh) {
-      targetText = t["parent.state.stale"];
-      roomText = t["parent.state.stale"];
-    } else {
+    let roomMissing = true;
+    if (!hideValues) {
       const targetState = this._stateValue("target_temperature");
-      if (
-        targetState &&
-        targetState.state !== "unknown" &&
-        targetState.state !== "unavailable" &&
-        Number.isFinite(Number(targetState.state))
-      ) {
-        targetText = t["parent.target.unit"].replace(
-          "{value}",
-          String(targetState.state)
-        );
+      if (targetState && Number.isFinite(Number(targetState.state))) {
+        const numeric = Number(targetState.state);
+        const formatted = this._formatTempValue(numeric, lang);
+        targetNumeric = numeric;
+        targetText = t["parent.target.unit"].replace("{value}", formatted);
+        targetAria = t["parent.aria.temperature"].replace("{value}", formatted);
+        const clampedTarget = clampTemperature(numeric);
+        targetBase = clampedTarget === null ? 20 : clampedTarget;
       }
       const roomState = this._stateValue("room_temperature");
       if (this._isRoomFresh(roomState)) {
-        roomText = t["parent.target.unit"].replace(
-          "{value}",
-          String(roomState.state)
-        );
+        const roomNumeric = Number(roomState.state);
+        const roomFormatted = this._formatTempValue(roomNumeric, lang);
+        roomText = t["parent.target.unit"].replace("{value}", roomFormatted);
+        roomMissing = false;
       } else {
-        roomText = t["parent.state.stale"];
+        roomText = t["parent.room.missing"];
+        roomMissing = true;
       }
     }
 
@@ -575,36 +634,29 @@ class EdilkaminParentPanel extends HTMLElement {
       stopEnabled && valuesFresh && !degradedSafety
     );
     const showOnlyStop = degradedSafety;
-    const reminderText = parentContact
-      ? t["parent.contact_reminder"].replace("{contact}", parentContact)
-      : t["parent.remote_reminder"];
-    let bannerText = t["parent.actions.readonly_banner"];
-    let bannerType = "info";
-    if (actionsEnabled) {
-      if (showOnlyStop) {
-        bannerText = t["parent.actions.stop_only_banner"];
-        bannerType = "warning";
-      } else if (!valuesFresh || !otherActionsEnabled) {
-        bannerText = t["parent.actions.degraded_banner"];
-        bannerType = "warning";
-      } else {
-        bannerText = t["parent.actions.enabled_banner"];
-        bannerType = "success";
-      }
-    }
+    const boostActive = heatingValue === "boost" || overrideMode === "boost";
+    const manualActive = heatingValue === "manual";
 
     return {
       t,
+      lang,
       stateText,
-      notes,
       alertType,
+      incident,
+      incidentTitle,
+      incidentHelp,
+      incidentContact,
+      parentContact,
       targetText,
+      targetNumeric,
+      targetBase,
+      targetAria,
       roomText,
+      roomMissing,
       stale,
       bridgeOffline,
       bridgeOnline,
       valuesFresh,
-      lang,
       heatingValue,
       uncertain,
       alarm,
@@ -615,149 +667,313 @@ class EdilkaminParentPanel extends HTMLElement {
       otherActionsEnabled,
       contractExtensionsEnabled: false,
       overrideMode,
+      profile,
+      boostActive,
+      manualActive,
       actionsEnabled,
-      reminderText,
-      bannerText,
-      bannerType,
     };
   }
 
-  _button(t, action, labelKey, helpKey, enabled, disabledAttr, ariaDisabled) {
-    const disabledPart = enabled ? "" : `${disabledAttr} ${ariaDisabled}`;
-    const extensionAction = PARENT_CONTRACT_EXTENSION_ACTIONS.includes(action);
-    const reasonKey = extensionAction && !enabled
-      ? "parent.actions.contract_locked"
-      : "parent.actions.disabled_note";
-    const unavailable = enabled
-      ? ""
-      : `<span class="unavailable">${escapeHtml(t[reasonKey])}</span>`;
-    const help = helpKey
-      ? `<span class="help">${escapeHtml(t[helpKey] || "")}</span>`
-      : "";
+  _actionButton(t, action, labelKey, variant, appearance) {
+    const actionAttr = PARENT_ACTION_ATTRS[action] || 'data-action=""';
     const icon = PARENT_ACTION_ICONS[action] || "mdi:fire";
-    const variant = action === "stop" ? "danger" : (action === "cancel_boost" || action === "eco" ? "neutral" : "brand");
-    const appearance = action === "stop" ? "filled" : (action === "cancel_boost" ? "outlined" : "accent");
-    return `<ha-button type="button" variant="${escapeHtml(variant)}" appearance="${escapeHtml(appearance)}" size="xl" data-action="${escapeHtml(action)}" ${disabledPart}>
+    const label = t[labelKey] || "";
+    const aria = action === "stop" ? t["parent.aria.stop"] : label;
+    return `<ha-button type="button" variant="${escapeHtml(variant)}" appearance="${escapeHtml(appearance)}" size="xl" ${actionAttr} data-focus-key="action-${escapeHtml(action)}" aria-label="${escapeHtml(aria)}">
       <ha-icon icon="${escapeHtml(icon)}"></ha-icon>
-      <span class="btn-label">${escapeHtml(t[labelKey])}</span>
-      ${help}
-      ${unavailable}
+      <span class="btn-label">${escapeHtml(label)}</span>
     </ha-button>`;
   }
 
-  _renderActions(t, view, disabledAttr, ariaDisabled) {
-    const stopEnabled = view.stopEnabled;
-    const enabled = view.otherActionsEnabled;
-    const current = clampTemperature(this._currentTargetTemperature());
-    const currentText = current === null ? "20" : String(current);
-    const manualValue =
-      this._manualTemperature !== null && this._manualTemperature !== undefined
-        ? this._manualTemperature
-        : currentText;
-    const parts = [];
-    parts.push(this._button(t, "stop", "parent.action.stop", "parent.action.stop_help", stopEnabled, disabledAttr, ariaDisabled));
-    // In uncertain/alarm/safe states only Stop is shown/actionable (INV-6).
-    if (view.showOnlyStop) {
-      return parts.join("");
+  _renderIncident(t, view) {
+    if (!view.incident) return "";
+    const icon = view.alertType === "error" ? "mdi:shield-alert" : "mdi:alert";
+    const contactHtml = view.incidentContact
+      ? `<p class="incident-contact"><ha-icon icon="mdi:phone"></ha-icon><span>${escapeHtml(view.incidentContact)}</span></p>`
+      : "";
+    return `<div class="incident" role="status" aria-live="polite">
+      <ha-alert alert-type="${escapeHtml(view.alertType)}">
+        <div class="incident-title"><ha-icon icon="${escapeHtml(icon)}"></ha-icon><span>${escapeHtml(view.incidentTitle)}</span></div>
+        <p class="incident-help">${escapeHtml(view.incidentHelp)}</p>
+        ${contactHtml}
+      </ha-alert>
+    </div>`;
+  }
+
+  _renderHero(t, view) {
+    const targetAria = view.targetAria
+      ? ` aria-label="${escapeHtml(view.targetAria)}"`
+      : "";
+    const showStepper = Boolean(
+      view.actionsEnabled &&
+      view.valuesFresh &&
+      !view.incident &&
+      view.heatingValue !== "manual"
+    );
+    const showManualEdit = Boolean(
+      view.manualActive &&
+      view.contractExtensionsEnabled === true &&
+      view.otherActionsEnabled
+    );
+    let valueHtml = "";
+    if (showManualEdit) {
+      valueHtml = `<div class="hero-value"${targetAria}>${escapeHtml(view.targetText)}</div>
+        <ha-button type="button" variant="neutral" appearance="outlined" size="l" data-action="manual_edit" data-focus-key="manual-edit" aria-label="${escapeHtml(t["parent.manual.edit"])}">
+          <ha-icon icon="mdi:pencil"></ha-icon>
+          <span class="btn-label">${escapeHtml(t["parent.manual.edit"])}</span>
+        </ha-button>`;
+    } else if (showStepper) {
+      const coolerDisabled = view.targetBase <= 17;
+      const warmerDisabled = view.targetBase >= 23;
+      const disabledPart = coolerDisabled ? `${disabled} ${ariaDisabled}` : "";
+      const warmerDisabledPart = warmerDisabled ? `${disabled} ${ariaDisabled}` : "";
+      valueHtml = `<div class="stepper-row">
+        <ha-button type="button" variant="neutral" appearance="filled" size="l" data-action="cooler" data-focus-key="cooler" aria-label="${escapeHtml(t["parent.aria.cooler"])}" ${disabledPart}>
+          <span class="stepper-glyph" aria-hidden="true">−</span>
+        </ha-button>
+        <div class="hero-value"${targetAria}>${escapeHtml(view.targetText)}</div>
+        <ha-button type="button" variant="neutral" appearance="filled" size="l" data-action="warmer" data-focus-key="warmer" aria-label="${escapeHtml(t["parent.aria.warmer"])}" ${warmerDisabledPart}>
+          <span class="stepper-glyph" aria-hidden="true">+</span>
+        </ha-button>
+      </div>`;
+    } else {
+      valueHtml = `<div class="hero-value"${targetAria}>${escapeHtml(view.targetText)}</div>`;
     }
-    parts.push(this._button(t, "boost", "parent.action.boost", "parent.action.boost_help", enabled, disabledAttr, ariaDisabled));
-    parts.push(this._button(t, "cancel_boost", "parent.action.boost_cancel", "parent.action.boost_cancel_help", enabled, disabledAttr, ariaDisabled));
-    parts.push(this._button(t, "cooler", "parent.action.cooler", "parent.action.cooler_help", enabled, disabledAttr, ariaDisabled));
-    parts.push(this._button(t, "warmer", "parent.action.warmer", "parent.action.warmer_up_help", enabled, disabledAttr, ariaDisabled));
-    parts.push(this._button(t, "confort", "parent.action.confort", "", enabled, disabledAttr, ariaDisabled));
-    parts.push(this._button(t, "eco", "parent.action.eco", "", enabled, disabledAttr, ariaDisabled));
-    parts.push(this._button(t, "resume", "parent.action.resume", "parent.action.resume_help", enabled, disabledAttr, ariaDisabled));
-    parts.push(this._button(t, "turn_on", "parent.action.turn_on", "parent.action.turn_on_help", enabled, disabledAttr, ariaDisabled));
-    const extensionsEnabled = Boolean(view.contractExtensionsEnabled === true);
-    const inputEnabled = Boolean(enabled && extensionsEnabled);
-    const inputDisabled = inputEnabled ? "" : `${disabledAttr} ${ariaDisabled}`;
-    const inputUnavailable = inputEnabled
-      ? ""
-      : `<span class="unavailable">${escapeHtml(t["parent.actions.contract_locked"])}</span>`;
-    parts.push(`<div class="manual-block">
-      <div class="label">${escapeHtml(t["parent.action.manual_temperature"])}</div>
-      <ha-selector id="manual-temp" data-manual-input value="${escapeHtml(String(manualValue))}" ${inputDisabled}></ha-selector>
-      <span class="help">${escapeHtml(t["parent.action.manual_help"])}</span>
-      <ha-button type="button" variant="brand" appearance="accent" size="xl" data-action="manual" ${inputDisabled}>
-        <ha-icon icon="mdi:thermometer"></ha-icon>
-        <span class="btn-label">${escapeHtml(t["parent.action.manual_apply"])}</span>
-        ${inputUnavailable}
+    const roomHtml = view.roomMissing
+      ? `<div class="room-line">${escapeHtml(view.roomText)}</div>`
+      : `<div class="room-line">${escapeHtml(t["parent.label.room"])} ${escapeHtml(view.roomText)}</div>`;
+    const stateHtml =
+      !view.incident && view.stateText
+        ? `<div class="state" role="status" aria-live="polite">${escapeHtml(view.stateText)}</div>`
+        : "";
+    return `<div class="hero">
+      <div class="label"><ha-icon icon="mdi:thermometer"></ha-icon><span>${escapeHtml(t["parent.label.target"])}</span></div>
+      ${valueHtml}
+      ${roomHtml}
+      ${stateHtml}
+    </div>`;
+  }
+
+  _renderMode(t, view) {
+    if (!view.otherActionsEnabled) return "";
+    const confortActive = view.profile === "confort";
+    const ecoActive = view.profile === "eco";
+    const confortVariant = confortActive ? "brand" : "neutral";
+    const confortAppearance = confortActive ? "filled" : "outlined";
+    const ecoVariant = ecoActive ? "brand" : "neutral";
+    const ecoAppearance = ecoActive ? "filled" : "outlined";
+    return `<div class="mode-group" role="group" aria-label="${escapeHtml(t["parent.aria.mode"])}">
+      <ha-button type="button" variant="${escapeHtml(confortVariant)}" appearance="${escapeHtml(confortAppearance)}" size="l" data-action="confort" data-focus-key="mode-confort" aria-pressed="${confortActive ? "true" : "false"}" aria-label="${escapeHtml(t["parent.action.confort"])}">
+        <ha-icon icon="mdi:home-thermometer"></ha-icon>
+        <span class="btn-label">${escapeHtml(t["parent.action.confort"])}</span>
       </ha-button>
-    </div>`);
-    parts.push(this._button(t, "return_program", "parent.action.return_program", "parent.action.return_program_help", enabled, disabledAttr, ariaDisabled));
-    parts.push(this._button(t, "enable_program", "parent.action.enable_program", "parent.action.program_help", Boolean(enabled && extensionsEnabled), disabledAttr, ariaDisabled));
-    parts.push(this._button(t, "disable_program", "parent.action.disable_program", "parent.action.program_disable_help", Boolean(enabled && extensionsEnabled), disabledAttr, ariaDisabled));
-    return parts.join("");
+      <ha-button type="button" variant="${escapeHtml(ecoVariant)}" appearance="${escapeHtml(ecoAppearance)}" size="l" data-action="eco" data-focus-key="mode-eco" aria-pressed="${ecoActive ? "true" : "false"}" aria-label="${escapeHtml(t["parent.action.eco"])}">
+        <ha-icon icon="mdi:leaf"></ha-icon>
+        <span class="btn-label">${escapeHtml(t["parent.action.eco"])}</span>
+      </ha-button>
+    </div>`;
+  }
+
+  _renderActions(t, view) {
+    const stopEnabled = view.stopEnabled;
+    const otherActionsEnabled = view.otherActionsEnabled;
+    const contractExtensionsEnabled = view.contractExtensionsEnabled;
+    if (!view.actionsEnabled) return "";
+    if (view.showOnlyStop) {
+      if (!stopEnabled) return "";
+      return `<div class="actions">${this._actionButton(t, "stop", "parent.action.stop", "danger", "outlined")}</div>`;
+    }
+    if (view.bridgeOffline || view.stale || !view.valuesFresh) {
+      if (!stopEnabled) return "";
+      return `<div class="actions">${this._actionButton(t, "stop", "parent.action.stop", "danger", "outlined")}</div>`;
+    }
+    if (!otherActionsEnabled) return "";
+    const parts = [];
+    if (view.heatingValue === "manual") {
+      if (contractExtensionsEnabled === true) {
+        parts.push(
+          this._actionButton(t, "return_program", "parent.action.return_program", "brand", "accent")
+        );
+        parts.push(
+          this._actionButton(t, "stop", "parent.action.stop", "danger", "outlined")
+        );
+      } else if (stopEnabled) {
+        parts.push(
+          this._actionButton(t, "stop", "parent.action.stop", "danger", "outlined")
+        );
+      }
+      return `<div class="actions">${parts.join("")}</div>`;
+    }
+    if (
+      view.heatingValue === "stopped" ||
+      view.heatingValue === "off" ||
+      view.heatingValue === "disabled" ||
+      view.heatingValue === "suspended"
+    ) {
+      if (view.heatingValue === "stopped") {
+        parts.push(
+          this._actionButton(t, "resume", "parent.action.resume", "brand", "accent")
+        );
+      } else {
+        parts.push(
+          this._actionButton(t, "turn_on", "parent.action.turn_on", "brand", "accent")
+        );
+      }
+      parts.push(
+        this._actionButton(t, "boost", "parent.action.boost", "neutral", "outlined")
+      );
+      return `<div class="actions">${parts.join("")}</div>`;
+    }
+    if (view.boostActive) {
+      parts.push(
+        this._actionButton(t, "cancel_boost", "parent.action.boost_cancel", "neutral", "outlined")
+      );
+      if (stopEnabled) {
+        parts.push(
+          this._actionButton(t, "stop", "parent.action.stop", "danger", "outlined")
+        );
+      }
+      return `<div class="actions">${parts.join("")}</div>`;
+    }
+    parts.push(
+      this._actionButton(t, "boost", "parent.action.boost", "brand", "accent")
+    );
+    if (stopEnabled) {
+      parts.push(
+        this._actionButton(t, "stop", "parent.action.stop", "danger", "outlined")
+      );
+    }
+    return `<div class="actions">${parts.join("")}</div>`;
+  }
+
+  _renderDetails(t, view) {
+    if (view.incident) return "";
+    const temperaturesExpanded = Boolean(this._expanded && this._expanded.temperatures);
+    const temperaturesContent = temperaturesExpanded
+      ? `<div class="native-card" data-native-card="parent-temperature"></div>`
+      : "";
+    let html = `<ha-expansion-panel data-panel-key="temperatures" header="${escapeHtml(t["parent.details.temperatures"])}" secondary="${escapeHtml(t["parent.chart.history_title"])}" outlined ${temperaturesExpanded ? "expanded" : ""}>
+      ${temperaturesContent}
+    </ha-expansion-panel>`;
+    if (
+      view.contractExtensionsEnabled === true &&
+      !view.incident &&
+      view.actionsEnabled
+    ) {
+      const manualExpanded = Boolean(this._expanded && this._expanded.manual);
+      const manualContent = manualExpanded
+        ? `<div class="manual-entry">
+            <ha-button type="button" variant="neutral" appearance="outlined" size="l" data-action="manual_open" data-focus-key="manual-open" aria-label="${escapeHtml(t["parent.action.manual"])}">
+              <ha-icon icon="mdi:thermometer"></ha-icon>
+              <span class="btn-label">${escapeHtml(t["parent.action.manual"])}</span>
+            </ha-button>
+          </div>`
+        : "";
+      html += `<ha-expansion-panel data-panel-key="manual" header="${escapeHtml(t["parent.details.manual"])}" secondary="${escapeHtml(t["parent.manual.title"])}" outlined ${manualExpanded ? "expanded" : ""}>
+        ${manualContent}
+      </ha-expansion-panel>`;
+    }
+    return `<div class="details">${html}</div>`;
   }
 
   _renderConfirm(t) {
     if (!this._pending) return "";
-    const label = t[this._pending.labelKey] || "";
-    const question = t["parent.action.confirm_question"].replace("{action}", label);
-    const consequenceKey =
-      this._pending.consequenceKey ||
-      PARENT_CONFIRM_CONSEQUENCES[this._pending.service] ||
-      "parent.action.confirm_help";
-    const consequence = t[consequenceKey] || t["parent.action.confirm_help"];
-    const danger = this._pending.service === "stop";
+    const spec = this._pending;
+    const titleTemplate = t[spec.titleKey] || "";
+    const question =
+      spec.titleValue !== undefined
+        ? titleTemplate.replace("{value}", String(spec.titleValue))
+        : titleTemplate;
+    const consequenceTemplate = t[spec.consequenceKey] || "";
+    const consequence =
+      spec.consequenceValue !== undefined
+        ? consequenceTemplate.replace("{value}", String(spec.consequenceValue))
+        : consequenceTemplate;
+    const confirmLabel = t[spec.confirmLabelKey] || "";
+    const danger = spec.service === "stop";
     const confirmAttrs = danger
       ? 'variant="danger" appearance="filled"'
       : 'variant="brand" appearance="accent"';
     return `<ha-dialog open header-title="${escapeHtml(question)}">
-      <div class="dialog-body">
-        <div class="label">${escapeHtml(t["parent.dialog.consequence"])}</div>
-        <ha-alert alert-type="warning">${escapeHtml(consequence)}</ha-alert>
-        <p class="help">${escapeHtml(t["parent.action.confirm_help"])}</p>
-      </div>
-      <ha-button slot="secondaryAction" variant="neutral" appearance="plain" size="l" data-confirm="no">
+      <p class="consequence">${escapeHtml(consequence)}</p>
+      <ha-button slot="secondaryAction" variant="neutral" appearance="plain" size="l" data-confirm="no" data-focus-key="confirm-no">
         <ha-icon icon="mdi:close"></ha-icon>
         <span class="btn-label">${escapeHtml(t["parent.action.cancel"])}</span>
       </ha-button>
-      <ha-button slot="primaryAction" ${confirmAttrs} size="l" data-confirm="yes">
+      <ha-button slot="primaryAction" ${confirmAttrs} size="l" data-confirm="yes" data-focus-key="confirm-yes">
         <ha-icon icon="mdi:check"></ha-icon>
-        <span class="btn-label">${escapeHtml(t["parent.action.confirm"])}</span>
+        <span class="btn-label">${escapeHtml(confirmLabel)}</span>
       </ha-button>
     </ha-dialog>`;
+  }
+
+  _renderManualDialog(t, view) {
+    if (!this._manualOpen) return "";
+    const manualValue = this._manualValue();
+    const inputDisabled =
+      view.actionsEnabled && view.contractExtensionsEnabled
+        ? ""
+        : `${disabled} ${ariaDisabled}`;
+    const actionLabel = String(t["parent.manual.action"]).replace(
+      "{value}",
+      String(manualValue)
+    );
+    return `<ha-dialog open header-title="${escapeHtml(t["parent.manual.title"])}">
+      <div class="dialog-body">
+        <div class="label">${escapeHtml(t["parent.manual.temperature"])}</div>
+        <ha-selector id="manual-temp" data-manual-input value="${escapeHtml(String(manualValue))}" ${inputDisabled}></ha-selector>
+        <p class="help">${escapeHtml(t["parent.manual.help_dialog"])}</p>
+      </div>
+      <ha-button slot="secondaryAction" variant="neutral" appearance="plain" size="l" data-confirm="no" data-focus-key="confirm-no">
+        <ha-icon icon="mdi:close"></ha-icon>
+        <span class="btn-label">${escapeHtml(t["parent.action.cancel"])}</span>
+      </ha-button>
+      <ha-button slot="primaryAction" variant="brand" appearance="accent" size="l" data-action="manual" data-focus-key="manual-apply">
+        <ha-icon icon="mdi:thermometer"></ha-icon>
+        <span class="btn-label">${escapeHtml(actionLabel)}</span>
+      </ha-button>
+    </ha-dialog>`;
+  }
+
+  _renderDialog(t, view) {
+    if (this._pending) return this._renderConfirm(t);
+    if (this._manualOpen) return this._renderManualDialog(t, view);
+    return "";
   }
 
   _renderStatus(t) {
     const text = this._statusText(t);
     if (!text) return "";
     const key = this._status ? this._status.key : "";
-    let alertType = "info";
-    if (key === "parent.status.stop_confirmed" || key === "parent.status.sent") {
-      alertType = "success";
-    } else if (key === "parent.status.not_confirmed" || key === "parent.status.stop_unconfirmed") {
-      alertType = "warning";
-    } else if (key === "parent.action.temperature_invalid") {
-      alertType = "error";
-    }
+    const alertType = this._statusAlertType(key);
     return `<div role="status" aria-live="polite"><ha-alert alert-type="${escapeHtml(alertType)}">${escapeHtml(text)}</ha-alert></div>`;
   }
 
   _specFor(actionKey, view) {
-    const t = view.t;
     if (actionKey === "stop") {
       return {
         service: "stop",
         params: {},
-        labelKey: "parent.action.stop",
+        titleKey: "parent.confirm.stop_title",
         consequenceKey: "parent.confirm.stop_consequence",
+        confirmLabelKey: "parent.action.stop",
         needsConfirm: view.uncertain,
       };
     }
     if (actionKey === "boost") {
-      const alreadyWarm = view.heatingValue === "heating" || view.heatingValue === "boost";
+      const alreadyWarm =
+        view.heatingValue === "heating" || view.heatingValue === "boost";
       return {
         service: "boost",
         params: {},
-        labelKey: "parent.action.boost",
+        titleKey: "parent.confirm.boost_title",
         consequenceKey: "parent.confirm.boost_consequence",
+        confirmLabelKey: "parent.action.boost",
         needsConfirm: !alreadyWarm || view.overrideMode === "stop",
       };
     }
     if (actionKey === "cancel_boost") {
-      return { service: "cancel_boost", params: {}, labelKey: "parent.action.boost_cancel", needsConfirm: false };
+      return { service: "cancel_boost", params: {}, needsConfirm: false };
     }
     if (actionKey === "cooler" || actionKey === "warmer") {
       const base = this._currentTargetTemperature();
@@ -767,7 +983,6 @@ class EdilkaminParentPanel extends HTMLElement {
       return {
         service: "adjust",
         params: { value: value },
-        labelKey: actionKey === "cooler" ? "parent.action.cooler" : "parent.action.warmer",
         needsConfirm: false,
       };
     }
@@ -775,8 +990,9 @@ class EdilkaminParentPanel extends HTMLElement {
       return {
         service: "resume",
         params: {},
-        labelKey: "parent.action.resume",
+        titleKey: "parent.confirm.resume_title",
         consequenceKey: "parent.confirm.resume_consequence",
+        confirmLabelKey: "parent.action.resume",
         needsConfirm: view.uncertain,
       };
     }
@@ -784,8 +1000,9 @@ class EdilkaminParentPanel extends HTMLElement {
       return {
         service: "turn_on",
         params: {},
-        labelKey: "parent.action.turn_on",
+        titleKey: "parent.confirm.turn_on_title",
         consequenceKey: "parent.confirm.turn_on_consequence",
+        confirmLabelKey: "parent.action.turn_on",
         needsConfirm: true,
       };
     }
@@ -799,11 +1016,15 @@ class EdilkaminParentPanel extends HTMLElement {
         this._status = { key: "parent.action.temperature_invalid" };
         return null;
       }
+      const valueText = String(value);
       return {
         service: "set_manual",
         params: { value: value },
-        labelKey: "parent.action.manual",
-        consequenceKey: "parent.confirm.manual_consequence",
+        titleKey: "parent.manual.confirm_title",
+        titleValue: valueText,
+        consequenceKey: "parent.manual.confirm_body",
+        consequenceValue: valueText,
+        confirmLabelKey: "parent.manual.confirm_action",
         needsConfirm: true,
       };
     }
@@ -811,26 +1032,9 @@ class EdilkaminParentPanel extends HTMLElement {
       return {
         service: "return_to_program",
         params: {},
-        labelKey: "parent.action.return_program",
+        titleKey: "parent.confirm.return_program_title",
         consequenceKey: "parent.confirm.return_program_consequence",
-        needsConfirm: true,
-      };
-    }
-    if (actionKey === "enable_program") {
-      return {
-        service: "enable_program",
-        params: {},
-        labelKey: "parent.action.enable_program",
-        consequenceKey: "parent.confirm.enable_program_consequence",
-        needsConfirm: true,
-      };
-    }
-    if (actionKey === "disable_program") {
-      return {
-        service: "disable_program",
-        params: {},
-        labelKey: "parent.action.disable_program",
-        consequenceKey: "parent.confirm.disable_program_consequence",
+        confirmLabelKey: "parent.action.return_program",
         needsConfirm: true,
       };
     }
@@ -838,7 +1042,6 @@ class EdilkaminParentPanel extends HTMLElement {
       return {
         service: "set_profile",
         params: { profile: actionKey },
-        labelKey: actionKey === "confort" ? "parent.action.confort" : "parent.action.eco",
         needsConfirm: false,
       };
     }
@@ -848,14 +1051,53 @@ class EdilkaminParentPanel extends HTMLElement {
   _canExecuteAction(actionKey, view) {
     if (!view) return false;
     if (PARENT_CONTRACT_EXTENSION_ACTIONS.includes(actionKey)) return false;
+    if (
+      actionKey === "manual_open" ||
+      actionKey === "manual_edit" ||
+      actionKey === "manual_confirm"
+    ) {
+      return Boolean(view.otherActionsEnabled && view.contractExtensionsEnabled);
+    }
     if (actionKey === "stop") return view.stopEnabled === true;
+    if (actionKey === "cooler") {
+      return view.otherActionsEnabled === true && view.targetBase > 17;
+    }
+    if (actionKey === "warmer") {
+      return view.otherActionsEnabled === true && view.targetBase < 23;
+    }
     return view.otherActionsEnabled === true;
   }
 
   async _onActionClick(actionKey) {
     if (!this._actionsEnabled()) return;
     const view = this._computeView();
+    if (actionKey === "manual") {
+      if (!view.otherActionsEnabled || view.contractExtensionsEnabled !== true) {
+        this.render();
+        return;
+      }
+      const manualSpec = this._specFor("manual", view);
+      if (!manualSpec) {
+        this.render();
+        return;
+      }
+      manualSpec.actionKey = "manual_confirm";
+      this._pending = manualSpec;
+      this._manualOpen = false;
+      this._pendingRender = false;
+      this._status = null;
+      this.render();
+      return;
+    }
     if (!this._canExecuteAction(actionKey, view)) {
+      this.render();
+      return;
+    }
+    if (actionKey === "manual_open" || actionKey === "manual_edit") {
+      this._manualOpen = true;
+      this._pending = null;
+      this._pendingRender = false;
+      this._status = null;
       this.render();
       return;
     }
@@ -870,6 +1112,8 @@ class EdilkaminParentPanel extends HTMLElement {
     }
     if (spec.needsConfirm) {
       this._pending = spec;
+      this._manualOpen = false;
+      this._pendingRender = false;
       this._status = null;
       this.render();
       return;
@@ -880,11 +1124,15 @@ class EdilkaminParentPanel extends HTMLElement {
   async _onConfirm(decision) {
     if (decision !== "yes") {
       this._pending = null;
+      this._manualOpen = false;
+      this._pendingRender = false;
       this.render();
       return;
     }
     const spec = this._pending;
     this._pending = null;
+    this._manualOpen = false;
+    this._pendingRender = false;
     if (!spec) {
       this.render();
       return;
@@ -899,14 +1147,21 @@ class EdilkaminParentPanel extends HTMLElement {
   }
 
   _onDialogClosed() {
-    if (!this._pending) return;
+    if (!this._pending && !this._manualOpen) {
+      if (this._pendingRender) {
+        this._pendingRender = false;
+        this.render();
+      }
+      return;
+    }
     this._pending = null;
+    this._manualOpen = false;
+    this._pendingRender = false;
     this.render();
   }
 
   async _run(spec, confirmed) {
-    const lang = (this._hass && this._hass.language) || "fr";
-    const t = parentStrings(lang);
+    this._pendingRender = false;
     this._status = { key: "parent.status.sending" };
     this.render();
     const payload = { config_entry_id: this._entryId() };
@@ -924,13 +1179,14 @@ class EdilkaminParentPanel extends HTMLElement {
         this._status = { key: "parent.status.sent" };
       }
     } catch (err) {
-      const message = String((err && (err.message || err.error || err)) || "").toLowerCase();
-      if (spec.service === "stop" && (message.includes("uncertain") || message.includes("timeout"))) {
+      const message = String(
+        (err && (err.message || err.error || err)) || ""
+      ).toLowerCase();
+      if (
+        spec.service === "stop" &&
+        (message.includes("uncertain") || message.includes("timeout"))
+      ) {
         this._status = { key: "parent.status.stop_unconfirmed" };
-      } else if (spec.service === "stop") {
-        this._status = { key: "parent.status.not_confirmed" };
-      } else if (message.includes("uncertain") || message.includes("timeout")) {
-        this._status = { key: "parent.status.not_confirmed" };
       } else {
         this._status = { key: "parent.status.not_confirmed" };
       }
@@ -1066,6 +1322,7 @@ class EdilkaminParentPanel extends HTMLElement {
 
   _mountNativeCards(t) {
     if (!this.shadowRoot) return;
+    if (!this._expanded || !this._expanded.temperatures) return;
     const specs = this._nativeCardSpecs(t);
     const container = this.shadowRoot.querySelector('[data-native-card="parent-temperature"]');
     if (!container) return;
@@ -1116,10 +1373,11 @@ class EdilkaminParentPanel extends HTMLElement {
     if (!selector) return;
     const current = clampTemperature(this._currentTargetTemperature());
     const fallbackValue = current === null ? 20 : current;
-    const value =
-      this._manualTemperature !== null && this._manualTemperature !== undefined
-        ? this._manualTemperature
-        : fallbackValue;
+    let value = fallbackValue;
+    if (this._manualTemperature !== null && this._manualTemperature !== undefined) {
+      const parsed = clampTemperature(this._manualTemperature);
+      if (parsed !== null) value = parsed;
+    }
     selector.hass = this._hass;
     selector.selector = {
       number: {
@@ -1139,164 +1397,217 @@ class EdilkaminParentPanel extends HTMLElement {
     }
     selector.addEventListener("value-changed", (event) => {
       const raw = event && event.detail ? event.detail.value : undefined;
-      this._manualTemperature = raw === undefined || raw === null ? null : raw;
+      if (raw === undefined || raw === null || String(raw).trim() === "") {
+        this._manualTemperature = null;
+      } else {
+        const parsed = clampTemperature(raw);
+        this._manualTemperature = parsed === null ? raw : parsed;
+      }
+      const label = this.shadowRoot
+        ? this.shadowRoot.querySelector('[data-action="manual"] .btn-label')
+        : null;
+      if (label) {
+        const display = this._manualValue();
+        label.textContent = String(t["parent.manual.action"]).replace(
+          "{value}",
+          String(display)
+        );
+      }
     });
+  }
+
+  _captureFocus() {
+    try {
+      const active = this.shadowRoot && this.shadowRoot.activeElement;
+      if (!active || typeof active.getAttribute !== "function") return null;
+      return active.getAttribute("data-focus-key");
+    } catch (err) {
+      return null;
+    }
+  }
+
+  _restoreFocus(focusKey) {
+    try {
+      if (!focusKey || !this.shadowRoot) return;
+      const escaped = String(focusKey).replace(/["\\]/g, "\\$&");
+      const target = this.shadowRoot.querySelector(
+        '[data-focus-key="' + escaped + '"]'
+      );
+      if (target && typeof target.focus === "function") {
+        target.focus();
+      }
+    } catch (err) {
+      // Best-effort focus restoration only.
+    }
   }
 
   render() {
     if (!this.shadowRoot) return;
+    const focusKey = this._captureFocus();
     const view = this._computeView();
     const t = view.t;
-    const noteHtml = view.notes
-      .map(
-        (note) =>
-          `<ha-alert alert-type="${escapeHtml(view.alertType)}">${escapeHtml(note)}</ha-alert>`
-      )
-      .join("");
-    const disabled = "disabled";
-    const ariaDisabled = 'aria-disabled="true"';
-    const body = this._renderActions(t, view, disabled, ariaDisabled);
+    const readOnlyHtml = view.actionsEnabled
+      ? ""
+      : `<span class="readonly">${escapeHtml(t["parent.read_only_short"])}</span>`;
+    const incidentHtml = this._renderIncident(t, view);
+    const heroHtml = this._renderHero(t, view);
+    const modeHtml = this._renderMode(t, view);
+    const actionsHtml = this._renderActions(t, view);
+    const detailsHtml = this._renderDetails(t, view);
+    const dialogHtml = this._renderDialog(t, view);
     this.shadowRoot.innerHTML = `
       <style>
         :host {
           display: block;
           color: var(--ha-color-text-primary, var(--primary-text-color, currentColor));
           font-family: inherit;
-          font-size: var(--ha-font-size-2xl, 22px);
+          font-size: var(--ha-font-size-xl, 20px);
           line-height: var(--ha-line-height-relaxed, 1.45);
         }
         ha-card {
           --ha-card-border-radius: var(--ha-border-radius-l, 16px);
         }
         .wrap {
-          max-width: 760px;
+          width: 100%;
+          max-width: 620px;
           margin: 0 auto;
           padding: var(--ha-space-4, 16px);
-          display: flex;
-          flex-direction: column;
+          display: grid;
+          grid-template-columns: 1fr;
           gap: var(--ha-space-4, 16px);
+          box-sizing: border-box;
         }
-        .card-content {
+        .top {
           display: flex;
-          flex-direction: column;
+          align-items: baseline;
+          justify-content: space-between;
           gap: var(--ha-space-3, 12px);
-          padding: var(--ha-space-4, 16px);
         }
-        .title-row { display: flex; align-items: center; gap: var(--ha-space-2, 8px); }
-        h1 { margin: 0; font-size: var(--ha-font-size-3xl, 26px); font-weight: var(--ha-font-weight-bold, 700); line-height: var(--ha-line-height-tight, 1.2); }
-        h2 { margin: 0; font-size: var(--ha-font-size-2xl, 22px); font-weight: var(--ha-font-weight-bold, 700); }
-        .subtitle, .label, .help {
+        h1 {
+          margin: 0;
+          font-size: var(--ha-font-size-2xl, 24px);
+          font-weight: var(--ha-font-weight-medium, 500);
+          line-height: var(--ha-line-height-tight, 1.2);
+        }
+        .readonly {
           font-size: var(--ha-font-size-xl, 20px);
           color: var(--ha-color-text-secondary, var(--secondary-text-color, currentColor));
         }
-        .label { display: flex; align-items: center; gap: var(--ha-space-1, 4px); margin-bottom: var(--ha-space-1, 4px); }
-        .value {
-          font-size: var(--ha-font-size-3xl, 28px);
-          font-weight: var(--ha-font-weight-bold, 700);
-          color: var(--ha-color-text-primary, var(--primary-text-color, currentColor));
+        .card-content {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: var(--ha-space-4, 16px);
+          padding: var(--ha-space-4, 16px);
         }
-        .state {
-          font-size: var(--ha-font-size-4xl, 32px);
-          font-weight: var(--ha-font-weight-bold, 700);
-          color: var(--ha-color-text-primary, var(--primary-text-color, currentColor));
-        }
-        .layout, .actions, .manual-block {
+        .hero, .dialog-body, .manual-entry, .details {
           display: grid;
           grid-template-columns: 1fr;
           gap: var(--ha-space-3, 12px);
         }
-        .manual-block { gap: var(--ha-space-2, 8px); }
-        .native-card {
-          display: block;
-          width: 100%;
-          border-radius: var(--ha-border-radius-m, 12px);
-          overflow: hidden;
-        }
-        .reminder {
+        .label, .room-line, .incident-title, .incident-contact {
           display: flex;
-          align-items: flex-start;
+          align-items: center;
           gap: var(--ha-space-2, 8px);
           font-size: var(--ha-font-size-xl, 20px);
+          color: var(--ha-color-text-secondary, var(--secondary-text-color, currentColor));
+        }
+        .hero-value {
+          font-size: calc(var(--ha-font-size-5xl, 40px) * 1.5);
+          line-height: 1;
+          font-weight: var(--ha-font-weight-bold, 700);
+          font-variant-numeric: tabular-nums;
+          text-align: center;
           color: var(--ha-color-text-primary, var(--primary-text-color, currentColor));
         }
-        .dialog-body {
-          display: flex;
-          flex-direction: column;
+        .room-line {
+          justify-content: center;
+          color: var(--ha-color-text-secondary, var(--secondary-text-color, currentColor));
+        }
+        .state {
+          font-size: var(--ha-font-size-2xl, 24px);
+          font-weight: var(--ha-font-weight-medium, 500);
+          line-height: var(--ha-line-height-tight, 1.25);
+          text-align: center;
+          color: var(--ha-color-text-primary, var(--primary-text-color, currentColor));
+        }
+        .stepper-row {
+          display: grid;
+          grid-template-columns: 1fr auto 1fr;
+          align-items: center;
           gap: var(--ha-space-3, 12px);
-          padding: var(--ha-space-4, 16px);
+        }
+        .stepper-row ha-button {
+          min-height: var(--ha-button-min-height, 64px);
+          min-width: 64px;
+        }
+        .stepper-glyph {
+          font-size: var(--ha-font-size-3xl, 28px);
+          font-weight: var(--ha-font-weight-bold, 700);
+        }
+        .mode-group, .actions {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: var(--ha-space-3, 12px);
         }
         ha-button {
           display: block;
           width: 100%;
           min-height: var(--ha-button-min-height, 56px);
           --ha-button-height: var(--ha-button-min-height, 56px);
-          font-size: var(--ha-font-size-2xl, 22px);
+          font-size: var(--ha-font-size-2xl, 24px);
           font-weight: var(--ha-font-weight-medium, 500);
         }
-        ha-button .btn-label, ha-button .help, ha-button .unavailable {
-          display: block;
-          font-size: var(--ha-font-size-xl, 20px);
+        ha-button ha-icon {
+          margin-right: var(--ha-space-2, 8px);
         }
-        ha-button ha-icon { margin-right: var(--ha-space-2, 8px); }
         ha-selector {
           display: block;
           width: 100%;
           min-height: var(--ha-button-min-height, 56px);
-          font-size: var(--ha-font-size-2xl, 22px);
+          font-size: var(--ha-font-size-2xl, 24px);
         }
-        ha-dialog ha-button { min-height: var(--ha-button-min-height, 56px); }
+        .incident-title {
+          font-weight: var(--ha-font-weight-medium, 500);
+          color: var(--ha-color-text-primary, var(--primary-text-color, currentColor));
+        }
+        .incident-help, .incident-contact, .help, .consequence {
+          margin: 0;
+          font-size: var(--ha-font-size-xl, 20px);
+          color: var(--ha-color-text-primary, var(--primary-text-color, currentColor));
+        }
+        ha-expansion-panel {
+          display: block;
+          width: 100%;
+        }
+        .native-card {
+          display: block;
+          width: 100%;
+          border-radius: var(--ha-border-radius-m, 12px);
+          overflow: hidden;
+        }
+        ha-dialog .dialog-body {
+          padding: var(--ha-space-4, 16px);
+        }
+        ha-dialog ha-button {
+          min-height: var(--ha-button-min-height, 56px);
+        }
       </style>
       <div class="wrap" role="main" aria-label="${escapeHtml(t["parent.title"])}">
+        <header class="top">
+          <h1>${escapeHtml(t["parent.title"])}</h1>
+          ${readOnlyHtml}
+        </header>
+        ${incidentHtml}
         <ha-card>
           <div class="card-content">
-            <div class="title-row">
-              <ha-icon icon="mdi:fire"></ha-icon>
-              <h1>${escapeHtml(t["parent.title"])}</h1>
-            </div>
-            <div class="subtitle">${escapeHtml(view.actionsEnabled ? t["parent.subtitle_commands"] : t["parent.subtitle"] + " · " + t["parent.read_only"])}</div>
-            <ha-alert alert-type="${escapeHtml(view.bannerType)}">${escapeHtml(view.bannerText)}</ha-alert>
+            ${heroHtml}
+            ${modeHtml}
+            ${actionsHtml}
+            <div class="status-slot">${this._renderStatus(t)}</div>
+            ${detailsHtml}
           </div>
         </ha-card>
-        <ha-card>
-          <div class="card-content layout">
-            <div>
-              <div class="label"><ha-icon icon="mdi:alert"></ha-icon> ${escapeHtml(t["parent.label.state"])}</div>
-              <div class="state" role="status" aria-live="polite">${escapeHtml(view.stateText)}</div>
-            </div>
-            <div>
-              <div class="label"><ha-icon icon="mdi:thermometer"></ha-icon> ${escapeHtml(t["parent.label.target"])}</div>
-              <div class="value">${escapeHtml(view.targetText)}</div>
-            </div>
-            <div>
-              <div class="label"><ha-icon icon="mdi:home"></ha-icon> ${escapeHtml(t["parent.label.room"])}</div>
-              <div class="value">${escapeHtml(view.roomText)}</div>
-            </div>
-          </div>
-        </ha-card>
-        <ha-card>
-          <div class="card-content">
-            <div class="native-card" data-native-card="parent-temperature"></div>
-          </div>
-        </ha-card>
-        <ha-card header="${escapeHtml(t["parent.label.messages"])}">
-          <div class="card-content">
-            ${noteHtml}
-          </div>
-        </ha-card>
-        <ha-card header="${escapeHtml(t["parent.actions.title"])}">
-          <div class="card-content">
-            <div class="actions">
-              ${body}
-            </div>
-            ${this._renderStatus(t)}
-          </div>
-        </ha-card>
-        <ha-card>
-          <div class="card-content">
-            <div class="reminder"><ha-icon icon="mdi:phone"></ha-icon> ${escapeHtml(view.reminderText)}</div>
-          </div>
-        </ha-card>
-        ${this._renderConfirm(t)}
+        ${dialogHtml}
       </div>
     `;
     this.shadowRoot.querySelectorAll("[data-action]").forEach((button) => {
@@ -1315,8 +1626,47 @@ class EdilkaminParentPanel extends HTMLElement {
         this._onDialogClosed();
       });
     }
+    this.shadowRoot.querySelectorAll("ha-expansion-panel").forEach((panel) => {
+      const panelKey = panel.getAttribute("data-panel-key") || "";
+      panel.addEventListener("expanded-changed", (event) => {
+        const target = event && event.currentTarget ? event.currentTarget : panel;
+        let expanded = false;
+        if (target && typeof target.expanded === "boolean") {
+          expanded = target.expanded;
+        } else if (event && event.detail && typeof event.detail.expanded === "boolean") {
+          expanded = event.detail.expanded;
+        } else if (target && typeof target.hasAttribute === "function") {
+          expanded = target.hasAttribute("expanded");
+        }
+        if (!panelKey || this._expanded[panelKey] === expanded) return;
+        this._expanded[panelKey] = expanded;
+        if (this._pending || this._manualOpen) {
+          this._pendingRender = true;
+        } else {
+          this.render();
+        }
+      });
+    });
     this._configureSelector(t, view);
-    this._mountNativeCards(t);
+    if (this._expanded && this._expanded.temperatures && !view.incident) {
+      this._mountNativeCards(t);
+    }
+    const dialogOpen = Boolean(this._pending || this._manualOpen);
+    if (dialogOpen) {
+      this._dialogReturnFocus = focusKey || this._dialogReturnFocus;
+      this._restoreFocus("confirm-no");
+    } else {
+      const fallback = this._dialogReturnFocus || "";
+      const key =
+        focusKey &&
+        focusKey !== "confirm-no" &&
+        focusKey !== "confirm-yes" &&
+        focusKey !== "manual-apply"
+          ? focusKey
+          : fallback;
+      this._restoreFocus(key);
+      this._dialogReturnFocus = null;
+    }
   }
 }
 

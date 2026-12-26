@@ -96,43 +96,64 @@ class CanonicalMessagesTest(unittest.TestCase):
     def test_exact_french_canonical_messages(self):
         self.assertEqual(
             ui.PARENT_MESSAGE_UNREACHABLE,
-            "Impossible de joindre le chauffage. Utilisez la télécommande.",
+            "Le chauffage ne répond pas. Utilisez la télécommande.",
         )
         self.assertEqual(
             ui.PARENT_MESSAGE_SECURITY,
-            "Le chauffage s'est arrêté en sécurité. Il ne redémarrera pas tout seul. "
-            "Utilisez la télécommande ou appelez …",
+            "Le chauffage s'est arrêté. Il ne redémarre pas tout seul. "
+            "Utilisez la télécommande.",
         )
-        self.assertEqual(ui.PARENT_MESSAGE_STALE, "Information pas à jour")
         self.assertEqual(
-            ui.PARENT_MESSAGE_UNAVAILABLE, "Indisponible — utilisez la télécommande"
+            ui.PARENT_MESSAGE_STALE,
+            "Les informations ne sont pas à jour.",
         )
+        self.assertFalse(hasattr(ui, "PARENT_MESSAGE_UNAVAILABLE"))
 
     def test_parent_strings_embed_canonical_values(self):
-        self.assertEqual(ui.FR["parent.state.unreachable"], ui.PARENT_MESSAGE_UNREACHABLE)
-        self.assertEqual(ui.FR["parent.messages.unreachable"], ui.PARENT_MESSAGE_UNREACHABLE)
-        self.assertEqual(ui.FR["parent.state.safety_call"], ui.PARENT_MESSAGE_SECURITY)
-        self.assertEqual(ui.FR["parent.messages.security"], ui.PARENT_MESSAGE_SECURITY)
-        self.assertEqual(ui.FR["parent.state.stale"], "Information pas à jour")
-        self.assertEqual(ui.FR["parent.messages.stale"], ui.PARENT_MESSAGE_STALE)
         self.assertEqual(
-            ui.FR["parent.state.unavailable"], "Indisponible — utilisez la télécommande"
+            ui.FR["parent.incident.unreachable"]
+            + " "
+            + ui.FR["parent.incident.help_remote"],
+            ui.PARENT_MESSAGE_UNREACHABLE,
         )
         self.assertEqual(
-            ui.FR["parent.actions.disabled_note"],
-            "Indisponible — utilisez la télécommande",
+            ui.FR["parent.incident.safety"]
+            + " "
+            + ui.FR["parent.incident.safety_help"],
+            ui.PARENT_MESSAGE_SECURITY,
+        )
+        self.assertEqual(ui.FR["parent.incident.stale"], ui.PARENT_MESSAGE_STALE)
+        self.assertEqual(ui.FR["parent.state.unreachable"], "Le chauffage ne répond pas.")
+        self.assertEqual(ui.FR["parent.state.safety"], "Le chauffage s'est arrêté.")
+        self.assertEqual(ui.FR["parent.target.missing"], "—")
+        self.assertEqual(ui.FR["parent.room.missing"], "Pièce —")
+        self.assertEqual(ui.FR["parent.read_only"], "Affichage seul")
+        self.assertEqual(ui.FR["parent.read_only_short"], "Affichage seul")
+        for old_key in (
+            "parent.messages.unreachable",
+            "parent.messages.security",
+            "parent.messages.stale",
+            "parent.messages.none",
+            "parent.state.safety_call",
+            "parent.state.unavailable",
+            "parent.actions.disabled_note",
+            "parent.actions.readonly_banner",
+            "parent.remote_reminder",
+            "parent.contact_reminder",
+        ):
+            with self.subTest(old_key=old_key):
+                self.assertNotIn(old_key, ui.FR)
+                self.assertNotIn(old_key, ui.EN)
+        self.assertEqual(
+            ui.EN["parent.incident.unreachable"]
+            + " "
+            + ui.EN["parent.incident.help_remote"],
+            ui.PARENT_MESSAGES["en"]["unreachable"],
         )
         self.assertEqual(
-            ui.FR["parent.target.missing"], "Indisponible — utilisez la télécommande"
+            ui.EN["parent.state.unreachable"], "Heating is not responding."
         )
-        self.assertEqual(
-            ui.EN["parent.state.unreachable"],
-            "Cannot reach heating. Use the remote control.",
-        )
-        self.assertEqual(
-            ui.EN["parent.state.unavailable"], "Unavailable — use the remote control"
-        )
-        self.assertEqual(ui.EN["parent.state.stale"], "Information not up to date")
+        self.assertEqual(ui.EN["parent.read_only"], "Display only")
 
     def test_parent_messages_table_matches_constants(self):
         self.assertEqual(
@@ -141,19 +162,33 @@ class CanonicalMessagesTest(unittest.TestCase):
                 "unreachable": ui.PARENT_MESSAGE_UNREACHABLE,
                 "security": ui.PARENT_MESSAGE_SECURITY,
                 "stale": ui.PARENT_MESSAGE_STALE,
-                "unavailable": ui.PARENT_MESSAGE_UNAVAILABLE,
             },
         )
         for lang in ("fr", "en"):
             self.assertEqual(
                 set(ui.PARENT_MESSAGES[lang]),
-                {"unreachable", "security", "stale", "unavailable"},
+                {"unreachable", "security", "stale"},
             )
+            self.assertTrue(all(ui.PARENT_MESSAGES[lang].values()))
 
     def test_parent_messages_aligned_with_alerts_module(self):
         alerts = load_pure("alerts")
         self.assertEqual(alerts.PARENT_MESSAGE_UNREACHABLE, ui.PARENT_MESSAGE_UNREACHABLE)
         self.assertEqual(alerts.PARENT_MESSAGE_SECURITY, ui.PARENT_MESSAGE_SECURITY)
+        self.assertEqual(
+            set(alerts.PARENT_MESSAGES),
+            {"alarm_active", "uncertain", "bridge_offline"},
+        )
+        self.assertEqual(
+            alerts.PARENT_MESSAGES["alarm_active"], alerts.PARENT_MESSAGE_SECURITY
+        )
+        self.assertEqual(
+            alerts.PARENT_MESSAGES["uncertain"], alerts.PARENT_MESSAGE_SECURITY
+        )
+        self.assertEqual(
+            alerts.PARENT_MESSAGES["bridge_offline"],
+            alerts.PARENT_MESSAGE_UNREACHABLE,
+        )
         self.assertEqual(ui.parent_text_violations(), [])
 
     def test_m2_actions_visible_but_disabled_strings_present(self):
@@ -162,19 +197,138 @@ class CanonicalMessagesTest(unittest.TestCase):
             for key in (
                 "parent.action.stop",
                 "parent.action.warmer",
+                "parent.action.cooler",
                 "parent.action.resume",
-                "parent.actions.disabled_note",
-                "parent.actions.readonly_banner",
-                "parent.remote_reminder",
+                "parent.action.turn_on",
+                "parent.action.boost",
+                "parent.action.boost_cancel",
+                "parent.action.confort",
+                "parent.action.eco",
+                "parent.read_only_short",
+                "parent.incident.help_remote",
+                "parent.incident.help_contact",
+                "parent.details.temperatures",
+                "parent.details.manual",
             ):
                 with self.subTest(lang=lang, key=key):
                     self.assertIn(key, keys)
-            if lang == "fr":
-                self.assertIn("télécommande", keys["parent.actions.disabled_note"].lower())
-                self.assertIn("lecture seule", keys["parent.read_only"].lower())
-            else:
-                self.assertIn("remote control", keys["parent.actions.disabled_note"].lower())
-                self.assertIn("read only", keys["parent.read_only"].lower())
+            for old_key in (
+                "parent.actions.disabled_note",
+                "parent.actions.readonly_banner",
+                "parent.remote_reminder",
+                "parent.contact_reminder",
+            ):
+                with self.subTest(lang=lang, old_key=old_key):
+                    self.assertNotIn(old_key, keys)
+        self.assertEqual(ui.FR["parent.read_only"], "Affichage seul")
+        self.assertEqual(ui.EN["parent.read_only"], "Display only")
+        self.assertIn("télécommande", ui.FR["parent.incident.help_remote"].lower())
+        self.assertIn("remote control", ui.EN["parent.incident.help_remote"].lower())
+        # Règle d'or : télécommande / contact uniquement en incident.
+        for lang, keys in ui.PANEL_STRINGS.items():
+            for key, value in keys.items():
+                if not key.startswith("parent.") or key.startswith("parent.incident."):
+                    continue
+                with self.subTest(lang=lang, key=key):
+                    low = value.lower()
+                    for term in ("télécommande", "remote control", "appelez", "contact"):
+                        self.assertNotIn(term, low)
+
+    def test_new_parent_keys_and_absent_legacy_keys(self):
+        required = (
+            "parent.read_only_short",
+            "parent.incident.stale",
+            "parent.incident.unreachable",
+            "parent.incident.help_remote",
+            "parent.incident.help_contact",
+            "parent.incident.safety",
+            "parent.incident.safety_help",
+            "parent.manual.title",
+            "parent.manual.temperature",
+            "parent.manual.help_dialog",
+            "parent.manual.action",
+            "parent.manual.confirm_title",
+            "parent.manual.confirm_body",
+            "parent.manual.confirm_action",
+            "parent.manual.edit",
+            "parent.details.temperatures",
+            "parent.details.manual",
+            "parent.aria.warmer",
+            "parent.aria.cooler",
+            "parent.aria.stop",
+            "parent.aria.temperature",
+            "parent.confirm.stop_title",
+            "parent.confirm.boost_title",
+            "parent.confirm.resume_title",
+            "parent.confirm.turn_on_title",
+            "parent.confirm.return_program_title",
+            "parent.label.room",
+            "parent.target.missing",
+            "parent.action.boost_cancel",
+        )
+        for lang in ("fr", "en"):
+            keys = ui.PANEL_STRINGS[lang]
+            for key in required:
+                with self.subTest(lang=lang, key=key):
+                    self.assertIn(key, keys)
+                    self.assertTrue(keys[key].strip())
+            for key in (
+                "parent.remote_reminder",
+                "parent.contact_reminder",
+                "parent.state.safety_call",
+                "parent.state.unavailable",
+                "parent.messages.none",
+                "parent.actions.disabled_note",
+                "parent.actions.enabled_banner",
+                "parent.actions.contract_locked",
+                "parent.action.confirm",
+                "parent.action.enable_program",
+                "parent.action.disable_program",
+                "parent.dialog.title",
+                "parent.dialog.consequence",
+            ):
+                with self.subTest(lang=lang, absent=key):
+                    self.assertNotIn(key, keys)
+        self.assertEqual(ui.FR["parent.label.room"], "Pièce")
+        self.assertEqual(ui.FR["parent.target.missing"], "—")
+        self.assertEqual(ui.FR["parent.action.boost"], "Plus chaud 2 h")
+        self.assertEqual(ui.FR["parent.action.boost_cancel"], "Annuler Plus chaud")
+        self.assertEqual(ui.FR["parent.state.stopped"], "Chauffage arrêté")
+        self.assertEqual(ui.FR["parent.action.stop"], "Arrêter")
+
+    def test_parent_string_lengths_and_confirmation_titles(self):
+        for lang, keys in ui.PANEL_STRINGS.items():
+            for key, value in keys.items():
+                if key.startswith(
+                    ("parent.state.", "parent.incident.", "parent.action.", "parent.status.")
+                ):
+                    with self.subTest(lang=lang, key=key):
+                        self.assertLessEqual(len(value), 110)
+                if (
+                    key.startswith("parent.confirm.")
+                    and key.endswith("_consequence")
+                ) or key == "parent.manual.confirm_body":
+                    with self.subTest(lang=lang, key=key, kind="consequence"):
+                        self.assertLessEqual(len(value), 100)
+            combined = (
+                keys["parent.incident.safety"]
+                + " "
+                + keys["parent.incident.safety_help"]
+            )
+            with self.subTest(lang=lang, kind="incident_safety_combined"):
+                self.assertLessEqual(len(combined), 110)
+            for key in (
+                "parent.confirm.stop_title",
+                "parent.confirm.boost_title",
+                "parent.confirm.resume_title",
+                "parent.confirm.turn_on_title",
+                "parent.confirm.return_program_title",
+                "parent.manual.confirm_title",
+            ):
+                with self.subTest(lang=lang, key=key, kind="title"):
+                    value = keys[key].strip()
+                    self.assertIn("?", value)
+                    self.assertNotIn(value.lower(), {"{action}", "{action} ?", "confirmation", "confirm"})
 
     def test_admin_readonly_and_locked_strings_present(self):
         for lang in ("fr", "en"):
@@ -207,21 +361,31 @@ class CanonicalMessagesTest(unittest.TestCase):
             "parent.chart.sparkline_title",
             "parent.chart.unavailable",
             "parent.chart.no_data",
-            "parent.dialog.title",
-            "parent.dialog.consequence",
+            "parent.confirm.stop_title",
             "parent.confirm.stop_consequence",
+            "parent.confirm.boost_title",
             "parent.confirm.boost_consequence",
+            "parent.confirm.resume_title",
             "parent.confirm.resume_consequence",
+            "parent.confirm.turn_on_title",
             "parent.confirm.turn_on_consequence",
             "parent.confirm.manual_consequence",
+            "parent.confirm.return_program_title",
             "parent.confirm.return_program_consequence",
-            "parent.confirm.enable_program_consequence",
-            "parent.confirm.disable_program_consequence",
+            "parent.manual.title",
+            "parent.manual.temperature",
+            "parent.manual.help_dialog",
+            "parent.manual.action",
+            "parent.manual.confirm_title",
+            "parent.manual.confirm_body",
+            "parent.manual.confirm_action",
             "parent.action.manual_temperature",
             "parent.action.manual_apply",
-            "parent.action.manual_help",
             "parent.action.temperature_invalid",
-            "parent.remote_reminder",
+            "parent.details.temperatures",
+            "parent.details.manual",
+            "parent.incident.help_remote",
+            "parent.incident.help_contact",
         )
         admin_keys = (
             "admin.chart.title",
@@ -233,7 +397,6 @@ class CanonicalMessagesTest(unittest.TestCase):
             "admin.chart.unavailable",
             "admin.chart.no_data",
             "admin.dialog.title",
-            "admin.dialog.consequence",
             "admin.confirm.safe_on_consequence",
             "admin.confirm.safe_off_consequence",
             "admin.confirm.reset_alarm_consequence",
@@ -253,6 +416,11 @@ class CanonicalMessagesTest(unittest.TestCase):
             "admin.action.sync_epoch",
             "admin.action.sync_epoch_help",
             "admin.action.sync_epoch_invalid",
+            "admin.planning.publish_disabled_detail",
+            "admin.planning.rules_title",
+            "admin.planning.save_consequence",
+            "admin.diag.section_health",
+            "admin.diag.section_technical",
         )
         for lang in ("fr", "en"):
             keys = ui.PANEL_STRINGS[lang]
@@ -264,14 +432,24 @@ class CanonicalMessagesTest(unittest.TestCase):
             if lang == "fr":
                 self.assertIn("indisponible", keys["parent.chart.unavailable"].lower())
                 self.assertIn("indisponible", keys["admin.chart.unavailable"].lower())
-                self.assertIn("ce qui va se passer", keys["parent.dialog.consequence"].lower())
-                self.assertIn("conséquence", keys["admin.dialog.consequence"].lower())
-                self.assertIn("télécommande", keys["parent.remote_reminder"].lower())
+                self.assertIn("télécommande", keys["parent.incident.help_remote"].lower())
+                self.assertNotIn("ce qui va se passer", keys["admin.action.confirm_question"].lower())
             else:
                 self.assertIn("unavailable", keys["parent.chart.unavailable"].lower())
                 self.assertIn("unavailable", keys["admin.chart.unavailable"].lower())
-                self.assertIn("consequence", keys["admin.dialog.consequence"].lower())
-                self.assertIn("remote control", keys["parent.remote_reminder"].lower())
+                self.assertIn("remote control", keys["parent.incident.help_remote"].lower())
+        # Plus de libellé « Conséquence » / « Ce qui va se passer » de dialogue.
+        for lang in ("fr", "en"):
+            keys = ui.PANEL_STRINGS[lang]
+            self.assertNotIn("admin.dialog.consequence", keys)
+            self.assertFalse(
+                any(
+                    value.strip().lower()
+                    in ("conséquence", "consequence", "ce qui va se passer", "what will happen")
+                    for key, value in keys.items()
+                    if key.startswith("admin.dialog.")
+                )
+            )
 
     def test_parent_confirm_consequences_are_consequence_language(self):
         for lang in ("fr", "en"):
@@ -283,8 +461,7 @@ class CanonicalMessagesTest(unittest.TestCase):
                 "parent.confirm.turn_on_consequence",
                 "parent.confirm.manual_consequence",
                 "parent.confirm.return_program_consequence",
-                "parent.confirm.enable_program_consequence",
-                "parent.confirm.disable_program_consequence",
+                "parent.manual.confirm_body",
             ):
                 with self.subTest(lang=lang, key=key):
                     self.assertGreaterEqual(len(keys[key].strip()), 15)
@@ -296,6 +473,7 @@ class CanonicalMessagesTest(unittest.TestCase):
                         ),
                         f"{lang} {key}",
                     )
+                self.assertLessEqual(len(keys[key].strip()), 100)
 
     def test_pure_no_homeassistant_import(self):
         source = (PACKAGE_DIR / "ui_strings.py").read_text(encoding="utf-8")

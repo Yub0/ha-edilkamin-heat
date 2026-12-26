@@ -242,15 +242,15 @@ else:
             bridge=DEFAULT_BRIDGE_ID
         )
         assert call["notification_id"] == notification_id
-        assert call["title"]
+        assert call["title"] == "Alarme poêle"
         assert "Alarme poêle active" in call["message"]
         assert "/edilkamin-heat-admin-{bridge}".format(
             bridge=DEFAULT_BRIDGE_ID.lower()
         ) in call["message"]
         parent_message = alert_item["messages"]["parent"]
         assert parent_message == (
-            "Le chauffage s'est arrêté en sécurité. Il ne redémarrera pas tout "
-            "seul. Utilisez la télécommande ou appelez …"
+            "Le chauffage s'est arrêté. Il ne redémarre pas tout seul. "
+            "Utilisez la télécommande."
         )
         assert notify_calls == []
 

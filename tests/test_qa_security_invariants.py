@@ -351,10 +351,43 @@ class UiJavascriptSafetyTest(unittest.TestCase):
                     with self.subTest(lang=lang, key=key, word=word):
                         self.assertNotIn(word.casefold(), low)
         fr = ui.PANEL_STRINGS["fr"]
-        self.assertEqual(fr["parent.state.unreachable"], ui.PARENT_MESSAGE_UNREACHABLE)
-        self.assertEqual(fr["parent.state.stale"], ui.PARENT_MESSAGE_STALE)
-        self.assertEqual(fr["parent.state.unavailable"], ui.PARENT_MESSAGE_UNAVAILABLE)
-        self.assertEqual(fr["parent.state.safety_call"], ui.PARENT_MESSAGE_SECURITY)
+        self.assertEqual(
+            fr["parent.incident.unreachable"]
+            + " "
+            + fr["parent.incident.help_remote"],
+            ui.PARENT_MESSAGE_UNREACHABLE,
+        )
+        self.assertEqual(fr["parent.incident.stale"], ui.PARENT_MESSAGE_STALE)
+        self.assertEqual(
+            fr["parent.incident.safety"]
+            + " "
+            + fr["parent.incident.safety_help"],
+            ui.PARENT_MESSAGE_SECURITY,
+        )
+        self.assertFalse(hasattr(ui, "PARENT_MESSAGE_UNAVAILABLE"))
+        for old_key in (
+            "parent.state.unavailable",
+            "parent.state.safety_call",
+            "parent.messages.unreachable",
+            "parent.messages.security",
+            "parent.messages.stale",
+            "parent.messages.none",
+            "parent.actions.disabled_note",
+            "parent.remote_reminder",
+            "parent.contact_reminder",
+        ):
+            with self.subTest(old_key=old_key):
+                self.assertNotIn(old_key, ui.FR)
+                self.assertNotIn(old_key, ui.EN)
+        # Règle d'or : télécommande / contact uniquement dans parent.incident.*.
+        for lang, mapping in ui.PANEL_STRINGS.items():
+            for key, value in mapping.items():
+                if not key.startswith("parent.") or key.startswith("parent.incident."):
+                    continue
+                with self.subTest(lang=lang, key=key):
+                    low = value.casefold()
+                    for term in ("télécommande", "remote control", "appelez", "contact"):
+                        self.assertNotIn(term, low)
 
 
 class RedactionAndRejectionTest(unittest.TestCase):

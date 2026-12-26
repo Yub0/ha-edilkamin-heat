@@ -1,19 +1,19 @@
 /*
- * Edilkamin Heat — admin panel (M3 actions + M4 schedule editor gated).
+ * Edilkamin Heat — admin panel (v0.5.1 UX refresh, M3 actions + M4 schedule editor gated).
  * require_admin=True. Tabs: Diagnostics / Schedule / Security.
  * Built on Home Assistant UI kit elements (ha-card, ha-icon, ha-button,
- * ha-alert, ha-dialog, ha-form, ha-selector) plus built-in Lovelace cards
- * loaded via window.loadCardHelpers(). No external plugin, CDN or network
- * dependency.
+ * ha-alert, ha-dialog, ha-form, ha-selector, ha-expansion-panel) plus built-in
+ * Lovelace cards loaded via window.loadCardHelpers(). No external plugin, CDN
+ * or network dependency.
  * Strings are an exact embedded copy of ui_strings.PANEL_STRINGS admin keys.
- * Draft save / adopt are local (0 publish, observe/shadow allowed); Publish is
- * disabled unless admin_planning_enabled === true. Actions only call the
- * edilkamin_heat admin service allowlist inside _invokeService.
+ * Draft save / adopt / publish require a two-step dialog confirmation; publish
+ * is disabled unless admin_planning_enabled === true. Actions only call the
+ * edilkamin_heat admin service allowlist inside the single service dispatcher.
  */
 const EDILKAMIN_STRINGS = {
   "fr": {
     "admin.title": "Chauffage — Administration",
-    "admin.readonly": "Lecture seule — aucune commande n'est envoyée.",
+    "admin.readonly": "Lecture seule",
     "admin.tab.diagnostic": "Diagnostic",
     "admin.tab.planning": "Planning",
     "admin.tab.security": "Sécurité",
@@ -22,24 +22,32 @@ const EDILKAMIN_STRINGS = {
     "admin.diag.bridge_online": "Pont en ligne",
     "admin.diag.stove_reachable": "Poêle joignable",
     "admin.diag.freshness": "Fraîcheur",
-    "admin.diag.heartbeat_age_s": "Âge du heartbeat (s)",
+    "admin.diag.heartbeat_age_s": "Âge du signal (s)",
     "admin.diag.authority": "Autorité",
     "admin.diag.time_valid": "Heure valide",
-    "admin.diag.planner_state": "État planner",
+    "admin.diag.planner_state": "État du programme",
     "admin.diag.last_result": "Dernier résultat",
     "admin.diag.active_alerts": "Alertes actives",
-    "admin.diag.no_active_alerts": "Aucune alerte active.",
+    "admin.diag.no_active_alerts": "Aucune alerte",
+    "admin.diag.alerts_count": "Alertes : {count}",
     "admin.diag.alert_ack": "acquittée",
     "admin.diag.alert_open": "ouverte",
     "admin.diag.raw_states": "États bruts retenus",
-    "admin.diag.raw_states_note": "Les états bruts retenus et le journal borné sont inclus dans le téléchargement des diagnostics (1 clic, secrets caviardés).",
-    "admin.diag.journal": "Journal borné",
+    "admin.diag.raw_states_note": "Secrets masqués dans le fichier.",
+    "admin.diag.journal": "Journal",
+    "admin.diag.journal_secondary": "200 entrées max",
     "admin.diag.download": "Télécharger les diagnostics",
     "admin.diag.download_url": "/api/diagnostics/config_entry/{entry_id}",
     "admin.diag.yes": "Oui",
     "admin.diag.no": "Non",
     "admin.diag.unknown": "Inconnu",
     "admin.diag.none": "Aucun",
+    "admin.diag.section_health": "Santé du système",
+    "admin.diag.section_charts": "Graphiques",
+    "admin.diag.section_charts_secondary": "24 h",
+    "admin.diag.section_raw": "États bruts et journal",
+    "admin.diag.section_raw_secondary": "200 entrées max",
+    "admin.diag.section_technical": "Détails techniques",
     "admin.planning.title": "Planning",
     "admin.planning.status": "Statut du planning",
     "admin.planning.hash": "Hash du planning",
@@ -48,24 +56,29 @@ const EDILKAMIN_STRINGS = {
     "admin.planning.next_action": "Prochaine action",
     "admin.planning.active_slot": "Créneau actif",
     "admin.planning.schedule_state": "État planning (schedule/state)",
-    "admin.planning.readonly_note": "Édition locale du brouillon et adoption possibles en observation/shadow ; aucune publication automatique.",
-    "admin.planning.no_edit": "Publication du planning désactivée : flag admin_planning, gates M4 et mode hors observation requis.",
-    "admin.security.title": "Sécurité (lecture seule)",
+    "admin.planning.readonly_note": "Brouillon local modifiable. Aucune publication automatique.",
+    "admin.planning.no_edit": "Publication désactivée — conditions d'écriture non réunies.",
+    "admin.planning.publish_disabled_note": "Publication désactivée — conditions d'écriture non réunies.",
+    "admin.planning.publish_disabled_detail": "Publication du planning désactivée : flag admin_planning, gates M4 et mode hors observation (autorité esp) requis.",
+    "admin.planning.rules_title": "Règles du planning",
+    "admin.planning.section_technical": "Détails techniques",
+    "admin.security.title": "Sécurité",
     "admin.security.title_active": "Sécurité",
-    "admin.security.active_note": "Capacité active — 1 seule publication par action confirmée, aucun retry.",
+    "admin.security.active_note": "Actif · 1 envoi par action confirmée",
     "admin.security.active_capabilities": "Capacités actives",
-    "admin.security.publication_active": "1 seule publication par action confirmée, aucun retry",
+    "admin.security.publication_active": "1 envoi par action confirmée",
     "admin.security.authority": "Autorité retenue",
-    "admin.security.authority_shadow": "Observation (shadow) — aucune écriture",
+    "admin.security.authority_shadow": "Observation — aucune écriture",
     "admin.security.flags": "Capacités",
     "admin.security.observe": "Mode observation",
-    "admin.security.observe_locked": "Verrouillé vrai",
-    "admin.security.auto_ignite": "Allumage automatique (auto_ignite)",
-    "admin.security.auto_ignite_locked": "Verrouillé faux",
-    "admin.security.auto_ignite_reason": "Verrouillé : auto_ignite=true est interdit avant les gates M5.",
+    "admin.security.auto_ignite": "Allumage automatique",
+    "admin.security.auto_ignite_locked": "Verrouillé",
+    "admin.security.auto_ignite_reason": "Indisponible en production",
+    "admin.security.auto_ignite_reason_detail": "Verrouillé : auto_ignite=true est interdit avant les gates M5.",
+    "admin.security.capabilities_summary": "{active} active · {locked} verrouillées",
     "admin.security.auto_ignite_capability": "Capacité annoncée par le firmware",
     "admin.security.auto_ignite_u1": "U1 résolu (firmware)",
-    "admin.security.auto_ignite_kill_switch": "Coupure d'urgence (kill-switch)",
+    "admin.security.auto_ignite_kill_switch": "Coupure d'urgence",
     "admin.security.auto_ignite_kill_switch_active": "Active — demandes futures bloquées ; firmware encore à confirmer",
     "admin.security.auto_ignite_kill_switch_confirmed_false": "Active — demandes futures bloquées ; firmware confirmé faux",
     "admin.security.auto_ignite_current": "Firmware actuel (autorité)",
@@ -76,9 +89,9 @@ const EDILKAMIN_STRINGS = {
     "admin.security.auto_ignite_state_off": "désactivé",
     "admin.security.auto_ignite_state_stale": "non confirmé / périmé",
     "admin.security.auto_ignite_kill_switch_inactive": "Inactive",
-    "admin.security.auto_ignite_no_retroactive": "Aucun allumage rétroactif ni immédiat à l'activation ; compteur firmware ≤ 1/jour (lecture seule).",
-    "admin.security.auto_ignite_m5_note": "Déverrouillage M5 réservé aux tests hors ligne : service admin + confirmation forte 2 temps ; jamais actif en live.",
-    "admin.security.lock_auto_ignite": "Allumage automatique — verrouillé jusqu'à M5 (G-S3a, G-S3, U1, capacité firmware)",
+    "admin.security.auto_ignite_no_retroactive": "Aucun allumage immédiat ou rétroactif ; plafond 1/jour.",
+    "admin.security.auto_ignite_m5_note": "Réservé aux tests hors ligne ; jamais actif en production.",
+    "admin.security.lock_auto_ignite": "Allumage automatique — verrouillé",
     "admin.security.maintenance": "Maintenance",
     "admin.security.maintenance_note": "Mode local admin — n'affecte jamais Arrêter.",
     "admin.security.safe": "Mode safe",
@@ -91,35 +104,37 @@ const EDILKAMIN_STRINGS = {
     "admin.security.admin_planning_active": "Édition planning admin — active",
     "admin.security.auto_ignite_active": "Allumage automatique — effectif",
     "admin.security.alert_section": "Alertes",
-    "admin.security.no_secret": "Aucune URL ni secret affiché.",
-    "admin.security.publication": "Publication MQTT",
-    "admin.security.publication_none": "Aucune (0 publish garanti)",
-    "admin.security.ack_note": "Acquittement admin via service local, 0 publish.",
+    "admin.security.no_secret": "Secrets masqués dans le fichier.",
+    "admin.security.publication": "Publication et journal",
+    "admin.security.publication_none": "Aucune écriture",
+    "admin.security.ack_note": "Acquittement local, sans envoi.",
     "admin.security.actions_title": "Actions admin",
-    "admin.security.actions_locked": "Actions verrouillées : gates M3 non levées ou mode observation actif.",
-    "admin.security.actions_enabled": "Actions admin disponibles (gates M3 simulées).",
-    "admin.security.gates_locked": "Gates M3 verrouillées — aucune commande ne sera envoyée.",
-    "admin.security.gates_ready": "Gates M3 levées.",
+    "admin.security.actions_locked": "Actions indisponibles en lecture seule",
+    "admin.security.actions_enabled": "Actions disponibles",
+    "admin.security.gates_locked": "Actions admin verrouillées",
+    "admin.security.gates_ready": "Actions admin disponibles",
+    "admin.security.group_emergency": "Urgence",
+    "admin.security.group_clock": "Horloge et maintenance",
+    "admin.security.reason_conditions": "Conditions non réunies",
     "admin.action.safe_on": "Activer safe",
     "admin.action.safe_off": "Désactiver safe",
     "admin.action.reset_alarm": "Réinitialiser l'alarme",
     "admin.action.reset_cause": "Cause de la réinitialisation",
     "admin.action.reset_cause_required": "Indiquez une cause non vide.",
     "admin.action.authority_mode": "Mode d'autorité",
-    "admin.action.authority_shadow": "Observation (shadow)",
+    "admin.action.authority_shadow": "Observation",
     "admin.action.authority_esp": "ESP",
     "admin.action.authority_apply": "Changer l'autorité",
     "admin.action.sync_time": "Synchroniser l'heure",
     "admin.action.maintenance_on": "Activer la maintenance",
     "admin.action.maintenance_off": "Désactiver la maintenance",
     "admin.action.reload_diagnostics": "Recharger les diagnostics",
-    "admin.action.confirm": "Confirmer",
     "admin.action.cancel": "Annuler",
-    "admin.action.confirm_question": "Confirmer « {action} » ?",
-    "admin.action.confirm_help": "Appuyez sur Confirmer pour valider.",
-    "admin.action.auto_ignite_locked": "Allumage automatique verrouillé (jamais actif en live).",
-    "admin.action.planning_locked": "Publication du planning désactivée : flag admin_planning, gates M4 et mode hors observation requis.",
+    "admin.action.confirm_question": "{action} ?",
+    "admin.action.auto_ignite_locked": "Allumage automatique verrouillé",
+    "admin.action.planning_locked": "Conditions non réunies",
     "admin.action.planning_publish": "Publier le planning",
+    "admin.status.observation": "Observation",
     "admin.status.sending": "Demande envoyée…",
     "admin.status.confirmed": "Commande confirmée.",
     "admin.status.refused": "Commande refusée : {reason}",
@@ -134,23 +149,22 @@ const EDILKAMIN_STRINGS = {
     "admin.chart.unavailable": "Graphiques indisponibles : cartes ou entités Home Assistant non disponibles.",
     "admin.chart.no_data": "Aucune température disponible pour ce pont.",
     "admin.dialog.title": "Confirmation",
-    "admin.dialog.consequence": "Conséquence",
-    "admin.action.reset_cause_help": "Décrivez la raison de la réinitialisation.",
-    "admin.action.authority_help": "Observation ne modifie rien ; ESP autorise les commandes si toutes les conditions sont réunies.",
+    "admin.action.reset_cause_help": "Raison de la réinitialisation",
+    "admin.action.authority_help": "Observation : aucune écriture. ESP : commandes autorisées selon les conditions.",
     "admin.action.sync_epoch": "Horodatage à synchroniser (epoch)",
-    "admin.action.sync_epoch_help": "Secondes depuis le 1er janvier 1970 (1600000000 à 4102444800).",
+    "admin.action.sync_epoch_help": "Horodatage Unix (secondes)",
     "admin.action.sync_epoch_invalid": "Horodatage invalide (1600000000 à 4102444800).",
     "admin.confirm.safe_on_consequence": "Le mode safe sera activé : seuls Arrêter et safe restent possibles.",
     "admin.confirm.safe_off_consequence": "Le mode safe sera désactivé.",
-    "admin.confirm.reset_alarm_consequence": "La cause sera journalisée et l'alarme sera réinitialisée.",
-    "admin.confirm.authority_consequence": "L'autorité retenue sera modifiée pour ce pont (allumage automatique forcé faux).",
-    "admin.confirm.sync_time_consequence": "L'heure du pont sera synchronisée avec l'horodatage fourni.",
-    "admin.confirm.maintenance_on_consequence": "La maintenance locale sera activée (Arrêter reste toujours possible).",
-    "admin.confirm.maintenance_off_consequence": "La maintenance locale sera désactivée.",
-    "admin.confirm.reload_diagnostics_consequence": "Les diagnostics seront rechargés (local, aucune publication).",
+    "admin.confirm.reset_alarm_consequence": "La cause sera journalisée et l'alarme réinitialisée.",
+    "admin.confirm.authority_consequence": "L'autorité change pour ce pont. L'allumage automatique reste désactivé.",
+    "admin.confirm.sync_time_consequence": "L'heure du pont sera synchronisée sur l'horodatage fourni.",
+    "admin.confirm.maintenance_on_consequence": "Maintenance activée. Arrêter reste toujours possible.",
+    "admin.confirm.maintenance_off_consequence": "Maintenance désactivée.",
+    "admin.confirm.reload_diagnostics_consequence": "Les diagnostics seront rechargés localement. Aucun envoi.",
     "admin.planning.editor_title": "Éditeur de planning (brouillon local)",
-    "admin.planning.esp_title": "Planning du poêle (schedule/state)",
-    "admin.planning.draft_title": "Brouillon local (non appliqué)",
+    "admin.planning.esp_title": "Programme du poêle",
+    "admin.planning.draft_title": "Brouillon local",
     "admin.planning.form_title": "Modifier le brouillon",
     "admin.planning.slot.jour": "Jour",
     "admin.planning.slot.nuit": "Nuit",
@@ -168,38 +182,37 @@ const EDILKAMIN_STRINGS = {
     "admin.planning.nuit_temperature": "Température Nuit (°C)",
     "admin.planning.fallback_temperature": "Température hors créneau (°C)",
     "admin.planning.outside": "Mode hors créneau",
-    "admin.planning.temperature_help": "Entre 17 et 23 °C, par pas de 1 °C.",
+    "admin.planning.temperature_help": "17–23 °C, pas de 1 °C",
     "admin.planning.outside_eco_note": "Hors créneau : eco uniquement.",
     "admin.planning.dst_note": "Les bornes 02:00–02:59 sont refusées (changement d'heure / heure d'été).",
     "admin.planning.hole_note": "Un trou entre les créneaux utilise la température hors créneau (fallback) ; le trou est autorisé.",
     "admin.planning.preview_title": "Aperçu 24 h",
-    "admin.planning.preview_note": "Aperçu des 24 heures du brouillon.",
     "admin.planning.preview_none": "Aucun aperçu disponible.",
-    "admin.planning.diff_title": "Diff poêle → brouillon",
-    "admin.planning.diff_none": "Aucune différence avec le poêle.",
+    "admin.planning.diff_title": "Différences avec le poêle",
+    "admin.planning.diff_none": "Aucune différence",
+    "admin.planning.diff_count": "{count} différences",
+    "admin.planning.draft_in_sync": "À jour avec le poêle",
     "admin.planning.diff_esp_missing": "Planning du poêle absent ou invalide.",
     "admin.planning.diff_line": "{slot} {field} : {before} → {after}",
-    "admin.planning.divergence_banner": "Modifications non appliquées — le brouillon diffère du poêle.",
+    "admin.planning.divergence_banner": "Modifications non appliquées",
+    "admin.planning.divergence_detail": "Le brouillon diffère du poêle",
     "admin.planning.draft_hash": "Hash du brouillon",
-    "admin.planning.draft_updated": "Brouillon mis à jour",
+    "admin.planning.draft_updated": "Mis à jour le",
     "admin.planning.esp_hash": "Hash du poêle",
     "admin.planning.no_draft": "Aucun brouillon local.",
-    "admin.planning.valid_status": "Brouillon valide",
+    "admin.planning.valid_status": "Valide",
     "admin.planning.invalid_status": "Brouillon invalide",
-    "admin.planning.errors_title": "À corriger avant enregistrement/publication",
+    "admin.planning.errors_title": "À corriger",
     "admin.planning.save_draft": "Enregistrer le brouillon",
-    "admin.planning.save_draft_help": "Enregistre le brouillon localement (aucune publication).",
+    "admin.planning.save_consequence": "Le brouillon est enregistré localement. Aucun envoi.",
     "admin.planning.adopt": "Adopter le poêle",
-    "admin.planning.adopt_help": "Recopie le planning du poêle dans le brouillon (aucune publication).",
-    "admin.planning.adopt_consequence": "Le brouillon sera remplacé par le programme actuellement accepté par le poêle. Aucune publication n'est envoyée.",
+    "admin.planning.adopt_consequence": "Le brouillon reprend le programme du poêle. Aucun envoi.",
     "admin.planning.publish": "Publier",
-    "admin.planning.publish_help": "Publier le brouillon vers le poêle (admin confirmé).",
-    "admin.planning.publish_consequence": "Une seule publication est envoyée au poêle. En cas de refus ou de timeout, le poêle garde l'ancien programme ; aucun renvoi automatique.",
-    "admin.planning.publish_disabled_note": "Publication désactivée : le flag admin_planning, les gates M4 et le mode hors observation (autorité esp) sont requis.",
+    "admin.planning.publish_consequence": "Un seul envoi vers le poêle. En cas de refus ou de délai dépassé, l'ancien programme reste actif.",
     "admin.planning.draft_saved": "Brouillon enregistré (non appliqué).",
     "admin.planning.adopted": "Programme du poêle adopté dans le brouillon.",
     "admin.planning.published": "Programme accepté par le poêle.",
-    "admin.planning.not_confirmed": "Non confirmé — le poêle garde l'ancien programme. Aucun renvoi automatique.",
+    "admin.planning.not_confirmed": "Non confirmé. Le poêle garde l'ancien programme.",
     "admin.planning.draft_save_failed": "Enregistrement du brouillon impossible.",
     "admin.planning.esp_invalid": "Planning du poêle invalide.",
     "admin.planning.err.time_format": "Format d'heure invalide (HH:MM).",
@@ -211,34 +224,34 @@ const EDILKAMIN_STRINGS = {
     "admin.planning.err.temperature_step": "Température hors pas de 1 °C.",
     "admin.planning.err.outside_mode": "Mode hors créneau invalide (eco uniquement).",
     "admin.planning.err.invalid_schedule": "Planning invalide.",
-    "admin.planning.reject.invalid_json": "Refusé : programme illisible — ancien programme conservé",
-    "admin.planning.reject.duplicate_key": "Refusé : clé JSON dupliquée — ancien programme conservé",
-    "admin.planning.reject.unknown_field": "Refusé : champ inconnu — ancien programme conservé",
-    "admin.planning.reject.unsupported_version": "Refusé : version de programme non supportée — ancien programme conservé",
-    "admin.planning.reject.missing_field": "Refusé : champ manquant — ancien programme conservé",
-    "admin.planning.reject.invalid_type": "Refusé : type de champ invalide — ancien programme conservé",
-    "admin.planning.reject.slot_count": "Refusé : 2 créneaux requis — ancien programme conservé",
-    "admin.planning.reject.slot_id": "Refusé : identifiants de créneaux invalides — ancien programme conservé",
-    "admin.planning.reject.time_format": "Refusé : format d'heure invalide — ancien programme conservé",
-    "admin.planning.reject.zero_length": "Refusé : créneau de durée nulle — ancien programme conservé",
-    "admin.planning.reject.overlap": "Refusé : chevauchement — ancien programme conservé",
-    "admin.planning.reject.boundary_dst_gap": "Refusé : borne 02:00–02:59 interdite — ancien programme conservé",
-    "admin.planning.reject.unsafe_ignition_time": "Refusé : début Jour hors 04:00–12:00 — ancien programme conservé",
-    "admin.planning.reject.temperature_range": "Refusé : température hors 17–23 °C — ancien programme conservé",
-    "admin.planning.reject.temperature_step": "Refusé : température hors pas de 1 °C — ancien programme conservé",
-    "admin.planning.reject.outside_mode": "Refusé : mode hors créneau invalide — ancien programme conservé",
-    "admin.planning.reject.payload_too_large": "Refusé : programme trop grand",
-    "admin.planning.reject.schedule_too_large": "Refusé : programme trop grand",
-    "admin.planning.reject.write_in_flight": "Refusé : écriture en cours — réessayez",
-    "admin.planning.reject.busy": "Refusé : écriture en cours — réessayez",
-    "admin.planning.reject.store_failed": "Refusé : stockage poêle — ancien programme conservé",
-    "admin.planning.reject.authority": "Refusé : autorité — ancien programme conservé",
-    "admin.planning.reject.safe": "Refusé : mode safe — ancien programme conservé",
-    "admin.planning.reject.rejected": "Refusé : programme refusé — ancien programme conservé",
+    "admin.planning.reject.invalid_json": "Refusé : programme illisible. Ancien programme conservé.",
+    "admin.planning.reject.duplicate_key": "Refusé : clé JSON dupliquée. Ancien programme conservé.",
+    "admin.planning.reject.unknown_field": "Refusé : champ inconnu. Ancien programme conservé.",
+    "admin.planning.reject.unsupported_version": "Refusé : version non supportée. Ancien programme conservé.",
+    "admin.planning.reject.missing_field": "Refusé : champ manquant. Ancien programme conservé.",
+    "admin.planning.reject.invalid_type": "Refusé : type de champ invalide. Ancien programme conservé.",
+    "admin.planning.reject.slot_count": "Refusé : 2 créneaux requis. Ancien programme conservé.",
+    "admin.planning.reject.slot_id": "Refusé : identifiants de créneaux invalides. Ancien programme conservé.",
+    "admin.planning.reject.time_format": "Refusé : format d'heure invalide. Ancien programme conservé.",
+    "admin.planning.reject.zero_length": "Refusé : créneau de durée nulle. Ancien programme conservé.",
+    "admin.planning.reject.overlap": "Refusé : chevauchement. Ancien programme conservé.",
+    "admin.planning.reject.boundary_dst_gap": "Refusé : borne 02:00–02:59 interdite. Ancien programme conservé.",
+    "admin.planning.reject.unsafe_ignition_time": "Refusé : début Jour hors 04:00–12:00. Ancien programme conservé.",
+    "admin.planning.reject.temperature_range": "Refusé : température hors 17–23 °C. Ancien programme conservé.",
+    "admin.planning.reject.temperature_step": "Refusé : température hors pas de 1 °C. Ancien programme conservé.",
+    "admin.planning.reject.outside_mode": "Refusé : mode hors créneau invalide. Ancien programme conservé.",
+    "admin.planning.reject.payload_too_large": "Refusé : programme trop grand.",
+    "admin.planning.reject.schedule_too_large": "Refusé : programme trop grand.",
+    "admin.planning.reject.write_in_flight": "Refusé : écriture en cours. Réessayez.",
+    "admin.planning.reject.busy": "Refusé : écriture en cours. Réessayez.",
+    "admin.planning.reject.store_failed": "Refusé : stockage poêle. Ancien programme conservé.",
+    "admin.planning.reject.authority": "Refusé : autorité. Ancien programme conservé.",
+    "admin.planning.reject.safe": "Refusé : mode safe. Ancien programme conservé.",
+    "admin.planning.reject.rejected": "Refusé : programme refusé. Ancien programme conservé.",
     "admin.planning.reject.schedule_state_invalid": "Refusé : planning du poêle invalide ou absent.",
     "admin.planning.reject.no_schedule_draft": "Refusé : aucun brouillon de planning.",
-    "admin.planning.reject.observe_read_only": "Refusé : mode observation (aucune écriture).",
-    "admin.planning.reject.shadow_read_only": "Refusé : autorité shadow (aucune écriture).",
+    "admin.planning.reject.observe_read_only": "Refusé : mode observation, aucune écriture.",
+    "admin.planning.reject.shadow_read_only": "Refusé : autorité shadow, aucune écriture.",
     "admin.planning.reject.authority_not_esp": "Refusé : autorité non ESP.",
     "admin.planning.reject.capability_locked_until_gates": "Refusé : gates M3 non levées.",
     "admin.planning.reject.capability_locked_until_m4": "Refusé : gates M4 non levées.",
@@ -258,16 +271,16 @@ const EDILKAMIN_STRINGS = {
     "admin.planning.reject.publisher_unavailable": "Refusé : publication impossible.",
     "admin.planning.reject.publish_failed": "Refusé : publication impossible.",
     "admin.planning.reject.schedule_draft_save_failed": "Refusé : enregistrement du brouillon impossible.",
-    "admin.planning.reject.command_uncertain_locked": "Refusé : commande précédente non confirmée — aucune publication envoyée.",
+    "admin.planning.reject.command_uncertain_locked": "Refusé : commande précédente non confirmée.",
     "admin.planning.reject.role_forbidden": "Refusé : action réservée à l'administrateur.",
     "admin.planning.reject.authority_ha": "Refusé : autorité HA non supportée.",
     "admin.planning.reject.invalid_params": "Refusé : paramètres invalides.",
     "admin.planning.reject.unknown_action": "Refusé : action inconnue.",
-    "admin.planning.reject.generic": "Refusé : programme refusé — ancien programme conservé."
+    "admin.planning.reject.generic": "Refusé : programme refusé. Ancien programme conservé."
   },
   "en": {
     "admin.title": "Heating — Administration",
-    "admin.readonly": "Read only — no command is sent.",
+    "admin.readonly": "Read only",
     "admin.tab.diagnostic": "Diagnostics",
     "admin.tab.planning": "Schedule",
     "admin.tab.security": "Security",
@@ -276,24 +289,32 @@ const EDILKAMIN_STRINGS = {
     "admin.diag.bridge_online": "Bridge online",
     "admin.diag.stove_reachable": "Stove reachable",
     "admin.diag.freshness": "Freshness",
-    "admin.diag.heartbeat_age_s": "Heartbeat age (s)",
+    "admin.diag.heartbeat_age_s": "Signal age (s)",
     "admin.diag.authority": "Authority",
     "admin.diag.time_valid": "Time valid",
-    "admin.diag.planner_state": "Planner state",
+    "admin.diag.planner_state": "Schedule state",
     "admin.diag.last_result": "Last result",
     "admin.diag.active_alerts": "Active alerts",
-    "admin.diag.no_active_alerts": "No active alert.",
+    "admin.diag.no_active_alerts": "No alert",
+    "admin.diag.alerts_count": "Alerts: {count}",
     "admin.diag.alert_ack": "acknowledged",
     "admin.diag.alert_open": "open",
     "admin.diag.raw_states": "Retained raw states",
-    "admin.diag.raw_states_note": "Retained raw states and the bounded journal are included in the diagnostics download (one click, secrets redacted).",
-    "admin.diag.journal": "Bounded journal",
+    "admin.diag.raw_states_note": "Secrets masked in the file.",
+    "admin.diag.journal": "Journal",
+    "admin.diag.journal_secondary": "200 entries max",
     "admin.diag.download": "Download diagnostics",
     "admin.diag.download_url": "/api/diagnostics/config_entry/{entry_id}",
     "admin.diag.yes": "Yes",
     "admin.diag.no": "No",
     "admin.diag.unknown": "Unknown",
     "admin.diag.none": "None",
+    "admin.diag.section_health": "System health",
+    "admin.diag.section_charts": "Charts",
+    "admin.diag.section_charts_secondary": "24 h",
+    "admin.diag.section_raw": "Raw states and journal",
+    "admin.diag.section_raw_secondary": "200 entries max",
+    "admin.diag.section_technical": "Technical details",
     "admin.planning.title": "Schedule",
     "admin.planning.status": "Schedule status",
     "admin.planning.hash": "Schedule hash",
@@ -302,24 +323,29 @@ const EDILKAMIN_STRINGS = {
     "admin.planning.next_action": "Next action",
     "admin.planning.active_slot": "Active slot",
     "admin.planning.schedule_state": "Schedule state (schedule/state)",
-    "admin.planning.readonly_note": "Local draft editing and adoption are available in observation/shadow; no automatic publication.",
-    "admin.planning.no_edit": "Schedule publication disabled: admin_planning flag, M4 gates and non-observation mode are required.",
-    "admin.security.title": "Security (read only)",
+    "admin.planning.readonly_note": "Local draft editable. No automatic publication.",
+    "admin.planning.no_edit": "Publication disabled — write conditions not met.",
+    "admin.planning.publish_disabled_note": "Publication disabled — write conditions not met.",
+    "admin.planning.publish_disabled_detail": "Schedule publication disabled: admin_planning flag, M4 gates and non-observation mode (esp authority) required.",
+    "admin.planning.rules_title": "Schedule rules",
+    "admin.planning.section_technical": "Technical details",
+    "admin.security.title": "Security",
     "admin.security.title_active": "Security",
-    "admin.security.active_note": "Active capability — 1 publication per confirmed action, no retry.",
+    "admin.security.active_note": "Active · 1 send per confirmed action",
     "admin.security.active_capabilities": "Active capabilities",
-    "admin.security.publication_active": "1 publication per confirmed action, no retry",
+    "admin.security.publication_active": "1 send per confirmed action",
     "admin.security.authority": "Retained authority",
-    "admin.security.authority_shadow": "Observation (shadow) — no write",
+    "admin.security.authority_shadow": "Observation — no write",
     "admin.security.flags": "Capabilities",
     "admin.security.observe": "Observation mode",
-    "admin.security.observe_locked": "Locked true",
-    "admin.security.auto_ignite": "Automatic ignition (auto_ignite)",
-    "admin.security.auto_ignite_locked": "Locked false",
-    "admin.security.auto_ignite_reason": "Locked: auto_ignite=true is forbidden before M5 gates.",
+    "admin.security.auto_ignite": "Automatic ignition",
+    "admin.security.auto_ignite_locked": "Locked",
+    "admin.security.auto_ignite_reason": "Unavailable in production",
+    "admin.security.auto_ignite_reason_detail": "Locked: auto_ignite=true is forbidden before M5 gates.",
+    "admin.security.capabilities_summary": "{active} active · {locked} locked",
     "admin.security.auto_ignite_capability": "Firmware-announced capability",
     "admin.security.auto_ignite_u1": "U1 resolved (firmware)",
-    "admin.security.auto_ignite_kill_switch": "Emergency kill-switch",
+    "admin.security.auto_ignite_kill_switch": "Emergency cut-off",
     "admin.security.auto_ignite_kill_switch_active": "Active — future commands blocked; firmware still to confirm",
     "admin.security.auto_ignite_kill_switch_confirmed_false": "Active — future commands blocked; firmware confirmed false",
     "admin.security.auto_ignite_current": "Current firmware (authority)",
@@ -330,9 +356,9 @@ const EDILKAMIN_STRINGS = {
     "admin.security.auto_ignite_state_off": "disabled",
     "admin.security.auto_ignite_state_stale": "unconfirmed / stale",
     "admin.security.auto_ignite_kill_switch_inactive": "Inactive",
-    "admin.security.auto_ignite_no_retroactive": "No retroactive or immediate ignition on enable; firmware counter ≤ 1/day (read-only).",
-    "admin.security.auto_ignite_m5_note": "M5 unlock is test-only offline: admin service + strong two-step confirmation; never active live.",
-    "admin.security.lock_auto_ignite": "Automatic ignition — locked until M5 (G-S3a, G-S3, U1, firmware capability)",
+    "admin.security.auto_ignite_no_retroactive": "No immediate or retroactive ignition; limit 1/day.",
+    "admin.security.auto_ignite_m5_note": "Offline tests only; never active in production.",
+    "admin.security.lock_auto_ignite": "Automatic ignition — locked",
     "admin.security.maintenance": "Maintenance",
     "admin.security.maintenance_note": "Local admin mode — never affects stop.",
     "admin.security.safe": "Safe mode",
@@ -345,35 +371,37 @@ const EDILKAMIN_STRINGS = {
     "admin.security.admin_planning_active": "Admin schedule editing — active",
     "admin.security.auto_ignite_active": "Automatic ignition — effective",
     "admin.security.alert_section": "Alerts",
-    "admin.security.no_secret": "No URL or secret displayed.",
-    "admin.security.publication": "MQTT publication",
-    "admin.security.publication_none": "None (0 publish guaranteed)",
-    "admin.security.ack_note": "Admin acknowledgement via local service, 0 publish.",
+    "admin.security.no_secret": "Secrets masked in the file.",
+    "admin.security.publication": "Publication and journal",
+    "admin.security.publication_none": "No write",
+    "admin.security.ack_note": "Local acknowledgement, no send.",
     "admin.security.actions_title": "Admin actions",
-    "admin.security.actions_locked": "Actions locked: M3 gates not ready or observation mode active.",
-    "admin.security.actions_enabled": "Admin actions available (M3 gates simulated).",
-    "admin.security.gates_locked": "M3 gates locked — no command will be sent.",
-    "admin.security.gates_ready": "M3 gates ready.",
+    "admin.security.actions_locked": "Actions unavailable in read-only",
+    "admin.security.actions_enabled": "Actions available",
+    "admin.security.gates_locked": "Admin actions locked",
+    "admin.security.gates_ready": "Admin actions available",
+    "admin.security.group_emergency": "Emergency",
+    "admin.security.group_clock": "Clock and maintenance",
+    "admin.security.reason_conditions": "Conditions not met",
     "admin.action.safe_on": "Enable safe",
     "admin.action.safe_off": "Disable safe",
     "admin.action.reset_alarm": "Reset alarm",
     "admin.action.reset_cause": "Reset cause",
     "admin.action.reset_cause_required": "Provide a non-empty cause.",
     "admin.action.authority_mode": "Authority mode",
-    "admin.action.authority_shadow": "Observation (shadow)",
+    "admin.action.authority_shadow": "Observation",
     "admin.action.authority_esp": "ESP",
     "admin.action.authority_apply": "Change authority",
     "admin.action.sync_time": "Sync time",
     "admin.action.maintenance_on": "Enable maintenance",
     "admin.action.maintenance_off": "Disable maintenance",
     "admin.action.reload_diagnostics": "Reload diagnostics",
-    "admin.action.confirm": "Confirm",
     "admin.action.cancel": "Cancel",
-    "admin.action.confirm_question": "Confirm \"{action}\"?",
-    "admin.action.confirm_help": "Press Confirm to validate.",
-    "admin.action.auto_ignite_locked": "Automatic ignition locked (never active live).",
-    "admin.action.planning_locked": "Schedule publication disabled: admin_planning flag, M4 gates and non-observation mode are required.",
+    "admin.action.confirm_question": "{action}?",
+    "admin.action.auto_ignite_locked": "Automatic ignition locked",
+    "admin.action.planning_locked": "Conditions not met",
     "admin.action.planning_publish": "Publish schedule",
+    "admin.status.observation": "Observation",
     "admin.status.sending": "Request sent…",
     "admin.status.confirmed": "Command confirmed.",
     "admin.status.refused": "Command refused: {reason}",
@@ -388,23 +416,22 @@ const EDILKAMIN_STRINGS = {
     "admin.chart.unavailable": "Charts unavailable: Home Assistant cards or entities not available.",
     "admin.chart.no_data": "No temperature available for this bridge.",
     "admin.dialog.title": "Confirmation",
-    "admin.dialog.consequence": "Consequence",
-    "admin.action.reset_cause_help": "Describe why the alarm is being reset.",
-    "admin.action.authority_help": "Observation writes nothing; ESP allows commands when all conditions are met.",
+    "admin.action.reset_cause_help": "Reset reason",
+    "admin.action.authority_help": "Observation: no write. ESP: commands allowed when conditions are met.",
     "admin.action.sync_epoch": "Timestamp to sync (epoch)",
-    "admin.action.sync_epoch_help": "Seconds since 1970-01-01 (1600000000 to 4102444800).",
+    "admin.action.sync_epoch_help": "Unix timestamp (seconds)",
     "admin.action.sync_epoch_invalid": "Invalid timestamp (1600000000 to 4102444800).",
     "admin.confirm.safe_on_consequence": "Safe mode will be enabled: only Stop and safe remain possible.",
     "admin.confirm.safe_off_consequence": "Safe mode will be disabled.",
-    "admin.confirm.reset_alarm_consequence": "The cause will be logged and the alarm will be reset.",
-    "admin.confirm.authority_consequence": "The retained authority will change for this bridge (auto ignition forced off).",
-    "admin.confirm.sync_time_consequence": "The bridge time will be synced with the provided timestamp.",
-    "admin.confirm.maintenance_on_consequence": "Local maintenance will be enabled (Stop always remains possible).",
-    "admin.confirm.maintenance_off_consequence": "Local maintenance will be disabled.",
-    "admin.confirm.reload_diagnostics_consequence": "Diagnostics will be reloaded (local, no publication).",
+    "admin.confirm.reset_alarm_consequence": "The cause will be logged and the alarm reset.",
+    "admin.confirm.authority_consequence": "Authority changes for this bridge. Automatic ignition stays disabled.",
+    "admin.confirm.sync_time_consequence": "The bridge clock will be synced to the provided timestamp.",
+    "admin.confirm.maintenance_on_consequence": "Maintenance enabled. Stop is always possible.",
+    "admin.confirm.maintenance_off_consequence": "Maintenance disabled.",
+    "admin.confirm.reload_diagnostics_consequence": "Diagnostics will be reloaded locally. No send.",
     "admin.planning.editor_title": "Schedule editor (local draft)",
-    "admin.planning.esp_title": "Stove schedule (schedule/state)",
-    "admin.planning.draft_title": "Local draft (not applied)",
+    "admin.planning.esp_title": "Stove schedule",
+    "admin.planning.draft_title": "Local draft",
     "admin.planning.form_title": "Edit draft",
     "admin.planning.slot.jour": "Day",
     "admin.planning.slot.nuit": "Night",
@@ -422,38 +449,37 @@ const EDILKAMIN_STRINGS = {
     "admin.planning.nuit_temperature": "Night temperature (°C)",
     "admin.planning.fallback_temperature": "Outside-slot temperature (°C)",
     "admin.planning.outside": "Outside mode",
-    "admin.planning.temperature_help": "Between 17 and 23 °C, step 1 °C.",
+    "admin.planning.temperature_help": "17–23 °C, step 1 °C",
     "admin.planning.outside_eco_note": "Outside slots: eco only.",
     "admin.planning.dst_note": "02:00–02:59 boundaries are refused (DST / summer time transition).",
     "admin.planning.hole_note": "A gap between slots uses the fallback temperature; a gap is allowed.",
     "admin.planning.preview_title": "24 h preview",
-    "admin.planning.preview_note": "Preview of the draft over 24 hours.",
     "admin.planning.preview_none": "No preview available.",
-    "admin.planning.diff_title": "Stove → draft diff",
-    "admin.planning.diff_none": "No difference with the stove.",
+    "admin.planning.diff_title": "Differences with the stove",
+    "admin.planning.diff_none": "No difference",
+    "admin.planning.diff_count": "{count} differences",
+    "admin.planning.draft_in_sync": "Up to date with the stove",
     "admin.planning.diff_esp_missing": "Stove schedule missing or invalid.",
     "admin.planning.diff_line": "{slot} {field}: {before} → {after}",
-    "admin.planning.divergence_banner": "Unapplied changes — the draft differs from the stove.",
+    "admin.planning.divergence_banner": "Unapplied changes",
+    "admin.planning.divergence_detail": "The draft differs from the stove",
     "admin.planning.draft_hash": "Draft hash",
-    "admin.planning.draft_updated": "Draft updated",
+    "admin.planning.draft_updated": "Updated at",
     "admin.planning.esp_hash": "Stove hash",
     "admin.planning.no_draft": "No local draft.",
-    "admin.planning.valid_status": "Draft valid",
+    "admin.planning.valid_status": "Valid",
     "admin.planning.invalid_status": "Draft invalid",
-    "admin.planning.errors_title": "Fix before saving/publishing",
+    "admin.planning.errors_title": "To fix",
     "admin.planning.save_draft": "Save draft",
-    "admin.planning.save_draft_help": "Saves the draft locally (no publication).",
+    "admin.planning.save_consequence": "The draft is saved locally. Nothing is sent.",
     "admin.planning.adopt": "Adopt stove",
-    "admin.planning.adopt_help": "Copies the stove schedule into the draft (no publication).",
-    "admin.planning.adopt_consequence": "The draft will be replaced by the schedule currently accepted by the stove. No publication is sent.",
+    "admin.planning.adopt_consequence": "The draft takes the stove schedule. No send.",
     "admin.planning.publish": "Publish",
-    "admin.planning.publish_help": "Publish the draft to the stove (confirmed admin).",
-    "admin.planning.publish_consequence": "A single publication is sent to the stove. On rejection or timeout, the stove keeps the previous schedule; no automatic resend.",
-    "admin.planning.publish_disabled_note": "Publication disabled: the admin_planning flag, M4 gates and non-observation mode (esp authority) are required.",
+    "admin.planning.publish_consequence": "One send to the stove. On refusal or timeout, the previous schedule stays active.",
     "admin.planning.draft_saved": "Draft saved (not applied).",
     "admin.planning.adopted": "Stove schedule adopted into the draft.",
     "admin.planning.published": "Schedule accepted by the stove.",
-    "admin.planning.not_confirmed": "Not confirmed — the stove keeps the previous schedule. No automatic resend.",
+    "admin.planning.not_confirmed": "Not confirmed. The stove keeps the previous schedule.",
     "admin.planning.draft_save_failed": "Draft save failed.",
     "admin.planning.esp_invalid": "Stove schedule invalid.",
     "admin.planning.err.time_format": "Invalid time format (HH:MM).",
@@ -465,34 +491,34 @@ const EDILKAMIN_STRINGS = {
     "admin.planning.err.temperature_step": "Temperature must be a 1 °C step.",
     "admin.planning.err.outside_mode": "Invalid outside mode (eco only).",
     "admin.planning.err.invalid_schedule": "Invalid schedule.",
-    "admin.planning.reject.invalid_json": "Refused: unreadable schedule — previous schedule kept",
-    "admin.planning.reject.duplicate_key": "Refused: duplicate JSON key — previous schedule kept",
-    "admin.planning.reject.unknown_field": "Refused: unknown field — previous schedule kept",
-    "admin.planning.reject.unsupported_version": "Refused: unsupported schedule version — previous schedule kept",
-    "admin.planning.reject.missing_field": "Refused: missing field — previous schedule kept",
-    "admin.planning.reject.invalid_type": "Refused: invalid field type — previous schedule kept",
-    "admin.planning.reject.slot_count": "Refused: 2 slots required — previous schedule kept",
-    "admin.planning.reject.slot_id": "Refused: invalid slot ids — previous schedule kept",
-    "admin.planning.reject.time_format": "Refused: invalid time format — previous schedule kept",
-    "admin.planning.reject.zero_length": "Refused: zero-length slot — previous schedule kept",
-    "admin.planning.reject.overlap": "Refused: overlap — previous schedule kept",
-    "admin.planning.reject.boundary_dst_gap": "Refused: 02:00–02:59 boundary forbidden — previous schedule kept",
-    "admin.planning.reject.unsafe_ignition_time": "Refused: Day start outside 04:00–12:00 — previous schedule kept",
-    "admin.planning.reject.temperature_range": "Refused: temperature outside 17–23 °C — previous schedule kept",
-    "admin.planning.reject.temperature_step": "Refused: temperature must be a 1 °C step — previous schedule kept",
-    "admin.planning.reject.outside_mode": "Refused: invalid outside mode — previous schedule kept",
-    "admin.planning.reject.payload_too_large": "Refused: schedule too large",
-    "admin.planning.reject.schedule_too_large": "Refused: schedule too large",
-    "admin.planning.reject.write_in_flight": "Refused: write in progress — try again",
-    "admin.planning.reject.busy": "Refused: write in progress — try again",
-    "admin.planning.reject.store_failed": "Refused: stove storage — previous schedule kept",
-    "admin.planning.reject.authority": "Refused: authority — previous schedule kept",
-    "admin.planning.reject.safe": "Refused: safe mode — previous schedule kept",
-    "admin.planning.reject.rejected": "Refused: schedule rejected — previous schedule kept",
+    "admin.planning.reject.invalid_json": "Refused: unreadable schedule. Previous schedule kept.",
+    "admin.planning.reject.duplicate_key": "Refused: duplicate JSON key. Previous schedule kept.",
+    "admin.planning.reject.unknown_field": "Refused: unknown field. Previous schedule kept.",
+    "admin.planning.reject.unsupported_version": "Refused: unsupported version. Previous schedule kept.",
+    "admin.planning.reject.missing_field": "Refused: missing field. Previous schedule kept.",
+    "admin.planning.reject.invalid_type": "Refused: invalid field type. Previous schedule kept.",
+    "admin.planning.reject.slot_count": "Refused: 2 slots required. Previous schedule kept.",
+    "admin.planning.reject.slot_id": "Refused: invalid slot ids. Previous schedule kept.",
+    "admin.planning.reject.time_format": "Refused: invalid time format. Previous schedule kept.",
+    "admin.planning.reject.zero_length": "Refused: zero-length slot. Previous schedule kept.",
+    "admin.planning.reject.overlap": "Refused: overlap. Previous schedule kept.",
+    "admin.planning.reject.boundary_dst_gap": "Refused: 02:00–02:59 boundary forbidden. Previous schedule kept.",
+    "admin.planning.reject.unsafe_ignition_time": "Refused: Day start outside 04:00–12:00. Previous schedule kept.",
+    "admin.planning.reject.temperature_range": "Refused: temperature outside 17–23 °C. Previous schedule kept.",
+    "admin.planning.reject.temperature_step": "Refused: temperature not on 1 °C step. Previous schedule kept.",
+    "admin.planning.reject.outside_mode": "Refused: invalid outside mode. Previous schedule kept.",
+    "admin.planning.reject.payload_too_large": "Refused: schedule too large.",
+    "admin.planning.reject.schedule_too_large": "Refused: schedule too large.",
+    "admin.planning.reject.write_in_flight": "Refused: write in progress. Try again.",
+    "admin.planning.reject.busy": "Refused: write in progress. Try again.",
+    "admin.planning.reject.store_failed": "Refused: stove storage. Previous schedule kept.",
+    "admin.planning.reject.authority": "Refused: authority. Previous schedule kept.",
+    "admin.planning.reject.safe": "Refused: safe mode. Previous schedule kept.",
+    "admin.planning.reject.rejected": "Refused: schedule rejected. Previous schedule kept.",
     "admin.planning.reject.schedule_state_invalid": "Refused: stove schedule invalid or missing.",
     "admin.planning.reject.no_schedule_draft": "Refused: no schedule draft.",
-    "admin.planning.reject.observe_read_only": "Refused: observation mode (read-only).",
-    "admin.planning.reject.shadow_read_only": "Refused: shadow authority (read-only).",
+    "admin.planning.reject.observe_read_only": "Refused: observation mode, no write.",
+    "admin.planning.reject.shadow_read_only": "Refused: shadow authority, no write.",
     "admin.planning.reject.authority_not_esp": "Refused: authority is not ESP.",
     "admin.planning.reject.capability_locked_until_gates": "Refused: M3 gates not ready.",
     "admin.planning.reject.capability_locked_until_m4": "Refused: M4 gates not ready.",
@@ -500,7 +526,7 @@ const EDILKAMIN_STRINGS = {
     "admin.planning.reject.capability_disabled": "Refused: admin_planning capability disabled.",
     "admin.planning.reject.confirm_required": "Refused: explicit confirmation required.",
     "admin.planning.reject.command_in_flight": "Refused: command already in flight.",
-    "admin.planning.reject.planner_busy": "Refused: planner busy.",
+    "admin.planning.reject.planner_busy": "Refused: write in progress.",
     "admin.planning.reject.maintenance_active": "Refused: maintenance active.",
     "admin.planning.reject.safe_active": "Refused: safe mode active.",
     "admin.planning.reject.alarm_active": "Refused: alarm active.",
@@ -512,12 +538,12 @@ const EDILKAMIN_STRINGS = {
     "admin.planning.reject.publisher_unavailable": "Refused: publication failed.",
     "admin.planning.reject.publish_failed": "Refused: publication failed.",
     "admin.planning.reject.schedule_draft_save_failed": "Refused: draft save failed.",
-    "admin.planning.reject.command_uncertain_locked": "Refused: previous command not confirmed — nothing sent.",
+    "admin.planning.reject.command_uncertain_locked": "Refused: previous command not confirmed.",
     "admin.planning.reject.role_forbidden": "Refused: administrator action required.",
     "admin.planning.reject.authority_ha": "Refused: HA authority not supported.",
     "admin.planning.reject.invalid_params": "Refused: invalid parameters.",
     "admin.planning.reject.unknown_action": "Refused: unknown action.",
-    "admin.planning.reject.generic": "Refused: schedule rejected — previous schedule kept."
+    "admin.planning.reject.generic": "Refused: schedule rejected. Previous schedule kept."
   }
 };
 
@@ -642,7 +668,9 @@ class EdilkaminAdminPanel extends HTMLElement {
     this._config = {};
     this._tab = "diagnostic";
     this._pending = null;
+    this._pendingRender = false;
     this._status = null;
+    this._expanded = {};
     this._formState = { cause: "", authority: "shadow", epoch: null };
     this._planningEdit = null;
     this._planningDirty = false;
@@ -656,6 +684,10 @@ class EdilkaminAdminPanel extends HTMLElement {
   set hass(value) {
     this._hass = value;
     this._updateNativeCardHass();
+    if (this._pending) {
+      this._pendingRender = true;
+      return;
+    }
     this.render();
   }
 
@@ -666,6 +698,10 @@ class EdilkaminAdminPanel extends HTMLElement {
   set panel(value) {
     this._panel = value;
     if (value && value.config) this._config = value.config;
+    if (this._pending) {
+      this._pendingRender = true;
+      return;
+    }
     this.render();
   }
 
@@ -795,23 +831,55 @@ class EdilkaminAdminPanel extends HTMLElement {
     return template;
   }
 
+  _isExpanded(key, defaultOpen) {
+    if (this._expanded[key] === undefined) return Boolean(defaultOpen);
+    return Boolean(this._expanded[key]);
+  }
+
+  _captureFocus() {
+    try {
+      const root = this.shadowRoot;
+      const active =
+        (root && root.activeElement) ||
+        (typeof document !== "undefined" && document.activeElement
+          ? document.activeElement
+          : null);
+      if (!active || typeof active.getAttribute !== "function") return null;
+      const key = active.getAttribute("data-focus-key");
+      return key ? String(key) : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  _restoreFocus(key) {
+    if (!key || !this.shadowRoot) return;
+    try {
+      const selector = '[data-focus-key="' + String(key).replace(/"/g, "") + '"]';
+      const target = this.shadowRoot.querySelector(selector);
+      if (target && typeof target.focus === "function") target.focus();
+    } catch (err) {
+      // Focus restore is best-effort and never breaks state updates.
+    }
+  }
+
   _renderDiagnostic(t) {
     const alertsAttrs = this._attrs("active_alerts");
     const alerts = Array.isArray(alertsAttrs.alerts) ? alertsAttrs.alerts : [];
-    const alertsHtml = alerts.length
-      ? alerts
-          .map(
-            (item) =>
-              `<li><strong>${escapeHtml(item.key)}</strong> (${escapeHtml(item.severity)}, ${
-                item.acknowledged
-                  ? escapeHtml(t["admin.diag.alert_ack"])
-                  : escapeHtml(t["admin.diag.alert_open"])
-              }) — ${escapeHtml(item.admin_message || "")}</li>`
-          )
-          .join("")
-      : `<li>${escapeHtml(t["admin.diag.no_active_alerts"])}</li>`;
-    const entryId = (this._config && this._config.entry_id) || "config_entry";
-    const diagUrl = t["admin.diag.download_url"].replace("{entry_id}", encodeURIComponent(entryId));
+    const alertsSecondary = alerts.length
+      ? t["admin.diag.alerts_count"].replace("{count}", String(alerts.length))
+      : t["admin.diag.no_active_alerts"];
+    const alertsBody = alerts.length
+      ? `<ul class="alert-list">${alerts
+          .map((item) => {
+            const title = item.title || item.key || "";
+            const ackText = item.acknowledged
+              ? t["admin.diag.alert_ack"]
+              : t["admin.diag.alert_open"];
+            return `<li><strong>${escapeHtml(title)}</strong> <span class="meta">${escapeHtml(item.severity)} · ${escapeHtml(ackText)}</span><div>${escapeHtml(item.admin_message || "")}</div></li>`;
+          })
+          .join("")}</ul>`
+      : `<div class="help">${escapeHtml(t["admin.diag.no_active_alerts"])}</div>`;
     const heatingState = this._findState("heating_state");
     const freshness = (heatingState && heatingState.attributes) || {};
     const heatingKnown = Boolean(
@@ -833,32 +901,66 @@ class EdilkaminAdminPanel extends HTMLElement {
       : heatingKnown && freshnessProven
         ? yes
         : t["admin.diag.unknown"];
-    return `
-      <h3><ha-icon icon="mdi:chart-line"></ha-icon> ${escapeHtml(t["admin.diag.title"])}</h3>
-      <table>
-        ${this._row(t["admin.diag.bridge"], this._value("bridge_online", t["admin.diag.unknown"]))}
-        ${this._row(t["admin.diag.stove_reachable"], this._value("stove_reachable", t["admin.diag.unknown"]))}
-        ${this._row(t["admin.diag.freshness"], freshText)}
-        ${this._row(t["admin.diag.heartbeat_age_s"], freshness.age_s === undefined ? "—" : String(freshness.age_s))}
-        ${this._row(t["admin.diag.authority"], this._value("authority_mode", t["admin.diag.unknown"]))}
-        ${this._row(t["admin.diag.time_valid"], this._value("time_valid", t["admin.diag.unknown"]))}
-        ${this._row(t["admin.diag.planner_state"], this._value("planner_state", t["admin.diag.unknown"]))}
-        ${this._row(t["admin.diag.last_result"], this._value("last_result", "—"))}
-      </table>
-      <h3><ha-icon icon="mdi:thermometer"></ha-icon> ${escapeHtml(t["admin.chart.title"])}</h3>
+    const healthBody = `<table>
+      ${this._row(t["admin.diag.bridge"], this._value("bridge_online", t["admin.diag.unknown"]))}
+      ${this._row(t["admin.diag.stove_reachable"], this._value("stove_reachable", t["admin.diag.unknown"]))}
+      ${this._row(t["admin.diag.freshness"], freshText)}
+      ${this._row(t["admin.diag.time_valid"], this._value("time_valid", t["admin.diag.unknown"]))}
+      ${this._row(t["admin.diag.authority"], this._value("authority_mode", t["admin.diag.unknown"]))}
+      ${this._row(t["admin.diag.last_result"], this._value("last_result", "—"))}
+    </table>`;
+    const chartsBody = `
       <div class="native-charts">
         <div data-native-card="admin-gauge-target" hidden></div>
         <div data-native-card="admin-gauge-room" hidden></div>
         <div data-native-card="admin-sparkline-room" hidden></div>
         <div data-native-card="admin-history" hidden></div>
         <div data-native-card="admin-chart-fallback" hidden></div>
-      </div>
-      <h3><ha-icon icon="mdi:alert"></ha-icon> ${escapeHtml(t["admin.diag.active_alerts"])}</h3>
-      <ul>${alertsHtml}</ul>
-      <h3>${escapeHtml(t["admin.diag.raw_states"])} / ${escapeHtml(t["admin.diag.journal"])}</h3>
-      <ha-alert alert-type="info">${escapeHtml(t["admin.diag.raw_states_note"])}</ha-alert>
-      <ha-alert alert-type="info">${escapeHtml(t["admin.security.no_secret"])}</ha-alert>
-      <a href="${escapeHtml(diagUrl)}" target="_blank" rel="noopener"><ha-icon icon="mdi:download"></ha-icon> ${escapeHtml(t["admin.diag.download"])}</a>
+      </div>`;
+    const entryId = (this._config && this._config.entry_id) || "config_entry";
+    const diagUrl = String(
+      t["admin.diag.download_url"] || "/api/diagnostics/config_entry/{entry_id}"
+    ).replace("{entry_id}", encodeURIComponent(entryId));
+    const rawBody = `
+      <a href="${escapeHtml(diagUrl)}" target="_blank" rel="noopener" data-focus-key="diag-download"><ha-icon icon="mdi:download"></ha-icon> ${escapeHtml(t["admin.diag.download"])}</a>
+      <div class="help">${escapeHtml(t["admin.diag.raw_states_note"])}</div>`;
+    const alertKeys =
+      alerts
+        .map((item) => String(item.key || ""))
+        .filter(Boolean)
+        .join(", ") || t["admin.diag.none"];
+    const techBody = `<table>
+      ${this._row(t["admin.diag.planner_state"], this._value("planner_state", t["admin.diag.unknown"]))}
+      ${this._row(t["admin.diag.heartbeat_age_s"], freshness.age_s === undefined ? "—" : String(freshness.age_s))}
+      ${this._row(t["admin.planning.schedule_state"], this._value("schedule_status", "—"))}
+      ${this._row(t["admin.planning.hash"], this._value("schedule_hash", "—"))}
+      ${this._row(t["admin.diag.raw_states"], this._value("raw_states", "—"))}
+      ${this._row(t["admin.diag.journal"], this._value("journal", "—"))}
+      ${this._row(t["admin.security.observe"], this._value("observation_mode", t["admin.diag.unknown"]))}
+      ${this._row(t["admin.security.alert_section"], alertKeys)}
+    </table>`;
+    const alertsExpanded = this._isExpanded("diag-alerts", alerts.length > 0);
+    const healthExpanded = this._isExpanded("diag-health", true);
+    const chartsExpanded = this._isExpanded("diag-charts", false);
+    const rawExpanded = this._isExpanded("diag-raw", false);
+    const techExpanded = this._isExpanded("diag-tech", false);
+    return `
+      <h3><ha-icon icon="mdi:chart-line"></ha-icon> ${escapeHtml(t["admin.diag.title"])}</h3>
+      <ha-expansion-panel data-panel-key="diag-alerts" data-focus-key="panel-diag-alerts" header="${escapeHtml(t["admin.diag.active_alerts"])}" secondary="${escapeHtml(alertsSecondary)}" outlined${alertsExpanded ? " expanded" : ""}>
+        ${alertsExpanded ? alertsBody : ""}
+      </ha-expansion-panel>
+      <ha-expansion-panel data-panel-key="diag-health" data-focus-key="panel-diag-health" header="${escapeHtml(t["admin.diag.section_health"])}" outlined${healthExpanded ? " expanded" : ""}>
+        ${healthExpanded ? healthBody : ""}
+      </ha-expansion-panel>
+      <ha-expansion-panel data-panel-key="diag-charts" data-focus-key="panel-diag-charts" header="${escapeHtml(t["admin.diag.section_charts"])}" secondary="${escapeHtml(t["admin.diag.section_charts_secondary"])}" outlined${chartsExpanded ? " expanded" : ""}>
+        ${chartsExpanded ? chartsBody : ""}
+      </ha-expansion-panel>
+      <ha-expansion-panel data-panel-key="diag-raw" data-focus-key="panel-diag-raw" header="${escapeHtml(t["admin.diag.section_raw"])}" secondary="${escapeHtml(t["admin.diag.section_raw_secondary"])}" outlined${rawExpanded ? " expanded" : ""}>
+        ${rawExpanded ? rawBody : ""}
+      </ha-expansion-panel>
+      <ha-expansion-panel data-panel-key="diag-tech" data-focus-key="panel-diag-tech" header="${escapeHtml(t["admin.diag.section_technical"])}" outlined${techExpanded ? " expanded" : ""}>
+        ${techExpanded ? techBody : ""}
+      </ha-expansion-panel>
     `;
   }
 
@@ -1187,6 +1289,33 @@ class EdilkaminAdminPanel extends HTMLElement {
     return hours + ":" + minutes;
   }
 
+  _formatTempDeg(valueDc) {
+    const number = Number(valueDc);
+    if (!Number.isFinite(number)) return "—";
+    const celsius = number / 10;
+    return (Number.isInteger(celsius) ? String(celsius) : celsius.toFixed(1)) + "°";
+  }
+
+  _scheduleSummary(t, mapping) {
+    const source = this._normalizeScheduleMapping(mapping);
+    if (!source) return "—";
+    const parts = [];
+    for (const slotId of ["jour", "nuit"]) {
+      const slot = source.slots.find((item) => item && item.id === slotId);
+      if (!slot) continue;
+      parts.push(
+        this._slotLabel(t, slotId) +
+          " " +
+          String(slot.start || "—") +
+          "–" +
+          String(slot.end || "—") +
+          " · " +
+          this._formatTempDeg(slot.temperature_dc)
+      );
+    }
+    return parts.length ? parts.join(" · ") : "—";
+  }
+
   _renderPlanningPreview(t, mapping) {
     const segments = this._preview24h(mapping);
     if (!segments.length) {
@@ -1205,7 +1334,7 @@ class EdilkaminAdminPanel extends HTMLElement {
         )
       )
       .join("");
-    return `<div class="help">${escapeHtml(t["admin.planning.preview_note"])}</div><table>${rows}</table>`;
+    return `<table>${rows}</table>`;
   }
 
   _renderPlanningDiff(t, espMapping, draftMapping) {
@@ -1214,7 +1343,7 @@ class EdilkaminAdminPanel extends HTMLElement {
     }
     const changes = this._diffSchedules(espMapping, draftMapping);
     if (!changes.length) {
-      return `<ha-alert alert-type="success">${escapeHtml(t["admin.planning.diff_none"])}</ha-alert>`;
+      return `<div class="help">${escapeHtml(t["admin.planning.diff_none"])}</div>`;
     }
     const rows = changes
       .map((change) => {
@@ -1233,9 +1362,7 @@ class EdilkaminAdminPanel extends HTMLElement {
   }
 
   _renderPlanningWarnings(t, errors) {
-    if (!errors.length) {
-      return `<ha-alert alert-type="success">${escapeHtml(t["admin.planning.valid_status"])}</ha-alert>`;
-    }
+    if (!errors.length) return "";
     const items = errors
       .map(
         (key) =>
@@ -1265,80 +1392,101 @@ class EdilkaminAdminPanel extends HTMLElement {
   _renderPlanning(t) {
     const scheduleAttrs = this._attrs("schedule_hash");
     const statusAttrs = this._attrs("schedule_status");
-    const edit = this._ensurePlanningState();
+    this._ensurePlanningState();
     const draftMapping = this._planningEditToMapping();
     const espMapping = this._planningEsp;
     const errors = this._planningErrors();
     const valid = errors.length === 0;
     const adminPlanning = this._adminPlanningEnabled();
     const divergent = this._isPlanningDivergent(scheduleAttrs, espMapping, draftMapping);
+    const programSummary = this._scheduleSummary(t, espMapping || draftMapping);
+    const validText = valid
+      ? t["admin.planning.valid_status"]
+      : t["admin.planning.invalid_status"];
+    const syncText = divergent
+      ? t["admin.planning.divergence_banner"]
+      : t["admin.planning.draft_in_sync"];
     const divergenceHtml = divergent
-      ? `<ha-alert alert-type="warning"><strong>${escapeHtml(t["admin.planning.divergence_banner"])}</strong></ha-alert>`
+      ? `<ha-alert alert-type="warning"><strong>${escapeHtml(t["admin.planning.divergence_banner"])}</strong><div class="meta">${escapeHtml(t["admin.planning.divergence_detail"])}</div></ha-alert>`
       : "";
-    const draftAvailable = Boolean(this._normalizeScheduleMapping(scheduleAttrs.draft));
-    const draftInfoHtml = draftAvailable
-      ? ""
-      : `<ha-alert alert-type="info">${escapeHtml(t["admin.planning.no_draft"])}</ha-alert>`;
     const warningsHtml = this._renderPlanningWarnings(t, errors);
     const previewHtml = this._renderPlanningPreview(t, draftMapping);
+    const diffChanges = espMapping ? this._diffSchedules(espMapping, draftMapping) : [];
+    const diffSecondary = espMapping
+      ? diffChanges.length
+        ? t["admin.planning.diff_count"].replace("{count}", String(diffChanges.length))
+        : t["admin.planning.diff_none"]
+      : t["admin.planning.diff_esp_missing"];
     const diffHtml = this._renderPlanningDiff(t, espMapping, draftMapping);
+    const rulesBody = `<ul>
+      <li>${escapeHtml(t["admin.planning.dst_note"])}</li>
+      <li>${escapeHtml(t["admin.planning.outside_eco_note"])}</li>
+      <li>${escapeHtml(t["admin.planning.hole_note"])}</li>
+      <li>${escapeHtml(t["admin.planning.temperature_help"])}</li>
+    </ul>`;
+    const techBody = `<table>
+      ${this._row(t["admin.planning.draft_hash"], scheduleAttrs.draft_hash || "—")}
+      ${this._row(t["admin.planning.esp_hash"], scheduleAttrs.esp_hash || "—")}
+      ${this._row(t["admin.planning.schedule_state"], String(scheduleAttrs.valid === undefined ? "—" : scheduleAttrs.valid))}
+      ${this._row(t["admin.planning.accepted_at"], this._value("schedule_accepted_at", "—"))}
+      ${this._row(t["admin.planning.draft_updated"], scheduleAttrs.draft_updated_at || "—")}
+      ${this._row(t["admin.planning.status"], statusAttrs.status || this._value("schedule_status", "—"))}
+      ${this._row(t["admin.planning.valid"], this._value("schedule_valid", t["admin.diag.unknown"]))}
+      ${this._row(t["admin.planning.next_action"], this._value("next_action", "—"))}
+      ${this._row(t["admin.planning.active_slot"], this._value("active_slot", "—"))}
+      ${this._row(t["admin.action.planning_publish"], adminPlanning ? t["admin.security.actions_enabled"] : `${t["admin.action.planning_locked"]} — ${t["admin.planning.publish_disabled_detail"]}`)}
+    </table>
+    <div class="help">${escapeHtml(t["admin.planning.readonly_note"])}</div>`;
     const saveDisabledPart = valid ? "" : 'disabled aria-disabled="true"';
     const adoptDisabledPart = espMapping ? "" : 'disabled aria-disabled="true"';
-    const publishDisabledPart =
-      adminPlanning && valid ? "" : 'disabled aria-disabled="true"';
+    const publishDisabledPart = adminPlanning && valid ? "" : 'disabled aria-disabled="true"';
     const publishNote = adminPlanning
       ? ""
-      : `<ha-alert alert-type="warning">${escapeHtml(t["admin.planning.publish_disabled_note"])}</ha-alert>`;
+      : `<div class="help" id="planning-publish-note">${escapeHtml(t["admin.planning.publish_disabled_note"] || t["admin.planning.no_edit"])}</div>`;
+    const rulesExpanded = this._isExpanded("planning-rules", false);
+    const previewExpanded = this._isExpanded("planning-preview", false);
+    const diffExpanded = this._isExpanded("planning-diff", false);
+    const techExpanded = this._isExpanded("planning-tech", false);
     return `
-      <ha-alert alert-type="info"><strong>${escapeHtml(t["admin.planning.readonly_note"])}</strong></ha-alert>
+      <h3><ha-icon icon="mdi:calendar-clock"></ha-icon> ${escapeHtml(t["admin.planning.title"])}</h3>
+      <div class="summary">
+        <div class="summary-line"><span class="label">${escapeHtml(t["admin.planning.esp_title"])}</span> <span>${escapeHtml(programSummary)}</span></div>
+        <div class="summary-line"><span class="label">${escapeHtml(t["admin.planning.draft_title"])}</span> <span>${escapeHtml(validText)} · ${escapeHtml(syncText)}</span></div>
+      </div>
       ${divergenceHtml}
-      <h3><ha-icon icon="mdi:stove"></ha-icon> ${escapeHtml(t["admin.planning.esp_title"])}</h3>
-      <table>
-        ${this._row(t["admin.planning.status"], statusAttrs.status || this._value("schedule_status", "—"))}
-        ${this._row(t["admin.planning.hash"], this._value("schedule_hash", "—"))}
-        ${this._row(t["admin.planning.valid"], this._value("schedule_valid", t["admin.diag.unknown"]))}
-        ${this._row(t["admin.planning.accepted_at"], this._value("schedule_accepted_at", "—"))}
-        ${this._row(t["admin.planning.next_action"], this._value("next_action", "—"))}
-        ${this._row(t["admin.planning.active_slot"], this._value("active_slot", "—"))}
-        ${this._row(t["admin.planning.schedule_state"], String(scheduleAttrs.valid === undefined ? "—" : scheduleAttrs.valid))}
-        ${this._row(t["admin.planning.esp_hash"], scheduleAttrs.esp_hash || "—")}
-        ${this._row(t["admin.planning.draft_hash"], scheduleAttrs.draft_hash || "—")}
-        ${this._row(t["admin.planning.draft_updated"], scheduleAttrs.draft_updated_at || "—")}
-      </table>
-      <ha-alert alert-type="warning">${escapeHtml(t["admin.planning.draft_title"])}</ha-alert>
-      ${draftInfoHtml}
-      <h3><ha-icon icon="mdi:calendar-edit"></ha-icon> ${escapeHtml(t["admin.planning.editor_title"])}</h3>
-      <ha-alert alert-type="info">${escapeHtml(t["admin.planning.dst_note"])}</ha-alert>
-      <ha-alert alert-type="info">${escapeHtml(t["admin.planning.outside_eco_note"])}</ha-alert>
-      <ha-alert alert-type="info">${escapeHtml(t["admin.planning.hole_note"])}</ha-alert>
-      <ha-form id="planning-form" data-admin-form="planning"></ha-form>
-      <ha-selector id="planning-outside" data-planning-selector="outside" label="${escapeHtml(t["admin.planning.outside"])}"></ha-selector>
+      <ha-expansion-panel data-panel-key="planning-rules" data-focus-key="panel-planning-rules" header="${escapeHtml(t["admin.planning.rules_title"])}" outlined${rulesExpanded ? " expanded" : ""}>
+        ${rulesExpanded ? rulesBody : ""}
+      </ha-expansion-panel>
+      <h3><ha-icon icon="mdi:calendar-edit"></ha-icon> ${escapeHtml(t["admin.planning.form_title"])}</h3>
+      <ha-form id="planning-form" data-admin-form="planning" data-focus-key="planning-form"></ha-form>
+      <ha-selector id="planning-outside" data-planning-selector="outside" data-focus-key="planning-outside" label="${escapeHtml(t["admin.planning.outside"])}"></ha-selector>
       <div class="help">${escapeHtml(t["admin.planning.temperature_help"])}</div>
+      <div class="help">${escapeHtml(t["admin.planning.outside_eco_note"])}</div>
       ${warningsHtml}
       <div class="control-row">
-        <ha-button type="button" variant="brand" appearance="accent" size="l" data-prepare="schedule_save" ${saveDisabledPart}>
+        <ha-button type="button" variant="brand" appearance="accent" size="l" data-prepare="schedule_save" data-focus-key="prepare-schedule_save" ${saveDisabledPart}>
           <ha-icon icon="mdi:content-save"></ha-icon>
           <span class="btn-label">${escapeHtml(t["admin.planning.save_draft"])}</span>
         </ha-button>
-        <ha-button type="button" variant="warning" appearance="outlined" size="l" data-prepare="schedule_adopt" ${adoptDisabledPart}>
+        <ha-button type="button" variant="warning" appearance="outlined" size="l" data-prepare="schedule_adopt" data-focus-key="prepare-schedule_adopt" ${adoptDisabledPart}>
           <ha-icon icon="mdi:download"></ha-icon>
           <span class="btn-label">${escapeHtml(t["admin.planning.adopt"])}</span>
         </ha-button>
-        <ha-button type="button" variant="neutral" appearance="filled" size="l" data-prepare="schedule_publish" ${publishDisabledPart}>
+        <ha-button type="button" variant="neutral" appearance="filled" size="l" data-prepare="schedule_publish" data-focus-key="prepare-schedule_publish" aria-describedby="planning-publish-note" ${publishDisabledPart}>
           <ha-icon icon="mdi:cloud-upload"></ha-icon>
           <span class="btn-label">${escapeHtml(t["admin.planning.publish"])}</span>
         </ha-button>
       </div>
       ${publishNote}
-      <div class="help">${escapeHtml(t["admin.planning.save_draft_help"])}</div>
-      <div class="help">${escapeHtml(t["admin.planning.adopt_help"])}</div>
-      <div class="help">${escapeHtml(t["admin.planning.publish_help"])}</div>
-      <h3><ha-icon icon="mdi:calendar-clock"></ha-icon> ${escapeHtml(t["admin.planning.preview_title"])}</h3>
-      ${previewHtml}
-      <h3><ha-icon icon="mdi:swap-horizontal"></ha-icon> ${escapeHtml(t["admin.planning.diff_title"])}</h3>
-      ${diffHtml}
-      ${this._renderConfirm(t)}
-      <div role="status" aria-live="polite">${this._renderStatus(t)}</div>
+      <ha-expansion-panel data-panel-key="planning-preview" data-focus-key="panel-planning-preview" header="${escapeHtml(t["admin.planning.preview_title"])}" outlined${previewExpanded ? " expanded" : ""}>
+        ${previewExpanded ? previewHtml : ""}
+      </ha-expansion-panel>
+      <ha-expansion-panel data-panel-key="planning-diff" data-focus-key="panel-planning-diff" header="${escapeHtml(t["admin.planning.diff_title"])}" secondary="${escapeHtml(diffSecondary)}" outlined${diffExpanded ? " expanded" : ""}>
+        ${diffExpanded ? diffHtml : ""}
+      </ha-expansion-panel>
+      <ha-expansion-panel data-panel-key="planning-tech" data-focus-key="panel-planning-tech" header="${escapeHtml(t["admin.planning.section_technical"])}" outlined${techExpanded ? " expanded" : ""}>
+        ${techExpanded ? techBody : ""}
+      </ha-expansion-panel>
     `;
   }
 
@@ -1347,70 +1495,62 @@ class EdilkaminAdminPanel extends HTMLElement {
     const icon = ADMIN_ACTION_ICONS[prepareKey] || "mdi:shield-search";
     const iconHtml = `<ha-icon icon="${escapeHtml(icon)}"></ha-icon>`;
     const labelHtml = `<span class="btn-label">${escapeHtml(t[labelKey])}</span>`;
+    const focusAttr = ` data-focus-key="prepare-${escapeHtml(prepareKey)}"`;
     if (prepareKey === "reset_alarm") {
-      return `<ha-button type="button" variant="danger" appearance="filled" size="l" data-prepare="${escapeHtml(prepareKey)}" ${disabledPart}>${iconHtml}${labelHtml}</ha-button>`;
+      return `<ha-button type="button" variant="danger" appearance="filled" size="l" data-prepare="${escapeHtml(prepareKey)}"${focusAttr} ${disabledPart}>${iconHtml}${labelHtml}</ha-button>`;
     }
     if (prepareKey === "safe_on" || prepareKey === "safe_off" || prepareKey === "authority") {
-      return `<ha-button type="button" variant="warning" appearance="outlined" size="l" data-prepare="${escapeHtml(prepareKey)}" ${disabledPart}>${iconHtml}${labelHtml}</ha-button>`;
+      return `<ha-button type="button" variant="warning" appearance="outlined" size="l" data-prepare="${escapeHtml(prepareKey)}"${focusAttr} ${disabledPart}>${iconHtml}${labelHtml}</ha-button>`;
     }
     if (prepareKey === "sync_time") {
-      return `<ha-button type="button" variant="brand" appearance="accent" size="l" data-prepare="${escapeHtml(prepareKey)}" ${disabledPart}>${iconHtml}${labelHtml}</ha-button>`;
+      return `<ha-button type="button" variant="brand" appearance="accent" size="l" data-prepare="${escapeHtml(prepareKey)}"${focusAttr} ${disabledPart}>${iconHtml}${labelHtml}</ha-button>`;
     }
-    return `<ha-button type="button" variant="neutral" appearance="outlined" size="l" data-prepare="${escapeHtml(prepareKey)}" ${disabledPart}>${iconHtml}${labelHtml}</ha-button>`;
+    return `<ha-button type="button" variant="neutral" appearance="outlined" size="l" data-prepare="${escapeHtml(prepareKey)}"${focusAttr} ${disabledPart}>${iconHtml}${labelHtml}</ha-button>`;
   }
 
   _renderControls(t, enabled, disabledAttr, ariaDisabled) {
-    const note = enabled
-      ? `<ha-alert alert-type="success">${escapeHtml(t["admin.security.actions_enabled"])}</ha-alert>`
-      : `<ha-alert alert-type="warning">${escapeHtml(t["admin.security.actions_locked"])}</ha-alert>
-         <ha-alert alert-type="warning">${escapeHtml(t["admin.security.gates_locked"])}</ha-alert>`;
+    const statusHtml = enabled
+      ? `<div class="help">${escapeHtml(t["admin.security.actions_enabled"])}</div>`
+      : `<div class="help" id="admin-actions-reason">${escapeHtml(t["admin.security.actions_locked"])} · ${escapeHtml(t["admin.security.reason_conditions"])}</div>`;
     const disabledPart = enabled ? "" : `${disabledAttr} ${ariaDisabled}`;
     return `
       <h3><ha-icon icon="mdi:shield-search"></ha-icon> ${escapeHtml(t["admin.security.actions_title"])}</h3>
-      ${note}
+      ${statusHtml}
       <div class="controls">
-        <div class="control-row">
-          ${this._adminButton(t, "admin.action.safe_on", "safe_on", enabled, disabledAttr, ariaDisabled)}
-          ${this._adminButton(t, "admin.action.safe_off", "safe_off", enabled, disabledAttr, ariaDisabled)}
-        </div>
-        <div class="control-row">
-          <div class="label">${escapeHtml(t["admin.action.reset_cause"])}</div>
-          <ha-form id="reset-cause-form" data-admin-form="reset_cause" ${disabledPart}></ha-form>
-          <span class="help">${escapeHtml(t["admin.action.reset_cause_help"])}</span>
-          ${this._adminButton(t, "admin.action.reset_alarm", "reset_alarm", enabled, disabledAttr, ariaDisabled)}
-        </div>
-        <div class="control-row">
-          <div class="label">${escapeHtml(t["admin.action.authority_mode"])}</div>
-          <ha-form id="authority-form" data-admin-form="authority" ${disabledPart}></ha-form>
-          <span class="help">${escapeHtml(t["admin.action.authority_help"])}</span>
-          ${this._adminButton(t, "admin.action.authority_apply", "authority", enabled, disabledAttr, ariaDisabled)}
-        </div>
-        <div class="control-row">
-          <div class="label">${escapeHtml(t["admin.action.sync_epoch"])}</div>
-          <ha-form id="sync-epoch-form" data-admin-form="sync_epoch" ${disabledPart}></ha-form>
-          <span class="help">${escapeHtml(t["admin.action.sync_epoch_help"])}</span>
-          ${this._adminButton(t, "admin.action.sync_time", "sync_time", enabled, disabledAttr, ariaDisabled)}
-        </div>
-        <div class="control-row">
-          ${this._adminButton(t, "admin.action.maintenance_on", "maintenance_on", enabled, disabledAttr, ariaDisabled)}
-          ${this._adminButton(t, "admin.action.maintenance_off", "maintenance_off", enabled, disabledAttr, ariaDisabled)}
-          ${this._adminButton(t, "admin.action.reload_diagnostics", "reload_diagnostics", enabled, disabledAttr, ariaDisabled)}
-        </div>
-        <ha-alert alert-type="warning">
-          <strong>${escapeHtml(t["admin.security.auto_ignite"])}</strong>
-          <span class="locked">${escapeHtml(t["admin.action.auto_ignite_locked"])}</span>
-        </ha-alert>
-        <ha-alert alert-type="info">
-          <strong>${escapeHtml(t["admin.action.planning_publish"])}</strong>
-          <span class="locked">${escapeHtml(t["admin.action.planning_locked"])}</span>
-        </ha-alert>
-        <ha-button type="button" variant="neutral" appearance="outlined" size="l" disabled aria-disabled="true">
-          <ha-icon icon="mdi:calendar-lock"></ha-icon>
-          <span class="btn-label">${escapeHtml(t["admin.action.planning_locked"])}</span>
-        </ha-button>
+        <section class="group" aria-label="${escapeHtml(t["admin.security.group_emergency"])}">
+          <h4><ha-icon icon="mdi:alert-octagon"></ha-icon> ${escapeHtml(t["admin.security.group_emergency"])}</h4>
+          <div class="control-row">
+            ${this._adminButton(t, "admin.action.safe_on", "safe_on", enabled, disabledAttr, ariaDisabled)}
+            ${this._adminButton(t, "admin.action.safe_off", "safe_off", enabled, disabledAttr, ariaDisabled)}
+          </div>
+          <div class="control-row">
+            <div class="label">${escapeHtml(t["admin.action.reset_cause"])}</div>
+            <ha-form id="reset-cause-form" data-admin-form="reset_cause" data-focus-key="reset-cause-form" ${disabledPart}></ha-form>
+            <span class="help">${escapeHtml(t["admin.action.reset_cause_help"])}</span>
+            ${this._adminButton(t, "admin.action.reset_alarm", "reset_alarm", enabled, disabledAttr, ariaDisabled)}
+          </div>
+        </section>
+        <section class="group" aria-label="${escapeHtml(t["admin.security.group_clock"])}">
+          <h4><ha-icon icon="mdi:clock-outline"></ha-icon> ${escapeHtml(t["admin.security.group_clock"])}</h4>
+          <div class="control-row">
+            <div class="label">${escapeHtml(t["admin.action.authority_mode"])}</div>
+            <ha-form id="authority-form" data-admin-form="authority" data-focus-key="authority-form" ${disabledPart}></ha-form>
+            <span class="help">${escapeHtml(t["admin.action.authority_help"])}</span>
+            ${this._adminButton(t, "admin.action.authority_apply", "authority", enabled, disabledAttr, ariaDisabled)}
+          </div>
+          <div class="control-row">
+            <div class="label">${escapeHtml(t["admin.action.sync_epoch"])}</div>
+            <ha-form id="sync-epoch-form" data-admin-form="sync_epoch" data-focus-key="sync-epoch-form" ${disabledPart}></ha-form>
+            <span class="help">${escapeHtml(t["admin.action.sync_epoch_help"])}</span>
+            ${this._adminButton(t, "admin.action.sync_time", "sync_time", enabled, disabledAttr, ariaDisabled)}
+          </div>
+          <div class="control-row">
+            ${this._adminButton(t, "admin.action.maintenance_on", "maintenance_on", enabled, disabledAttr, ariaDisabled)}
+            ${this._adminButton(t, "admin.action.maintenance_off", "maintenance_off", enabled, disabledAttr, ariaDisabled)}
+            ${this._adminButton(t, "admin.action.reload_diagnostics", "reload_diagnostics", enabled, disabledAttr, ariaDisabled)}
+          </div>
+        </section>
       </div>
-      ${this._renderConfirm(t)}
-      <div role="status" aria-live="polite">${this._renderStatus(t)}</div>
     `;
   }
 
@@ -1428,23 +1568,22 @@ class EdilkaminAdminPanel extends HTMLElement {
       consequenceKey = enabled ? mapped.on : mapped.off;
     }
     if (spec.consequenceKey) consequenceKey = spec.consequenceKey;
-    const consequence = (consequenceKey && t[consequenceKey]) || t["admin.action.confirm_help"] || label;
+    const consequence = (consequenceKey && t[consequenceKey]) || label;
     const confirmAttrs =
       spec.service === "reset_alarm" || spec.service === "safe"
         ? 'variant="danger" appearance="filled"'
         : 'variant="warning" appearance="filled"';
     return `<ha-dialog open header-title="${escapeHtml(question)}">
       <div class="dialog-body">
-        <div class="label">${escapeHtml(t["admin.dialog.consequence"])}</div>
-        <ha-alert alert-type="warning">${escapeHtml(consequence)}</ha-alert>
+        <p>${escapeHtml(consequence)}</p>
       </div>
-      <ha-button slot="secondaryAction" variant="neutral" appearance="plain" size="l" data-confirm="no">
+      <ha-button slot="secondaryAction" variant="neutral" appearance="plain" size="l" data-confirm="no" data-focus-key="confirm-no">
         <ha-icon icon="mdi:close"></ha-icon>
         <span class="btn-label">${escapeHtml(t["admin.action.cancel"])}</span>
       </ha-button>
-      <ha-button slot="primaryAction" ${confirmAttrs} size="l" data-confirm="yes">
+      <ha-button slot="primaryAction" ${confirmAttrs} size="l" data-confirm="yes" data-focus-key="confirm-yes">
         <ha-icon icon="mdi:check"></ha-icon>
-        <span class="btn-label">${escapeHtml(t["admin.action.confirm"])}</span>
+        <span class="btn-label">${escapeHtml(label)}</span>
       </ha-button>
     </ha-dialog>`;
   }
@@ -1480,7 +1619,6 @@ class EdilkaminAdminPanel extends HTMLElement {
   }
 
   _renderSecurity(t) {
-    const flagsAttrs = this._attrs("observation_mode");
     const authValue = this._value("authority_mode", t["admin.diag.unknown"]);
     const authIsShadow = String(authValue).toLowerCase() === "shadow";
     const authText = authIsShadow
@@ -1489,15 +1627,16 @@ class EdilkaminAdminPanel extends HTMLElement {
     const runtime = this._runtimeView();
     const enabled = runtime.adminActions;
     const disabledAttr = "disabled";
-    const ariaDisabled = 'aria-disabled="true"';
+    const ariaDisabled = 'aria-disabled="true" aria-describedby="admin-actions-reason"';
     const autoView = runtime.autoView;
     const yesText = t["admin.diag.yes"];
     const noText = t["admin.diag.no"];
-    const stateText = autoView.current === true
-      ? t["admin.security.auto_ignite_state_on"]
-      : autoView.current === false
-        ? t["admin.security.auto_ignite_state_off"]
-        : t["admin.diag.unknown"];
+    const stateText =
+      autoView.current === true
+        ? t["admin.security.auto_ignite_state_on"]
+        : autoView.current === false
+          ? t["admin.security.auto_ignite_state_off"]
+          : t["admin.diag.unknown"];
     const currentText = autoView.currentFresh
       ? stateText
       : `${stateText} (${t["admin.security.auto_ignite_state_stale"]})`;
@@ -1531,41 +1670,55 @@ class EdilkaminAdminPanel extends HTMLElement {
     if (!runtime.adminPlanning) lockedItems.push(t["admin.security.lock_admin_planning"]);
     if (!runtime.adminActions) lockedItems.push(t["admin.security.lock_safe_reset_admin"]);
     if (!runtime.autoActive) lockedItems.push(t["admin.security.lock_auto_ignite"]);
-    const activeHtml = activeItems.length
-      ? `<h3><ha-icon icon="mdi:check-circle"></ha-icon> ${escapeHtml(t["admin.security.active_capabilities"])}</h3>
-         <ul>${activeItems.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+    const capsSecondary = t["admin.security.capabilities_summary"]
+      .replace("{active}", String(activeItems.length))
+      .replace("{locked}", String(lockedItems.length));
+    const activeListHtml = activeItems.length
+      ? `<h4><ha-icon icon="mdi:check-circle"></ha-icon> ${escapeHtml(t["admin.security.active_capabilities"])}</h4><ul>${activeItems.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
       : "";
-    const lockedHtml = lockedItems.length
-      ? `<h3><ha-icon icon="mdi:lock"></ha-icon> ${escapeHtml(t["admin.security.locked_capabilities"])}</h3>
-         <ul>${lockedItems.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+    const lockedListHtml = lockedItems.length
+      ? `<h4><ha-icon icon="mdi:lock"></ha-icon> ${escapeHtml(t["admin.security.locked_capabilities"])}</h4><ul>${lockedItems.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
       : "";
+    const capsBody = `${activeListHtml}${lockedListHtml}`;
+    const autoBody = `<table>
+      ${this._row(t["admin.security.auto_ignite"], `${autoView.value} (${effectiveText})`)}
+      ${this._row(t["admin.security.auto_ignite_current"], currentText)}
+      ${this._row(t["admin.security.auto_ignite_effective"], effectiveText)}
+      ${this._row(t["admin.security.auto_ignite_fresh"], autoView.currentFresh ? yesText : noText)}
+      ${this._row(t["admin.security.auto_ignite_reason"], lockReasonText)}
+      ${this._row(t["admin.security.auto_ignite_diag"], diagText)}
+      ${this._row(t["admin.security.auto_ignite_capability"], capabilityText)}
+      ${this._row(t["admin.security.auto_ignite_u1"], u1Text)}
+      ${this._row(t["admin.security.auto_ignite_kill_switch"], killSwitchText)}
+      ${this._row(t["admin.security.auto_ignite_no_retroactive"], t["admin.security.auto_ignite_no_retroactive"])}
+      ${this._row(t["admin.security.auto_ignite_m5_note"], t["admin.security.auto_ignite_m5_note"])}
+    </table>
+    <div class="help">${escapeHtml(t["admin.security.auto_ignite_reason_detail"])}</div>
+    <div class="help"><ha-icon icon="mdi:lock"></ha-icon> <span class="locked">${escapeHtml(t["admin.action.auto_ignite_locked"])}</span></div>`;
+    const maintenanceValue = `${this._value("maintenance", "off")} — ${t["admin.security.maintenance_note"]}`;
+    const publicationBody = `<table>
+      ${this._row(t["admin.security.publication"], publicationText)}
+      ${this._row(t["admin.security.ack_note"], t["admin.security.ack_note"])}
+      ${this._row(t["admin.security.maintenance"], maintenanceValue)}
+      ${this._row(t["admin.security.safe"], this._value("safe_active", t["admin.diag.no"]))}
+      ${this._row(t["admin.security.observe"], this._value("observation_mode", "on"))}
+      ${this._row(t["admin.security.authority"], authText)}
+    </table>`;
+    const capsExpanded = this._isExpanded("security-caps", false);
+    const autoExpanded = this._isExpanded("security-auto", false);
+    const publicationExpanded = this._isExpanded("security-publication", false);
     return `
       <h3><ha-icon icon="mdi:shield-search"></ha-icon> ${escapeHtml(t[titleKey])}</h3>
-      <table>
-        ${this._row(t["admin.security.authority"], authText)}
-        ${this._row(t["admin.security.observe"], `${this._value("observation_mode", "on")} (${t["admin.security.observe_locked"]})`)}
-        ${this._row(t["admin.security.auto_ignite"], `${autoView.value} (${effectiveText})`)}
-        ${this._row(t["admin.security.auto_ignite_current"], currentText)}
-        ${this._row(t["admin.security.auto_ignite_effective"], effectiveText)}
-        ${this._row(t["admin.security.auto_ignite_fresh"], autoView.currentFresh ? yesText : noText)}
-        ${this._row(t["admin.security.auto_ignite_reason"], lockReasonText)}
-        ${this._row(t["admin.security.auto_ignite_diag"], diagText)}
-        ${this._row(t["admin.security.auto_ignite_capability"], capabilityText)}
-        ${this._row(t["admin.security.auto_ignite_u1"], u1Text)}
-        ${this._row(t["admin.security.auto_ignite_kill_switch"], killSwitchText)}
-        ${this._row(t["admin.security.auto_ignite_no_retroactive"], t["admin.security.auto_ignite_no_retroactive"])}
-        ${this._row(t["admin.security.auto_ignite_m5_note"], t["admin.security.auto_ignite_m5_note"])}
-        ${this._row(t["admin.security.maintenance"], `${this._value("maintenance", "off")} — ${t["admin.security.maintenance_note"]}`)}
-        ${this._row(t["admin.security.safe"], this._value("safe_active", t["admin.diag.no"]))}
-        ${this._row(t["admin.security.publication"], publicationText)}
-        ${this._row(t["admin.security.ack_note"], t["admin.security.ack_note"])}
-      </table>
-      ${activeHtml}
-      ${lockedHtml}
-      <ha-alert alert-type="info">${escapeHtml(t["admin.security.no_secret"])}</ha-alert>
-      <ha-alert alert-type="info">${escapeHtml(t["admin.security.ack_note"])}</ha-alert>
-      <ha-alert alert-type="${escapeHtml(runtime.anyActive ? "warning" : "info")}">${escapeHtml(runtime.anyActive ? t["admin.security.active_note"] : t["admin.security.publication_none"])}</ha-alert>
+      <ha-expansion-panel data-panel-key="security-caps" data-focus-key="panel-security-caps" header="${escapeHtml(t["admin.security.flags"])}" secondary="${escapeHtml(capsSecondary)}" outlined${capsExpanded ? " expanded" : ""}>
+        ${capsExpanded ? capsBody : ""}
+      </ha-expansion-panel>
+      <ha-expansion-panel data-panel-key="security-auto" data-focus-key="panel-security-auto" header="${escapeHtml(t["admin.security.auto_ignite"])}" secondary="${escapeHtml(t["admin.security.auto_ignite_locked"])}" outlined${autoExpanded ? " expanded" : ""}>
+        ${autoExpanded ? autoBody : ""}
+      </ha-expansion-panel>
       ${this._renderControls(t, enabled, disabledAttr, ariaDisabled)}
+      <ha-expansion-panel data-panel-key="security-publication" data-focus-key="panel-security-publication" header="${escapeHtml(t["admin.security.publication"])}" secondary="${escapeHtml(runtime.anyActive ? t["admin.security.publication_active"] : t["admin.security.publication_none"])}" outlined${publicationExpanded ? " expanded" : ""}>
+        ${publicationExpanded ? publicationBody : ""}
+      </ha-expansion-panel>
     `;
   }
 
@@ -1647,24 +1800,24 @@ class EdilkaminAdminPanel extends HTMLElement {
   }
 
   _onPlanningPrepare(prepareKey) {
-    const t = adminStrings((this._hass && this._hass.language) || "fr");
     this._ensurePlanningState();
     const errors = this._planningErrors();
     if (errors.length) {
-      this._status = { key: "admin.planning.invalid_status" };
+      this._status = null;
       this.render();
       return;
     }
     const mapping = this._planningEditToMapping();
     if (prepareKey === "schedule_save") {
-      const spec = {
+      this._pending = {
         service: "schedule_save_draft",
         params: { schedule: mapping },
         labelKey: "admin.planning.save_draft",
+        consequenceKey: "admin.planning.save_consequence",
         successKey: "admin.planning.draft_saved",
       };
       this._status = null;
-      this._run(spec);
+      this.render();
       return;
     }
     if (prepareKey === "schedule_adopt") {
@@ -1741,13 +1894,20 @@ class EdilkaminAdminPanel extends HTMLElement {
   }
 
   _onDialogClosed() {
-    if (!this._pending) return;
-    this._pending = null;
-    this.render();
+    if (this._pending) {
+      this._pending = null;
+      this.render();
+      return;
+    }
+    if (this._pendingRender) {
+      this._pendingRender = false;
+      this.render();
+    }
   }
 
   async _run(spec) {
     this._status = { key: "admin.status.sending" };
+    this._pendingRender = false;
     this.render();
     const payload = { config_entry_id: this._entryId(), confirmed: true };
     for (const key of Object.keys(spec.params || {})) {
@@ -1871,6 +2031,7 @@ class EdilkaminAdminPanel extends HTMLElement {
 
   _nativeCardSpecs(t) {
     if (this._tab !== "diagnostic") return [];
+    if (!this._isExpanded("diag-charts", false)) return [];
     const roomId = this._findEntityId("room_temperature");
     const targetId = this._findEntityId("target_temperature");
     const specs = [];
@@ -1948,6 +2109,8 @@ class EdilkaminAdminPanel extends HTMLElement {
 
   _mountNativeCards(t) {
     if (!this.shadowRoot) return;
+    if (this._tab !== "diagnostic") return;
+    if (!this._isExpanded("diag-charts", false)) return;
     const keys = ["admin-gauge-target", "admin-gauge-room", "admin-sparkline-room", "admin-history"];
     const showFallback = (text) => {
       if (!this.shadowRoot) return;
@@ -1966,6 +2129,7 @@ class EdilkaminAdminPanel extends HTMLElement {
     this._loadCardHelpers()
       .then((helpers) => {
         if (!this.shadowRoot) return;
+        if (this._tab !== "diagnostic" || !this._isExpanded("diag-charts", false)) return;
         if (!helpers || typeof helpers.createCardElement !== "function") {
           showFallback(t["admin.chart.unavailable"]);
           return;
@@ -2004,6 +2168,7 @@ class EdilkaminAdminPanel extends HTMLElement {
       })
       .catch(() => {
         if (!this.shadowRoot) return;
+        if (this._tab !== "diagnostic" || !this._isExpanded("diag-charts", false)) return;
         showFallback(t["admin.chart.unavailable"]);
       });
   }
@@ -2164,7 +2329,7 @@ class EdilkaminAdminPanel extends HTMLElement {
         const selected = this._tab === tab.key;
         const variant = selected ? "brand" : "neutral";
         const appearance = selected ? "accent" : "plain";
-        return `<ha-button type="button" role="tab" data-tab="${escapeHtml(tab.key)}" aria-selected="${this._tab === tab.key}" variant="${escapeHtml(variant)}" appearance="${escapeHtml(appearance)}" size="l">
+        return `<ha-button type="button" role="tab" data-tab="${escapeHtml(tab.key)}" data-focus-key="tab-${escapeHtml(tab.key)}" aria-selected="${selected ? "true" : "false"}" variant="${escapeHtml(variant)}" appearance="${escapeHtml(appearance)}" size="l">
           <ha-icon icon="${escapeHtml(tab.icon)}"></ha-icon>
           <span class="btn-label">${escapeHtml(t[tab.labelKey])}</span>
         </ha-button>`;
@@ -2174,6 +2339,8 @@ class EdilkaminAdminPanel extends HTMLElement {
 
   render() {
     if (!this.shadowRoot) return;
+    const focusKey = this._captureFocus();
+    this._pendingRender = false;
     const lang = (this._hass && this._hass.language) || "fr";
     const t = adminStrings(lang);
     let body = "";
@@ -2181,10 +2348,11 @@ class EdilkaminAdminPanel extends HTMLElement {
     else if (this._tab === "security") body = this._renderSecurity(t);
     else body = this._renderDiagnostic(t);
     const runtimeHeader = this._runtimeView();
-    const headerNote = runtimeHeader.anyActive
+    const headerActive = runtimeHeader.anyActive === true;
+    const statusText = headerActive
       ? t["admin.security.active_note"]
-      : `${t["admin.readonly"]} · ${t["admin.security.publication_none"]}`;
-    const headerAlertType = runtimeHeader.anyActive ? "warning" : "info";
+      : `${t["admin.status.observation"]} · ${t["admin.readonly"]}`;
+    const statusIcon = headerActive ? "mdi:check-circle" : "mdi:eye-outline";
     this.shadowRoot.innerHTML = `
       <style>
         :host {
@@ -2211,24 +2379,48 @@ class EdilkaminAdminPanel extends HTMLElement {
           gap: var(--ha-space-3, 12px);
           padding: var(--ha-space-4, 16px);
         }
-        h3 {
+        h3, h4 {
           font-size: var(--ha-font-size-xl, 20px);
-          margin: var(--ha-space-4, 16px) 0 var(--ha-space-2, 8px);
+          margin: var(--ha-space-3, 12px) 0 var(--ha-space-2, 8px);
           display: flex;
           align-items: center;
           gap: var(--ha-space-2, 8px);
+        }
+        h4 {
+          font-size: var(--ha-font-size-l, 18px);
+        }
+        .status-line {
+          display: flex;
+          align-items: center;
+          gap: var(--ha-space-2, 8px);
+          font-size: var(--ha-font-size-m, 16px);
+          color: var(--ha-color-text-secondary, var(--secondary-text-color, currentColor));
+        }
+        .summary {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: var(--ha-space-2, 8px);
+        }
+        .summary-line {
+          display: flex;
+          flex-wrap: wrap;
+          gap: var(--ha-space-2, 8px);
+          font-size: var(--ha-font-size-m, 16px);
         }
         .tabs {
           display: flex;
           flex-wrap: wrap;
           gap: var(--ha-space-2, 8px);
         }
-        .tabs ha-button {
+        .tabs ha-button, ha-button {
           min-height: var(--ha-button-min-height, 48px);
           --ha-button-height: var(--ha-button-min-height, 48px);
           font-size: var(--ha-font-size-m, 16px);
         }
-        table { width: 100%; border-collapse: collapse; }
+        table {
+          width: 100%;
+          border-collapse: collapse;
+        }
         th, td {
           text-align: left;
           padding: var(--ha-space-2, 8px);
@@ -2240,6 +2432,7 @@ class EdilkaminAdminPanel extends HTMLElement {
         th {
           width: 38%;
           color: var(--ha-color-text-secondary, var(--secondary-text-color, currentColor));
+          font-weight: var(--ha-font-weight-medium, 500);
         }
         a {
           color: var(--primary-color, currentColor);
@@ -2247,26 +2440,32 @@ class EdilkaminAdminPanel extends HTMLElement {
           display: inline-flex;
           align-items: center;
           gap: var(--ha-space-1, 4px);
+          min-height: var(--ha-button-min-height, 48px);
+          font-size: var(--ha-font-size-m, 16px);
         }
-        .controls, .control-row, .native-charts {
+        .controls, .control-row, .native-charts, .group {
           display: grid;
           grid-template-columns: 1fr;
           gap: var(--ha-space-3, 12px);
         }
-        .control-row { gap: var(--ha-space-2, 8px); }
-        .label, .help {
+        .control-row {
+          gap: var(--ha-space-2, 8px);
+        }
+        .group {
+          padding: var(--ha-space-3, 12px);
+          border-radius: var(--ha-border-radius-m, 12px);
+        }
+        .label, .help, .meta {
           font-size: var(--ha-font-size-m, 16px);
           color: var(--ha-color-text-secondary, var(--secondary-text-color, currentColor));
         }
-        ha-button {
-          min-height: var(--ha-button-min-height, 48px);
-          --ha-button-height: var(--ha-button-min-height, 48px);
-          font-size: var(--ha-font-size-m, 16px);
-        }
-        ha-button ha-icon { margin-right: var(--ha-space-1, 4px); }
         ha-form, ha-selector {
           display: block;
           min-height: var(--ha-button-min-height, 48px);
+          font-size: var(--ha-font-size-m, 16px);
+        }
+        ha-expansion-panel {
+          display: block;
           font-size: var(--ha-font-size-m, 16px);
         }
         .dialog-body {
@@ -2274,27 +2473,35 @@ class EdilkaminAdminPanel extends HTMLElement {
           flex-direction: column;
           gap: var(--ha-space-3, 12px);
           padding: var(--ha-space-4, 16px);
+          font-size: var(--ha-font-size-m, 16px);
         }
         .native-charts > div {
           border-radius: var(--ha-border-radius-m, 12px);
           overflow: hidden;
         }
-        .native-charts [data-native-card][hidden] { display: none; }
+        .native-charts [data-native-card][hidden] {
+          display: none;
+        }
       </style>
       <div class="wrap" role="main" aria-label="${escapeHtml(t["admin.title"])}">
         <ha-card header="${escapeHtml(t["admin.title"])}">
           <div class="card-content">
-            <ha-alert alert-type="${escapeHtml(headerAlertType)}">${escapeHtml(headerNote)}</ha-alert>
-            <div class="tabs" role="tablist">
+            <div class="status-line">
+              <ha-icon icon="${escapeHtml(statusIcon)}"></ha-icon>
+              <span>${escapeHtml(statusText)}</span>
+            </div>
+            <div class="tabs" role="tablist" aria-label="${escapeHtml(t["admin.title"])}">
               ${this._renderTabs(t)}
             </div>
           </div>
         </ha-card>
         <ha-card>
-          <div class="card-content" role="tabpanel">
+          <div class="card-content" role="tabpanel" aria-label="${escapeHtml(t["admin.title"])}">
             ${body}
           </div>
         </ha-card>
+        ${this._renderConfirm(t)}
+        <div role="status" aria-live="polite">${this._renderStatus(t)}</div>
       </div>
     `;
     this.shadowRoot.querySelectorAll("[data-tab]").forEach((button) => {
@@ -2319,8 +2526,26 @@ class EdilkaminAdminPanel extends HTMLElement {
         this._onDialogClosed();
       });
     }
+    this.shadowRoot.querySelectorAll("ha-expansion-panel").forEach((panel) => {
+      panel.addEventListener("expanded-changed", (event) => {
+        const key = panel.getAttribute("data-panel-key") || "";
+        if (!key) return;
+        const expanded =
+          event && event.detail && typeof event.detail.expanded === "boolean"
+            ? event.detail.expanded
+            : Boolean(panel.expanded);
+        if (this._expanded[key] === expanded) return;
+        this._expanded[key] = expanded;
+        if (this._pending) {
+          this._pendingRender = true;
+          return;
+        }
+        this.render();
+      });
+    });
     this._configureForms(t, this._adminActionsEnabled());
     this._mountNativeCards(t);
+    this._restoreFocus(focusKey);
   }
 }
 

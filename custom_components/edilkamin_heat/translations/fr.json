@@ -23,8 +23,8 @@
         "data": {
           "room_temperature_sensor": "Capteur de température ambiante (optionnel)",
           "notify_service": "Service de notification (optionnel)",
-          "contact_name": "Nom du contact parent (optionnel)",
-          "contact_phone": "Téléphone du contact parent (optionnel)",
+          "contact_name": "Contact à appeler en cas de problème (nom, optionnel)",
+          "contact_phone": "Téléphone du contact (optionnel)",
           "freshness_timeout": "Délai avant donnée périmée (secondes)",
           "cold_room_threshold": "Seuil de pièce froide (°C, si capteur configuré)",
           "alerts": "Alertes (observation : journal + notification persistante)",
@@ -64,8 +64,8 @@
         "data": {
           "room_temperature_sensor": "Capteur de température ambiante (optionnel)",
           "notify_service": "Service de notification (optionnel)",
-          "contact_name": "Nom du contact parent (optionnel)",
-          "contact_phone": "Téléphone du contact parent (optionnel)",
+          "contact_name": "Contact à appeler en cas de problème (nom, optionnel)",
+          "contact_phone": "Téléphone du contact (optionnel)",
           "freshness_timeout": "Délai avant donnée périmée (secondes)",
           "cold_room_threshold": "Seuil de pièce froide (°C, si capteur configuré)",
           "alerts": "Alertes (observation : journal + notification persistante)",

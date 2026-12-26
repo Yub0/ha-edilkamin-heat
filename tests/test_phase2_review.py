@@ -50,13 +50,13 @@ class Phase2ParentStaticTest(unittest.TestCase):
         self.assertIn("otherActionsEnabled", code)
         self.assertIn("degradedSafety", code)
         self.assertIn("PARENT_CONTRACT_EXTENSION_ACTIONS", code)
-        self.assertIn("contract_locked", code)
         self.assertIn("_canExecuteAction", code)
         render = code[code.find("_renderActions(") : code.find("_renderConfirm(")]
         self.assertIn("if (view.showOnlyStop)", render)
         self.assertIn("stopEnabled", render)
         self.assertIn("otherActionsEnabled", render)
         self.assertIn("contractExtensionsEnabled", render)
+        self.assertIn("if (!view.actionsEnabled) return", render)
         # Stop is enabled while bridge online; non-stop require safe conditions.
         self.assertRegex(
             code,
@@ -66,9 +66,19 @@ class Phase2ParentStaticTest(unittest.TestCase):
             code,
             r"otherActionsEnabled\s*=\s*Boolean\(\s*stopEnabled\s*&&\s*valuesFresh\s*&&\s*!degradedSafety",
         )
-        self.assertIn("parent.actions.contract_locked", source)
-        self.assertIn("parent.actions.stop_only_banner", source)
-        self.assertIn("parent.actions.degraded_banner", source)
+        # No greyed buttons / contract-locked notes on parent surface anymore.
+        self.assertNotIn("parent.actions.contract_locked", source)
+        self.assertNotIn("parent.actions.disabled_note", source)
+        self.assertNotIn("parent.actions.stop_only_banner", source)
+        self.assertNotIn("parent.actions.degraded_banner", source)
+        self.assertIn("parent.incident.help_remote", source)
+        self.assertIn("parent.action.stop", source)
+        self.assertIn("parent.action.boost", source)
+        # In degraded safety, only stop is rendered (confirmation in uncertain).
+        self.assertRegex(
+            render,
+            r"if\s*\(\s*view\.showOnlyStop\s*\)\s*\{[\s\S]{0,220}parent\.action\.stop",
+        )
         # Click handler guards server-side conditions before dispatching.
         click = code[code.find("async _onActionClick(") :]
         self.assertIn("_canExecuteAction(actionKey, view)", click)
@@ -77,7 +87,10 @@ class Phase2ParentStaticTest(unittest.TestCase):
     def test_f02_unified_valuesfresh_target_room_and_lwt_offline(self):
         source = PARENT_JS.read_text(encoding="utf-8")
         code = _strip_comments(source)
-        compute = code[code.find("_computeView(") : code.find("_button(")]
+        end = code.find("_actionButton(")
+        if end == -1:
+            end = code.find("_renderIncident(")
+        compute = code[code.find("_computeView(") : end]
         self.assertRegex(
             compute,
             r"valuesFresh\s*=\s*Boolean\(!stale\s*&&\s*bridgeOnline\s*&&\s*!bridgeOffline\s*&&\s*heating\)",
@@ -86,24 +99,34 @@ class Phase2ParentStaticTest(unittest.TestCase):
             compute,
             r"bridgeOffline\s*=\s*alertKeys\.includes\(\"bridge_offline\"\)\s*\|\|\s*!bridgeOnline",
         )
-        # Both target and room use the shared stale message outside valuesFresh.
-        self.assertGreaterEqual(compute.count('t["parent.state.stale"]'), 2)
+        # Target and room are hidden (« — » / « Pièce — ») outside valuesFresh.
+        self.assertRegex(
+            compute,
+            r"hideValues\s*=\s*Boolean\([^)]*incident[^)]*valuesFresh",
+        )
+        self.assertIn('t["parent.target.missing"]', compute)
+        self.assertIn('t["parent.room.missing"]', compute)
         self.assertIn("_isRoomFresh(roomState)", compute)
         # Freshness requires explicit proof (stale === false or fresh === true).
         self.assertIn("attrs.stale === false || attrs.fresh === true", code)
         self.assertIn("last_reported || state.last_updated || state.last_changed", code)
         self.assertIn('state.state === "unavailable"', code)
         self.assertIn('state.state === "unknown"', code)
-        # FR/EN stale message parity.
-        self.assertEqual(ui.FR["parent.state.stale"], "Information pas à jour")
+        # FR/EN stale/incident message parity.
+        self.assertEqual(ui.FR["parent.state.stale"], "Informations pas à jour")
         self.assertEqual(ui.EN["parent.state.stale"], "Information not up to date")
+        self.assertEqual(
+            ui.FR["parent.incident.stale"], "Les informations ne sont pas à jour."
+        )
 
     def test_f07_contact_parent_injected_or_remote_fallback(self):
         source = PARENT_JS.read_text(encoding="utf-8")
         self.assertIn("parent_contact", source)
-        self.assertIn("parent.contact_reminder", source)
-        self.assertIn("replace(\"{contact}\", parentContact)", source)
-        self.assertIn("parent.remote_reminder", source)
+        self.assertIn("parent.incident.help_contact", source)
+        self.assertRegex(source, r'replace\(\s*"\{contact\}",\s*parentContact\s*\)')
+        self.assertIn("parent.incident.help_remote", source)
+        self.assertNotIn("parent.contact_reminder", source)
+        self.assertNotIn("parent.remote_reminder", source)
         default = panels_mod.panel_specs("322707E4", entry_id="e1")
         self.assertEqual(default[0]["config"]["parent_contact"], "")
         with_contact = panels_mod.panel_specs(
@@ -137,13 +160,15 @@ class Phase2AdminStaticTest(unittest.TestCase):
             code,
             r"\?\s*\"admin\.security\.title_active\"\s*:\s*\"admin\.security\.title\"",
         )
-        # Header and security alert are no longer hardcoded readonly/0 publish.
-        self.assertIn("runtimeHeader.anyActive", code)
+        # Header and security status are runtime-driven, without ha-alert.
+        self.assertRegex(code, r"headerActive|runtimeHeader\.anyActive|runtime\.anyActive")
         self.assertIn("runtime.anyActive", code)
         self.assertNotIn(
             'if (runtime.anyActive) { t["admin.security.publication_none"] }',
             code,
         )
+        self.assertRegex(code, r"admin\.security\.active_note")
+        self.assertRegex(code, r"admin\.security\.observe")
         for lang in ("fr", "en"):
             strings = ui.PANEL_STRINGS[lang]
             for key in (
@@ -158,10 +183,19 @@ class Phase2AdminStaticTest(unittest.TestCase):
             ):
                 self.assertIn(key, strings)
                 self.assertTrue(strings[key].strip())
-            self.assertIn("0 publish", strings["admin.security.publication_none"].lower())
+            self.assertNotIn(
+                "0 publish", strings["admin.security.publication_none"].lower()
+            )
             self.assertIn(
-                "1 seule publication" if lang == "fr" else "1 publication",
+                "aucune écriture" if lang == "fr" else "no write",
+                strings["admin.security.publication_none"].lower(),
+            )
+            self.assertRegex(
                 strings["admin.security.publication_active"].lower(),
+                r"1\s+(?:seule\s+)?(?:publication|envoi)|1\s+(?:publish|send)",
+            )
+            self.assertNotIn(
+                "retry", strings["admin.security.publication_active"].lower()
             )
 
     def test_f05_f12_honest_kill_switch_and_auto_ignite_display(self):
@@ -229,14 +263,19 @@ class Phase2AlertsTest(unittest.TestCase):
         en_events = en.evaluate(snapshot)
         self.assertEqual(len(fr_events), 1)
         self.assertEqual(len(en_events), 1)
-        self.assertIn("Chauffage", fr_events[0].title)
-        self.assertIn("Heating", en_events[0].title)
+        self.assertTrue(fr_events[0].title)
+        self.assertTrue(en_events[0].title)
+        self.assertNotIn("Chauffage —", fr_events[0].title)
+        self.assertNotIn("Heating —", en_events[0].title)
+        self.assertIn("alarme", fr_events[0].title.lower())
+        self.assertIn("alarm", en_events[0].title.lower())
         self.assertIn("Alarme", fr_events[0].admin_message)
         self.assertIn("alarm", en_events[0].admin_message.lower())
         en_active = en.active_alerts()[0]
-        self.assertIn("Heating", en_active["title"])
+        self.assertIn("alarm", en_active["title"].lower())
         self.assertNotIn("Alarme poêle", en_active["admin_message"])
-        # Parent canonical messages unchanged.
+        self.assertNotIn("Chauffage", en_active["title"])
+        # Parent canonical messages aligned ui/alerts.
         self.assertEqual(
             alerts_mod.PARENT_MESSAGE_SECURITY, ui.PARENT_MESSAGE_SECURITY
         )
