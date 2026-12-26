@@ -172,6 +172,7 @@ else:
         required_fields = {
             "acknowledge_alert": {"key": "alarm_active"},
             "set_maintenance": {"enabled": True},
+            "schedule_save_draft": {"schedule": {}},
         }
         for service in sorted(ADMIN_ONLY_SERVICES):
             data = {"config_entry_id": entry.entry_id}

@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, Mapping, Optional
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
@@ -354,6 +354,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             other
             for other in hass.config_entries.async_entries(DOMAIN)
             if other.entry_id != entry.entry_id
+            and other.state is ConfigEntryState.LOADED
         ]
         if not others:
             for service in (SERVICE_SET_CAPABILITY_FLAGS, SERVICE_ACKNOWLEDGE_ALERT):

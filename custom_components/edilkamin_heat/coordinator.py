@@ -1458,14 +1458,15 @@ class EdilkaminCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
             return
         try:
             from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
-            from homeassistant.helpers.event import async_listen_once
         except Exception:  # pragma: no cover
             return
 
         async def _on_started(_event: Any) -> None:
             await self.async_evaluate_alerts(reason="homeassistant_started")
 
+        @callback
         def _callback(_event: Any) -> None:
+            self._start_unsub = None
             if self.hass is None:
                 return
             try:
@@ -1474,8 +1475,8 @@ class EdilkaminCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
                 LOGGER.debug("Could not schedule started reevaluation", exc_info=True)
 
         try:
-            self._start_unsub = async_listen_once(
-                self.hass, EVENT_HOMEASSISTANT_STARTED, _callback
+            self._start_unsub = self.hass.bus.async_listen_once(
+                EVENT_HOMEASSISTANT_STARTED, _callback
             )
         except Exception:  # pragma: no cover
             LOGGER.debug("Could not register HA started listener", exc_info=True)

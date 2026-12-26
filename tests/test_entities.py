@@ -156,11 +156,7 @@ else:
         assert SWITCH_KEYS <= keys
 
         device_registry = dr.async_get(hass)
-        devices = [
-            device
-            for device in device_registry.devices.values()
-            if entry.entry_id in getattr(device, "config_entries", set())
-        ]
+        devices = dr.async_entries_for_config_entry(device_registry, entry.entry_id)
         assert len(devices) == 1
         device = devices[0]
         assert (DOMAIN, DEFAULT_BRIDGE_ID) in device.identifiers
@@ -213,7 +209,7 @@ else:
         assert switch_state.state == "on"
         assert switch_state.attributes.get("locked") is True
         assert switch_state.attributes.get("publish_enabled") is False
-        assert "M0" in str(switch_state.attributes.get("locked_reason"))
+        assert "lecture seule" in str(switch_state.attributes.get("locked_reason"))
         assert fake.publish_calls == []
 
     async def test_stale_and_age_attributes_with_frozen_clock(
@@ -416,12 +412,9 @@ else:
         assert all(uid.startswith("edilkamin_heat_AAAAAAAA_") for uid in ids_a)
         assert all(uid.startswith("edilkamin_heat_BBBBBBBB_") for uid in ids_b)
         device_registry = dr.async_get(hass)
-        devices = [
-            device
-            for device in device_registry.devices.values()
-            if entry_a.entry_id in getattr(device, "config_entries", set())
-            or entry_b.entry_id in getattr(device, "config_entries", set())
-        ]
+        devices = list(
+            dr.async_entries_for_config_entry(device_registry, entry_a.entry_id)
+        ) + list(dr.async_entries_for_config_entry(device_registry, entry_b.entry_id))
         assert len(devices) == 2
         assert any((DOMAIN, "AAAAAAAA") in device.identifiers for device in devices)
         assert any((DOMAIN, "BBBBBBBB") in device.identifiers for device in devices)

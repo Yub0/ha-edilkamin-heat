@@ -90,7 +90,10 @@ else:
         await wait_for_subscriptions(fake, 7)
         assert len(fake.subscribe_calls) == 7
         assert all(rec["qos"] == 1 for rec in fake.subscribe_calls)
-        fake.feed(topic(DEFAULT_BRIDGE_ID, "authority/state"), _golden_payload("authority/state"))
+        fake.feed(
+            topic(DEFAULT_BRIDGE_ID, "authority/state"),
+            _golden_payload("authority/state", "shadow_auto_ignite_false"),
+        )
         fake.feed(topic(DEFAULT_BRIDGE_ID, "schedule/state"), _golden_payload("schedule/state"))
         fake.feed(topic(DEFAULT_BRIDGE_ID, "bridge/last_seen"), _golden_payload("bridge/last_seen"))
         fake.feed(topic(DEFAULT_BRIDGE_ID, "bridge/availability"), "ONLINE")
@@ -110,7 +113,10 @@ else:
             config_flow.async_probe_bridge(hass, DEFAULT_BRIDGE_ID, timeout=0.5)
         )
         await wait_for_subscriptions(fake, 7)
-        fake.feed(topic(DEFAULT_BRIDGE_ID, "authority/state"), _golden_payload("authority/state"))
+        fake.feed(
+            topic(DEFAULT_BRIDGE_ID, "authority/state"),
+            _golden_payload("authority/state", "shadow_auto_ignite_false"),
+        )
         fake.feed(topic(DEFAULT_BRIDGE_ID, "schedule/state"), _golden_payload("schedule/state"))
         fake.feed(topic(DEFAULT_BRIDGE_ID, "bridge/last_seen"), _golden_payload("bridge/last_seen"))
         fake.feed(f"edilkamin/{DEFAULT_BRIDGE_ID}/firmware_version/state", "2025.01-legacy")

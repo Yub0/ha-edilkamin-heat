@@ -199,7 +199,7 @@ else:
         assert naive["stale"] is True
         assert naive["online"] is False
 
-        assert coordinator._gateway is entry.runtime_data.gateway
+        assert entry.runtime_data.coordinator._gateway is entry.runtime_data.gateway
         assert entry.runtime_data.gateway.publishes == 0
 
     async def test_periodic_update_pending_and_unreachable(hass: HomeAssistant, monkeypatch):

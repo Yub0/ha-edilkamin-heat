@@ -82,7 +82,7 @@ else:
         notify_calls = []
         original_call = hass.services.async_call
 
-        async def _spy_call(domain, service, *args, **kwargs):
+        async def _spy_call(registry, domain, service, *args, **kwargs):
             if domain == "notify":
                 notify_calls.append(
                     {"domain": domain, "service": service, "args": args, "kwargs": kwargs}
@@ -90,7 +90,7 @@ else:
                 return None
             return await original_call(domain, service, *args, **kwargs)
 
-        monkeypatch.setattr(hass.services, "async_call", _spy_call)
+        monkeypatch.setattr(type(hass.services), "async_call", _spy_call)
         return notify_calls
 
     def _install_auth_fake(hass, monkeypatch):
