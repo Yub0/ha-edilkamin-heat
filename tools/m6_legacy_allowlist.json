@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "description": "Allowlist M6 gelée des 26 entités/découvertes legacy firmware 2026.11.7 encore retenues. Uniquement des topics de configuration discovery MQTT (homeassistant/<domaine>/.../config). Ne contient volontairement aucun topic */state, aucune commande */set, ni LWT/availability, ni homeassistant/status.",
+  "source": {
+    "registry_snapshot": "ha/v2/backups/20261226-121831-916027/entity_registry_before.json",
+    "firmware_discovery_sources_checked": [
+      "src/Helper.h",
+      "src/SensorDiscovery.h",
+      "src/DiagnosticDiscovery.h",
+      "src/FanDiscovery.h",
+      "src/main.cpp"
+    ],
+    "rule": "entités de registre avec unique_id 322707E4_edilkamin_* non republiées par la découverte du firmware RC1f (2026.12.26-schedRC1f)",
+    "note": "Liste à reconfirmer contre le snapshot MQTT L0 (homeassistant/# et edilkamin/322707E4/#) avant tout clear manuel."
+  },
+  "bridge_id": "322707E4",
+  "count": 26,
+  "forbidden_patterns": [
+    "*/state (tout topic finissant par /state ou contenant /state/)",
+    "edilkamin/<bridge>/schedule/status",
+    "edilkamin/<bridge>/next_action/*",
+    "edilkamin/<bridge>/planner/state",
+    "edilkamin/<bridge>/bridge/availability (LWT)",
+    "edilkamin/<bridge>/bridge/last_seen",
+    "homeassistant/status",
+    "tout topic de commande */set",
+    "tout wildcard MQTT + ou #"
+  ],
+  "topics": [
+    {
+      "topic": "homeassistant/binary_sensor/edilkamin_322707E4_alarm/config",
+      "component": "binary_sensor",
+      "legacy_key": "alarm",
+      "entity_id": "binary_sensor.edilkamin_alarme",
+      "unique_id": "322707E4_edilkamin_alarm"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_alarm_label/config",
+      "component": "sensor",
+      "legacy_key": "alarm_label",
+      "entity_id": "sensor.edilkamin_alarme_en_cours",
+      "unique_id": "322707E4_edilkamin_alarm_label"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_ble_occupancy/config",
+      "component": "sensor",
+      "legacy_key": "ble_occupancy",
+      "entity_id": "sensor.edilkamin_occupation_du_bluetooth",
+      "unique_id": "322707E4_edilkamin_ble_occupancy"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_ble_session/config",
+      "component": "sensor",
+      "legacy_key": "ble_session",
+      "entity_id": "sensor.edilkamin_duree_de_connexion_bluetooth",
+      "unique_id": "322707E4_edilkamin_ble_session"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_counters_raw/config",
+      "component": "sensor",
+      "legacy_key": "counters_raw",
+      "entity_id": "sensor.edilkamin_compteurs_candidats_brut",
+      "unique_id": "322707E4_edilkamin_counters_raw"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_diag_fallback/config",
+      "component": "sensor",
+      "legacy_key": "diag_fallback",
+      "entity_id": "sensor.edilkamin_planning_de_secours",
+      "unique_id": "322707E4_edilkamin_diag_fallback"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_diag_heap_min/config",
+      "component": "sensor",
+      "legacy_key": "diag_heap_min",
+      "entity_id": "sensor.edilkamin_esp32_memoire_libre_minimale",
+      "unique_id": "322707E4_edilkamin_diag_heap_min"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_diag_reset/config",
+      "component": "sensor",
+      "legacy_key": "diag_reset",
+      "entity_id": "sensor.edilkamin_esp32_cause_du_dernier_redemarrage",
+      "unique_id": "322707E4_edilkamin_diag_reset"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_diag_rssi/config",
+      "component": "sensor",
+      "legacy_key": "diag_rssi",
+      "entity_id": "sensor.edilkamin_esp32_signal_wifi",
+      "unique_id": "322707E4_edilkamin_diag_rssi"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_diag_uptime/config",
+      "component": "sensor",
+      "legacy_key": "diag_uptime",
+      "entity_id": "sensor.edilkamin_esp32_duree_de_fonctionnement",
+      "unique_id": "322707E4_edilkamin_diag_uptime"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_diag_writes_failed/config",
+      "component": "sensor",
+      "legacy_key": "diag_writes_failed",
+      "entity_id": "sensor.edilkamin_ecritures_en_echec",
+      "unique_id": "322707E4_edilkamin_diag_writes_failed"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_diag_writes_fixed/config",
+      "component": "sensor",
+      "legacy_key": "diag_writes_fixed",
+      "entity_id": "sensor.edilkamin_ecritures_corrigees",
+      "unique_id": "322707E4_edilkamin_diag_writes_fixed"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_diag_writes_ok/config",
+      "component": "sensor",
+      "legacy_key": "diag_writes_ok",
+      "entity_id": "sensor.edilkamin_ecritures_verifiees",
+      "unique_id": "322707E4_edilkamin_diag_writes_ok"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_ignitions/config",
+      "component": "sensor",
+      "legacy_key": "ignitions",
+      "entity_id": "sensor.edilkamin_nombre_d_allumages",
+      "unique_id": "322707E4_edilkamin_ignitions"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_ip/config",
+      "component": "sensor",
+      "legacy_key": "ip",
+      "entity_id": "sensor.edilkamin_esp32_adresse_ip",
+      "unique_id": "322707E4_edilkamin_ip"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_machine_fan23_raw/config",
+      "component": "sensor",
+      "legacy_key": "machine_fan23_raw",
+      "entity_id": "sensor.edilkamin_ventilation_2_3_reelles_brut",
+      "unique_id": "322707E4_edilkamin_machine_fan23_raw"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_machine_power_raw/config",
+      "component": "sensor",
+      "legacy_key": "machine_power_raw",
+      "entity_id": "sensor.edilkamin_puissance_et_ventilation_1_reelles_brut",
+      "unique_id": "322707E4_edilkamin_machine_power_raw"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_pellet_remaining/config",
+      "component": "sensor",
+      "legacy_key": "pellet_remaining",
+      "entity_id": "sensor.edilkamin_autonomie_granules_brut",
+      "unique_id": "322707E4_edilkamin_pellet_remaining"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_real_fan1/config",
+      "component": "sensor",
+      "legacy_key": "real_fan1",
+      "entity_id": "sensor.edilkamin_ventilation_1_reelle",
+      "unique_id": "322707E4_edilkamin_real_fan1"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_real_fan2/config",
+      "component": "sensor",
+      "legacy_key": "real_fan2",
+      "entity_id": "sensor.edilkamin_ventilation_2_reelle",
+      "unique_id": "322707E4_edilkamin_real_fan2"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_real_power/config",
+      "component": "sensor",
+      "legacy_key": "real_power",
+      "entity_id": "sensor.edilkamin_puissance_reelle",
+      "unique_id": "322707E4_edilkamin_real_power"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_stove_clock_raw/config",
+      "component": "sensor",
+      "legacy_key": "stove_clock_raw",
+      "entity_id": "sensor.edilkamin_horloge_du_poele_brut",
+      "unique_id": "322707E4_edilkamin_stove_clock_raw"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_stove_frame_time/config",
+      "component": "sensor",
+      "legacy_key": "stove_frame_time",
+      "entity_id": "sensor.edilkamin_horodatage_des_trames_du_poele",
+      "unique_id": "322707E4_edilkamin_stove_frame_time"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_total_alarms/config",
+      "component": "sensor",
+      "legacy_key": "total_alarms",
+      "entity_id": "sensor.edilkamin_nombre_d_alarmes",
+      "unique_id": "322707E4_edilkamin_total_alarms"
+    },
+    {
+      "topic": "homeassistant/sensor/edilkamin_322707E4_web_page/config",
+      "component": "sensor",
+      "legacy_key": "web_page",
+      "entity_id": "sensor.edilkamin_page_web",
+      "unique_id": "322707E4_edilkamin_web_page"
+    },
+    {
+      "topic": "homeassistant/text/edilkamin_322707E4_web_password/config",
+      "component": "text",
+      "legacy_key": "web_password",
+      "entity_id": "text.edilkamin_mot_de_passe_de_la_page_web",
+      "unique_id": "322707E4_edilkamin_web_password"
+    }
+  ]
+}

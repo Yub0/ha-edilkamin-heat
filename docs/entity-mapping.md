@@ -76,3 +76,22 @@ stockage, le journal, le coordinator et le gateway sont par entrée (aucun état
 global partagé). Les noms d'entités générés par HA incluent le device ; les
 automatisations doivent cibler les unique_ids (pas les entity_ids) pour rester
 stables.
+
+## M6 — décommissionnement, mapping complet et allowlist 26 legacy
+
+Pour la phase M6 (documentaire, hors ligne, **aucune suppression automatique**),
+le mapping exhaustif v2/legacy → `edilkamin_heat` (entités planner, entités
+propres à l'intégration, 17 helpers / 18 entités, 15 scripts, 17 automatisations,
+26 entités legacy 2026.11.7 sans équivalent, découverte firmware RC1f restante)
+est maintenu dans **`docs/M6_ENTITY_MAPPING.md`**. Le runbook de
+décommissionnement (prérequis 7–14 jours/backup vérifié/restauration testée/
+confirmation explicite, backup/rollback, cutover par capacité, clear manuel des
+26 topics discovery legacy un par un) est dans **`docs/M6_DECOMMISSION.md`**, avec
+l'allowlist gelée `tools/m6_legacy_allowlist.json` et les outils strictement
+hors ligne `tools/m6_audit.py` / `tools/m6_dry_run.py`.
+
+Règles M6 rappelées : ne jamais toucher `*/state`, `schedule/status`,
+`next_action/*`, LWT `bridge/availability`, `homeassistant/status`, `*/set` ni les
+états actifs ; seuls les 26 topics `homeassistant/.../config` de l'allowlist sont
+clearables, un par un, après backup vérifié et en phase M6 manuelle. La discovery
+planner RC1f reste firmware-owned (décision Q11).
