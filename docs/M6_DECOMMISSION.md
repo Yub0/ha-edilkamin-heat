@@ -478,7 +478,8 @@ Formats d'entrée acceptés (JSON, ou sous-ensemble YAML simple pour `.yaml/.yml
 allowlist ou cible hors des 26 discovery config topics est refusée avant
 génération du plan. Le plan ne fait aucune écriture hors `--report`
 explicite `.json` via la garde `write_report` ; un rapport existant n'est
-écrasé qu'avec `--force` et les
+écrasé qu'avec `--force`, toute collision du `--report` résolu avec un fichier
+d'entrée fourni est refusée (`report_path_input_collision`, aucune écriture) et les
 symlinks/traversées/chemins protégés sont refusés. Les commandes manuelles
 (`mosquitto_pub`, API HA) restent des chaînes de rapport
 (`manual_required=true`, `executes_now=false`) jamais exécutées par l'outillage.

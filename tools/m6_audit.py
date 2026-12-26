@@ -57,6 +57,17 @@ def main(argv: Optional[List[str]] = None) -> int:
         sys.stderr.write("m6_audit.py: au moins une source locale (--entities/--states/--topics) est requise\n")
         return m6.EXIT_INPUT
     try:
+        m6.ensure_report_not_input(
+            args.report,
+            (
+                args.entities,
+                args.states,
+                args.topics,
+                args.inventory,
+                args.dashboards,
+                args.allowlist,
+            ),
+        )
         allowlist = m6.load_allowlist(args.allowlist)
         entities = m6.load_entities(args.entities)
         states = m6.load_states(args.states)

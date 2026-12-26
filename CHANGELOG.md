@@ -71,7 +71,8 @@ versioning SemVer. `manifest.json.version` doit correspondre au tag de release.
   `tools/m6_audit.py` / `m6_dry_run.py` (plan manuel uniquement
   `manual_required=true`, `executes_now=false`, garde d'écriture `write_report`
   `--report` explicite + extension `.json` + refus écrasement sans `--force` +
-  chemins protégés/symlinks/traversées refusés), tests `tests/test_m6_scripts.py`
+  collision `--report`/entrée refusée `report_path_input_collision` + chemins
+  protégés/symlinks/traversées refusés), tests `tests/test_m6_scripts.py`
   (+ pentest hors ligne). Aucun clear/suppression/flash en v0.5.0.
 
 ### Corrigé (revue sécurité/UX phase 2, F-01..F-16)

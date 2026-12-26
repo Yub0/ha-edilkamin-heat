@@ -71,6 +71,15 @@ def main(argv: Optional[List[str]] = None) -> int:
         sys.stderr.write("m6_dry_run.py: --min-days doit être >= 1\n")
         return m6.EXIT_INPUT
     try:
+        m6.ensure_report_not_input(
+            args.report,
+            (
+                args.backup_config,
+                args.inventory,
+                args.topics,
+                args.allowlist,
+            ),
+        )
         config = m6.load_json_or_yaml(args.backup_config)
         allowlist = m6.load_allowlist(args.allowlist)
         inventory = m6.load_inventory(args.inventory)

@@ -2323,6 +2323,32 @@ def dumps_report(payload: Mapping[str, Any]) -> str:
 _PROTECTED_REPORT_DIRS = ("tools", "custom_components", ".git")
 
 
+def ensure_report_not_input(
+    report: Optional[Path],
+    inputs: Sequence[Any],
+) -> None:
+    """Refuse a --report path that resolves to any provided input file.
+
+    Compared on resolved paths (relative/absolute/symlink aliases included)
+    before any read or write. Raises ``InputError("report_path_input_collision")``.
+    """
+    if report is None:
+        return
+    try:
+        report_path = Path(report).resolve()
+    except (OSError, RuntimeError) as err:
+        raise InputError("report_path_invalid") from err
+    for item in inputs or ():
+        if item is None:
+            continue
+        try:
+            input_path = Path(item).resolve()
+        except (OSError, RuntimeError):
+            continue
+        if report_path == input_path:
+            raise InputError("report_path_input_collision")
+
+
 def write_report(
     path: Path,
     payload: Mapping[str, Any],

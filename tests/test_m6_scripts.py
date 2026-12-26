@@ -736,3 +736,92 @@ def test_dry_run_invalid_input_returns_4(tmp_path):
     bad.write_text("[]", encoding="utf-8")
     result = _run(DRY_RUN_SCRIPT, "--backup-config", str(bad), cwd=tmp_path)
     assert result.returncode == 4
+
+
+def test_report_input_collision_refused_with_force_audit_and_dry_run(tmp_path):
+    """--report equal to any input file is refused even with --force, no write."""
+    audit_inputs = {
+        "entities": lambda path: _write_json(path, _clean_entities()),
+        "states": lambda path: _write_json(
+            path, {"sensor.edilkamin_heat_autorite": {"state": "esp"}}
+        ),
+        "topics": lambda path: _write_json(path, _clean_topics()),
+        "inventory": lambda path: _write_json(path, _inventory_dict()),
+        "dashboards": lambda path: _write_json(
+            path, [{"id": "map", "url_path": "map"}]
+        ),
+        "allowlist": lambda path: _write_json(
+            path, json.loads(ALLOWLIST_PATH.read_text(encoding="utf-8"))
+        ),
+    }
+    for target in audit_inputs:
+        case_dir = tmp_path / f"audit-{target}"
+        case_dir.mkdir()
+        files = {}
+        for name, writer in audit_inputs.items():
+            path = case_dir / f"{name}.json"
+            writer(path)
+            files[name] = path
+        before = _snapshot_tree(case_dir)
+        report_path = files[target]
+        result = _run(
+            AUDIT_SCRIPT,
+            "--entities",
+            str(files["entities"]),
+            "--states",
+            str(files["states"]),
+            "--topics",
+            str(files["topics"]),
+            "--inventory",
+            str(files["inventory"]),
+            "--dashboards",
+            str(files["dashboards"]),
+            "--allowlist",
+            str(files["allowlist"]),
+            "--report",
+            str(report_path),
+            "--force",
+            cwd=case_dir,
+        )
+        assert result.returncode != 0, (target, result.stdout, result.stderr)
+        assert result.returncode == 4, (target, result.returncode, result.stderr)
+        assert "report_path_input_collision" in result.stderr, (target, result.stderr)
+        assert _snapshot_tree(case_dir) == before, target
+
+    dry_inputs = {
+        "backup_config": lambda path: _write_json(path, _base_attestation()),
+        "inventory": lambda path: _write_json(path, _inventory_dict()),
+        "topics": lambda path: _write_json(path, _clean_topics()),
+        "allowlist": lambda path: _write_json(
+            path, json.loads(ALLOWLIST_PATH.read_text(encoding="utf-8"))
+        ),
+    }
+    for target in dry_inputs:
+        case_dir = tmp_path / f"dry-{target}"
+        case_dir.mkdir()
+        files = {}
+        for name, writer in dry_inputs.items():
+            path = case_dir / f"{name}.json"
+            writer(path)
+            files[name] = path
+        before = _snapshot_tree(case_dir)
+        result = _run(
+            DRY_RUN_SCRIPT,
+            "--backup-config",
+            str(files["backup_config"]),
+            "--inventory",
+            str(files["inventory"]),
+            "--topics",
+            str(files["topics"]),
+            "--allowlist",
+            str(files["allowlist"]),
+            "--report",
+            str(files[target]),
+            "--force",
+            cwd=case_dir,
+        )
+        assert result.returncode != 0, (target, result.stdout, result.stderr)
+        assert result.returncode == 4, (target, result.returncode, result.stderr)
+        assert "report_path_input_collision" in result.stderr, (target, result.stderr)
+        assert _snapshot_tree(case_dir) == before, target
+
