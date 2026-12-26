@@ -106,6 +106,35 @@ n'est pas strictement vrai :
   (`admin.planning.reject.*`) et les messages « Non confirmé — le poêle garde
   l'ancien programme ».
 
+## M5 / consolidation phase 2 (état-aware, verrous honnêtes)
+
+- **Parent état-aware** : en incertain/alarme/safe, seul **Arrêter** est rendu
+  (confirmation 2 temps en incertain) ; en périmé/hors-ligne (y compris LWT
+  `OFFLINE` + heartbeat récent), toutes les actions non-stop sont désactivées
+  avec « Indisponible — utilisez la télécommande » et Arrêter reste
+  actionnable si le pont est en ligne ; les valeurs cible **et** pièce sont
+  masquées (« Information pas à jour ») si `valuesFresh` est faux ou si le
+  capteur pièce est `unknown/unavailable`/périmé ; les extensions contrat
+  (`set_manual`, `enable_program`, `disable_program`) restent désactivées avec
+  raison ; le contact parent configuré (`parent_contact`) remplace le
+  placeholder dans le rappel, sinon repli télécommande.
+- **Admin dynamique** : le bandeau d'en-tête, le titre Sécurité, la ligne
+  Publication et la liste des capacités dépendent de l'état runtime effectif
+  (`admin_actions_enabled`, `admin_planning_enabled`, `auto_ignite` effectif) :
+  « capacité active — 1 seule publication par action confirmée, aucun retry »
+  si actif, « Lecture seule / 0 publish garanti » uniquement en live verrouillé ;
+  une capacité active n'est plus listée verrouillée. La fraîcheur diagnostic
+  n'affiche « Oui » que si `stale === false` ou `fresh === true` explicite
+  (sinon inconnu/non frais). La maintenance affiche l'état réel
+  (`binary_sensor.maintenance`, faux en live verrouillé).
+- **Auto-ignite M5** : toujours verrouillé en live, raison lisible, capacité/U1
+  avec preuve de diagnostic fraîche, kill-switch affiché avec état exact
+  (« demandes futures bloquées ; firmware encore à confirmer » ou « firmware
+  confirmé faux »), firmware actuel vs effectif séparés, aucun contrôle actif
+  ni appel JS `set_auto_ignite`/`auto_ignite:true` (allowlist inchangée).
+- **i18n** : titres de panneaux latéraux localisés selon la langue HA,
+  raison du switch observation localisée, titres/messages admin d'alertes FR/EN.
+
 ## Sécurité et périmètre inchangés
 
 - Flags `parent_actions_enabled` / `admin_actions_enabled` faux par défaut ;

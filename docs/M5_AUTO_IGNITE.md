@@ -33,14 +33,18 @@ Une publication `authority/set` avec `auto_ignite:true` n'est possible que si :
   `g_s3a` + `g_s3` + `u1_resolved` (`GateStatus.auto_ignite_gates_ready()`),
   construites uniquement par le helper de test `m5_unlocked_gates()` ; en
   live `locked_gates()` retourne toujours `False` ;
-- **annonce firmware explicite** : `planner/diag/state` (topic existant, aucun
-  nouvel abonnement MQTT — contrat 18 topics inchangé) doit porter un booléen
-  strict `true` pour `auto_ignite_capability` (alias tolérés :
-  `auto_ignite_capable`, `auto_ignite_supported`, `capabilities.auto_ignite`,
+- **annonce firmware explicite et provenance fraîche** :
+  `planner/diag/state` (topic existant, aucun nouvel abonnement MQTT — contrat
+  18 topics inchangé) doit porter un booléen strict `true` pour
+  `auto_ignite_capability` (alias tolérés : `auto_ignite_capable`,
+  `auto_ignite_supported`, `capabilities.auto_ignite`,
   `capabilities.auto_ignite_allowed`) **et** pour U1 (`u1_resolved`, alias
   `planner_u12_resolved`, `u12_resolved`, `u1_12_resolved`, `u1.resolved`).
-  Absent/faux/non booléen ⇒ verrouillé (`firmware_capability_missing` /
-  `u1_unresolved`) ;
+  En plus du heartbeat, le diagnostic doit prouver sa fraîcheur/provenance :
+  timestamp ISO à offset (`diag_at`/`at`/`updated_at`/`timestamp`) âgé de
+  ≤120 s et marqueur firmware `schedRC` (`firmware_version`/`fw_version` ou
+  version configurée) ; absent/malformé/périmé/ancien ⇒ verrouillé
+  (`firmware_diag_unverified`, `firmware_capability_missing`, `u1_unresolved`) ;
 - **flag dédié** `auto_ignite=True` (accepté par `validate_flags` seulement
   avec gates M5 prêtes en test ; `from_options` le clampe faux sinon) ;
   `auto_ignite_kill_switch` doit être faux ;
@@ -92,16 +96,23 @@ un succès.
 
 ## 4. `set_auto_ignite(false)` et kill-switch
 
-- **`set_auto_ignite(false)`** hors kill-switch : **no-op local** (journal
-  `auto_ignite_locked_noop`, 0 publish, 0 écriture). En live c'est toujours le
-  cas.
+- **`set_auto_ignite(false)`** hors kill-switch : **refus explicite**
+  `noop_local_firmware_unchanged` (journal `auto_ignite_locked_noop`, 0
+  publish, firmware inchangé ; jamais un succès no-op ambigu). En live c'est
+  toujours le cas.
 - **Kill-switch local admin explicite** : flag `auto_ignite_kill_switch`
   (défaut `false`), modifiable uniquement par le service admin local strict
   `set_capability_flags` (`context.user_id` + `is_admin`, options locales de
   l'entrée, journal `auto_ignite_kill_switch_engaged`/`_released`, 0 publish).
-  - engagé ⇒ force `auto_ignite=False` (flag et `effective_auto_ignite`),
-    bloque toute demande `true` avec `auto_ignite_kill_switch_active` ;
-  - en live/défaut, sous gates non levées : 0 publish garanti ;
+  - engagé ⇒ bloque toute demande future `true` avec
+    `auto_ignite_kill_switch_active` et garde le flag effectif local faux ;
+    le firmware actuel (`authority/state.auto_ignite`) est exposé séparément :
+    jamais « forcé faux » sans preuve fraîche `authority/state.auto_ignite ===
+    false` (`kill_switch_state = active_firmware_confirmed_false` seulement
+    dans ce cas, sinon `active_firmware_unconfirmed`) ;
+  - en live/défaut, sous gates non levées : 0 publish garanti et
+    `set_auto_ignite(false)` renvoie le refus explicite
+    `noop_local_firmware_unchanged` (firmware encore à confirmer) ;
   - **sous gates M5 de test uniquement**, `set_auto_ignite(false)` avec
     `confirmed=true` peut publier **une seule fois** `authority/set` avec
     `auto_ignite:false` (confirmation requise, corrélée, timeout incertain
@@ -123,14 +134,22 @@ d'allumages/jour, plafonné à **1/jour**, affiché en lecture seule
 
 ## 6. Observabilité (lecture seule)
 
-- Capteur `auto_ignite` : `locked`, `lock_reason`, `m0_forced_off`,
-  `firmware_capability`, `auto_ignite_capability`, `u1_resolved`,
-  `kill_switch_active`, `effective_auto_ignite`, compteur du jour, plafond 1,
-  `no_retry`, `read_only`.
+- Capteur `auto_ignite` : état natif = **effectif autorisé** seulement
+  (`on` uniquement si gates+flag+capability/U1 fraîches+observe=false+kill
+  inactif+snapshot frais) ; attributs séparés `current_firmware_auto_ignite`
+  (brut, avec `current_firmware_auto_ignite_fresh`/`_stale`),
+  `firmware_auto_ignite_confirmed_false`, `kill_switch_state`,
+  `kill_switch_active`, `effective_auto_ignite`, `diag_fresh`/`diag_provenance`/
+  `diag_age_s`, `firmware_capability`, `u1_resolved`, `locked`, `lock_reason`,
+  `m0_forced_off` conditionné (live verrouillé sans preuve contraire et kill
+  inactif), compteur du jour, plafond 1, `no_retry`, `read_only`.
 - Diagnostics : section `auto_ignite` (verrou/raison, gates, flag,
-  kill-switch, capability/U1, auto_ignite firmware courant, effectif,
-  compteur/plafond, aucun allumage immédiat/rétroactif, no_retry, read_only) +
-  `locked_capabilities.auto_ignite` conservé (live : `auto_ignite_locked`).
+  kill-switch exact, capability/U1 + provenance fraîche, firmware actuel vs
+  effectif, dernier refus, compteur/plafond, aucun allumage immédiat/rétroactif,
+  no_retry, read_only) + `locked_capabilities.auto_ignite` conservé (live :
+  `auto_ignite_locked`). Repair informatif admin `auto_ignite_u1_unresolved`
+  créé sans bruit lorsqu'une demande a été refusée pour U1 non résolu / rejet
+  firmware, supprimé après succès ou résolution.
 - Journal borné 200 / `recent_commands` borné 50 ; jamais de payload brut.
 
 ## 7. Limites / non-périmètre
@@ -143,5 +162,6 @@ d'allumages/jour, plafonné à **1/jour**, affiché en lecture seule
   l'intégration reste verrouillée par construction.
 - `rejected:u1_unresolved` suppose le correctif firmware P0 n°4 côté firmware
   (autre sous-agent) ; l'intégration ne compense jamais un refus firmware.
-- M6 (décommission v2/legacy) reste hors périmètre de cette livraison ; voir
-  les documents M6 dédiés. Aucune action destructive (INV-11).
+- M6 (décommission v2/legacy) est préparé **hors ligne uniquement**
+  (`docs/M6_DECOMMISSION.md`, `docs/M6_ENTITY_MAPPING.md`, `tools/m6_*`,
+  `tests/test_m6_scripts.py`) ; aucune action destructive (INV-11).

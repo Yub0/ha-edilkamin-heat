@@ -8,9 +8,11 @@ set_capability_flags:
     safe_reset_admin) are refused with capability_locked_until_m3, deadman is
     out of scope (capability_deferred_deadman), and auto_ignite=true is refused
     with auto_ignite_locked unless test-only M5 gates are ready (never live).
-    auto_ignite_kill_switch is a local admin emergency flag: it forces
-    auto_ignite=false and blocks any auto_ignite=true request; it never
-    publishes MQTT.
+    auto_ignite_kill_switch is a local admin emergency flag: it blocks any
+    future auto_ignite=true request and keeps the local effective flag false;
+    it never claims the firmware is false without a fresh authority/state
+    proof and never publishes MQTT (real deactivation requires M5 test gates +
+    confirmed=true authority/set auto_ignite=false).
   fields:
     config_entry_id:
       name: Config entry ID
@@ -75,8 +77,10 @@ set_capability_flags:
     auto_ignite_kill_switch:
       name: Auto ignite kill-switch
       description: >-
-        Local admin emergency kill-switch: forces auto_ignite=false, blocks any
-        auto_ignite=true request and is journalised. 0 publish in live.
+        Local admin emergency kill-switch: blocks future auto_ignite=true
+        commands, keeps local effective false, journalises; firmware state is
+        reported separately (never claimed false without fresh proof). 0 publish
+        in live.
       required: false
       selector:
         boolean:
@@ -487,9 +491,12 @@ set_auto_ignite:
     auto_ignite capability and U1 explicitly announced, and kill-switch
     inactive. A single authority/set qos=0 retain=false payload <=96 bytes is
     published max, no retry. Firmware rejected:u1_unresolved is mapped to a
-    clear FR/EN refusal and never a success. false is a local no-op except the
-    kill-switch (under M5 test gates and confirmed=true, a single
-    authority/set auto_ignite=false deactivation may be published; never live).
+    clear FR/EN refusal and never a success. false without kill-switch returns
+    an explicit refusal (noop_local_firmware_unchanged, firmware unchanged, 0
+    publish); under M5 test gates and confirmed=true with kill-switch active a
+    single authority/set auto_ignite=false deactivation may be published (never
+    live). Diagnostic provenance (timestamp, firmware marker, max age 120 s) is
+    required in addition to heartbeat freshness (firmware_diag_unverified).
     Enabling never triggers an immediate or retroactive ignition; the firmware
     ignition counter stays <= 1/day (read-only).
   fields:
@@ -508,8 +515,9 @@ set_auto_ignite:
     auto_ignite:
       name: Auto ignite
       description: >-
-        true refused live (auto_ignite_locked); false local no-op except
-        kill-switch deactivation under M5 test gates.
+        true refused live (auto_ignite_locked); false explicit refusal
+        noop_local_firmware_unchanged except kill-switch deactivation under M5
+        test gates.
       required: false
       selector:
         boolean:

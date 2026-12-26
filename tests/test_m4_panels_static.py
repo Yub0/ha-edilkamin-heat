@@ -182,6 +182,7 @@ class PanelSpecsM4Test(unittest.TestCase):
                     "parent_actions_enabled",
                     "admin_actions_enabled",
                     "admin_planning_enabled",
+                    "parent_contact",
                 },
             )
             self.assertIs(spec["config"]["parent_actions_enabled"], False)

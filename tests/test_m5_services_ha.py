@@ -109,6 +109,9 @@ else:
             "auto_ignite_kill_switch": False,
             "auto_ignite_current": False,
             "ignition_count_today": 0,
+            "diag_fresh": True,
+            "diag_provenance": "ok",
+            "firmware_supported": True,
         }
         snap.update(overrides)
         return snap
@@ -195,18 +198,20 @@ else:
                         {"config_entry_id": entry.entry_id, "confirmed": True, **payload},
                         user_id="admin-1",
                     )
-            # false is a local no-op in live (0 publish).
+            # false is an explicit local refusal in live (0 publish, never ambiguous success).
             for payload in (
                 {"auto_ignite": False},
                 {"enabled": False},
                 {"value": False},
             ):
-                await _call(
-                    hass,
-                    "set_auto_ignite",
-                    {"config_entry_id": entry.entry_id, **payload},
-                    user_id="admin-1",
-                )
+                with pytest.raises(ServiceValidationError) as excinfo:
+                    await _call(
+                        hass,
+                        "set_auto_ignite",
+                        {"config_entry_id": entry.entry_id, **payload},
+                        user_id="admin-1",
+                    )
+                self.assertIn("noop_local_firmware_unchanged", str(excinfo.value))
             await hass.async_block_till_done()
             self.assertEqual(calls, [])
             self.assertEqual(fake.publish_calls, [])
@@ -273,13 +278,15 @@ else:
                     user_id="admin-1",
                 )
             self.assertIn("auto_ignite_kill_switch_active", str(excinfo.value))
-            # false with kill-switch in live stays local 0 publish.
-            await _call(
-                hass,
-                "set_auto_ignite",
-                {"config_entry_id": entry.entry_id, "auto_ignite": False, "confirmed": True},
-                user_id="admin-1",
-            )
+            # false with kill-switch in live stays local 0 publish (explicit refusal).
+            with pytest.raises(ServiceValidationError) as excinfo:
+                await _call(
+                    hass,
+                    "set_auto_ignite",
+                    {"config_entry_id": entry.entry_id, "auto_ignite": False, "confirmed": True},
+                    user_id="admin-1",
+                )
+            self.assertIn("noop_local_firmware_unchanged", str(excinfo.value))
             await hass.async_block_till_done()
             self.assertEqual(calls, [])
             self.assertEqual(calls2, [])
@@ -509,6 +516,8 @@ else:
                         "auto_ignite_capability": True,
                         "u1_resolved": True,
                         "double_writer_count": 0,
+                        "diag_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+                        "firmware_version": "2026.12.26-schedRC1f",
                     }
                 ),
             )

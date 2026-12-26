@@ -209,22 +209,53 @@ class DraftDivergentBinarySensor(EdilkaminBinarySensor):
 
 
 class MaintenanceBinarySensor(EdilkaminBinarySensor):
-    """Maintenance mode is not configurable in M0."""
+    """Local admin maintenance mode, reflected only when gates/flags allow it."""
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     def __init__(self, coordinator, config_entry):
         super().__init__(coordinator, config_entry, "maintenance")
 
+    def _allowed(self) -> bool:
+        runtime = getattr(self._config_entry, "runtime_data", None)
+        gates = getattr(runtime, "gates", None) if runtime is not None else None
+        flags = getattr(runtime, "flags", None) if runtime is not None else None
+        m3_ready = False
+        if gates is not None:
+            method = getattr(gates, "m3_actions_ready", None)
+            if callable(method):
+                try:
+                    m3_ready = method() is True
+                except Exception:  # pragma: no cover - defensive
+                    m3_ready = False
+        observe = bool(getattr(flags, "observe", True)) if flags is not None else True
+        return bool(m3_ready and not observe)
+
     @property
     def is_on(self) -> bool:
-        return False
+        if not self._allowed():
+            return False
+        return bool(getattr(self.coordinator, "maintenance_mode", False) is True)
 
     @property
     def extra_state_attributes(self) -> Dict[str, Any]:
+        allowed = self._allowed()
+        enabled = self.is_on
+        reason = (
+            "maintenance_enabled"
+            if enabled
+            else "maintenance_disabled"
+            if allowed
+            else "maintenance_locked"
+        )
         return _merge_attrs(
             super().extra_state_attributes,
-            {"maintenance_mode_available": False, "reason": "maintenance_not_in_m0"},
+            {
+                "maintenance_mode_available": allowed,
+                "local_only": True,
+                "affects_stop": False,
+                "reason": reason,
+            },
         )
 
 

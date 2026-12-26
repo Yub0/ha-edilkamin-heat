@@ -1,7 +1,7 @@
 # Runbook M6 — décommissionnement HA v2 / legacy / allowlist
 
 **Statut** : préparation documentaire et outillage **strictement hors ligne**
-(v0.4.2, 2026-12-26). **Aucune action live n'est exécutée par ce dépôt** : aucun
+(v0.5.0, 2026-12-26, préparation M6 livrée avec M5). **Aucune action live n'est exécutée par ce dépôt** : aucun
 appel Home Assistant, aucun publish/clear MQTT, aucune suppression, aucun flash,
 aucun changement d'autorité, d'options ou de NVS. La phase M6 reste **future et
 manuelle**, uniquement après les prérequis ci-dessous.
@@ -326,7 +326,7 @@ autorité ESP inchangée.
 | Registre entités / devices | `entity_registry` complet, `device_registry`, mapping automation config id → entity_id | Comptes, entités 26 legacy identifiées |
 | Snapshot MQTT retenus | `homeassistant/#` et `edilkamin/322707E4/#` avec `topic`, `payload`, `retain`, `qos` ; inclure les 26 topics legacy + états protégés | JSON valide, SHA-256, liste 26 |
 | Firmware planning/NVS (lecture seule) | payload retenu `schedule/state`, `authority/state`, `planner/state` ; copie du `schedule.json`/NVS **en lecture seule** si outil existant, **sans reset** ; notes U1/gates | Comparaison hash `c32cac64`, pas d'écriture |
-| Build-info / SHA firmware | `webflash-esp32dev/build-info.json` (RC1f `2026.12.26-schedRC1f`, commit `ef17050…`, `dirty=false`, SHA-256 binaires/sources), version intégration `manifest.json` 0.4.2, commit intégration | SHA-256 vérifiés, `dirty=false` |
+| Build-info / SHA firmware | `webflash-esp32dev/build-info.json` (RC1f `2026.12.26-schedRC1f`, commit `ef17050…`, `dirty=false`, SHA-256 binaires/sources), version intégration `manifest.json` 0.5.0, commit intégration | SHA-256 vérifiés, `dirty=false` |
 | Config attestation | fichier §2.1 + journal des décisions | Relu par `m6_dry_run.py` |
 
 - Archive et manifeste conservés **hors ligne** ; aucun secret/téléphone/token ne
@@ -354,7 +354,8 @@ autorité ESP inchangée.
 **Rollback par capacité** : remettre le flag à `false` (reload d'entrée) et
 réactiver uniquement la capacité v2 homologue depuis le backup (même règle : une
 seule active). Capacités : `alerts`, `parent_actions`, `admin_planning`,
-`safe_reset_admin`, `deadman` (différé), `auto_ignite` (M5 gaté).
+`safe_reset_admin`, `deadman` (différé), `auto_ignite` (M5 gaté hors ligne,
+live verrouillé).
 
 **Après clear des 26 topics legacy** : le rollback ne nécessite pas de
 re-publier ces découvertes obsolètes ; si nécessaire, les payloads sauvegardés
@@ -396,7 +397,7 @@ dépôt) :
 
 | Automatique / hors ligne (ce dépôt, 0 réseau) | Strictement manuel / gaté (jamais exécuté par ce dépôt) |
 |---|---|
-| `tools/m6_audit.py` : lit exports locaux (registre, états, topics, inventaire, dashboards), détecte legacy v2/26, collisions, topics hors allowlist/interdits, diff mapping ; écrit seulement `--report` | Toute action HA live : UI/API, suppression helpers/scripts/automatisations/dashboards, reload/restart |
+| `tools/m6_audit.py` : lit exports locaux (registre, états, topics, inventaire, dashboards), détecte legacy v2/26, collisions, topics hors allowlist/interdits, diff mapping ; écrit seulement `--report` explicite `.json` (écrasement refusé sans `--force`, symlinks/traversées/chemins protégés refusés) | Toute action HA live : UI/API, suppression helpers/scripts/automatisations/dashboards, reload/restart |
 | `tools/m6_dry_run.py` : lit attestation + inventaire + allowlist + snapshot ; **refuse** si prérequis manquants ; produit un plan JSON `manual_required=true`, `executes_now=false`, clear allowlist un par un avec commande modèle | Tout clear MQTT (`mosquitto_pub`), audit broker, snapshot MQTT live |
 | Tests `tests/test_m6_scripts.py` : pytest offline, scan statique 0 réseau/import HA, refus prérequis, garde-fou topics interdits, plan sans écriture hors rapport | Backup live, test de restauration, vérifications registre/entités, confirmation utilisateur datée |
 | `docs/M6_*.md`, `tools/m6_legacy_allowlist.json` : runbook, mapping, allowlist gelée | Activation/désactivation de flags/capacités, tests de rollback, observation 7 jours |
@@ -475,7 +476,13 @@ Formats d'entrée acceptés (JSON, ou sous-ensemble YAML simple pour `.yaml/.yml
 `*/state`, `schedule/status`, `next_action/*`, `bridge/availability` (LWT),
 `bridge/last_seen`, `homeassistant/status`, `*/set`, ni wildcard ; toute
 allowlist ou cible hors des 26 discovery config topics est refusée avant
-génération du plan. Le plan ne fait aucune écriture hors `--report`.
+génération du plan. Le plan ne fait aucune écriture hors `--report`
+explicite `.json` via la garde `write_report` ; un rapport existant n'est
+écrasé qu'avec `--force` et les
+symlinks/traversées/chemins protégés sont refusés. Les commandes manuelles
+(`mosquitto_pub`, API HA) restent des chaînes de rapport
+(`manual_required=true`, `executes_now=false`) jamais exécutées par l'outillage.
+Tests : `tests/test_m6_scripts.py` (+ tests pentest offline).
 
 ---
 

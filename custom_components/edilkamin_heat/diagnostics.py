@@ -131,11 +131,22 @@ def _build_entry_diagnostics(entry: ConfigEntry) -> Dict[str, Any]:
                 "gates_ready": False,
                 "flag": False,
                 "kill_switch_active": False,
+                "kill_switch_state": "inactive",
+                "kill_switch_firmware_confirmed_false": False,
                 "observe": True,
+                "diag_fresh": False,
+                "diag_provenance": "runtime_not_loaded",
+                "diag_age_s": None,
+                "firmware_version_supported": False,
                 "firmware_capability": False,
                 "auto_ignite_capability": False,
+                "firmware_capability_announced": False,
                 "u1_resolved": False,
+                "u1_resolved_announced": False,
                 "current_firmware_auto_ignite": None,
+                "current_firmware_auto_ignite_fresh": False,
+                "current_firmware_auto_ignite_stale": True,
+                "firmware_auto_ignite_confirmed_false": False,
                 "effective_auto_ignite": False,
                 "ignition_count_today": None,
                 "max_ignitions_per_day": MAX_IGNITIONS_PER_DAY,
@@ -337,8 +348,18 @@ def _build_entry_diagnostics(entry: ConfigEntry) -> Dict[str, Any]:
     # M5 auto_ignite read-only view: gates, firmware capability/U1, flag,
     # kill-switch, lock reasons and the read-only daily counter. No secret.
     diag_state_auto = coordinator.store.json_value("planner/diag/state") or {}
+    clock = getattr(coordinator, "_clock", None)
+    try:
+        now_auto = clock() if callable(clock) else None
+    except Exception:  # pragma: no cover - defensive
+        now_auto = None
     auto_view = auto_ignite_diagnostic_view(
-        gates, runtime.flags, command_snapshot, diag_state_auto
+        gates,
+        runtime.flags,
+        command_snapshot,
+        diag_state_auto,
+        now=now_auto,
+        firmware_version=getattr(coordinator, "firmware_version", None),
     )
     try:
         m5_gates_ready = bool(gates.auto_ignite_gates_ready())
@@ -351,15 +372,45 @@ def _build_entry_diagnostics(entry: ConfigEntry) -> Dict[str, Any]:
         "gates_ready": m5_gates_ready,
         "flag": bool(auto_view.get("flag", False)),
         "kill_switch_active": bool(auto_view.get("kill_switch_active", False)),
+        "kill_switch_state": auto_view.get("kill_switch_state"),
+        "kill_switch_firmware_confirmed_false": bool(
+            auto_view.get("kill_switch_firmware_confirmed_false", False)
+        ),
         "observe": bool(auto_view.get("observe", True)),
+        "diag_fresh": bool(auto_view.get("diag_fresh", False)),
+        "diag_provenance": auto_view.get("diag_provenance"),
+        "diag_age_s": auto_view.get("diag_age_s"),
+        "firmware_version_supported": bool(
+            auto_view.get("firmware_version_supported", False)
+        ),
         "firmware_capability": bool(auto_view.get("firmware_capability", False)),
         "auto_ignite_capability": bool(
             auto_view.get("auto_ignite_capability", False)
         ),
+        "firmware_capability_announced": bool(
+            auto_view.get("firmware_capability_announced", False)
+        ),
         "u1_resolved": bool(auto_view.get("u1_resolved", False)),
-        "current_firmware_auto_ignite": auto_view.get("current_auto_ignite"),
+        "u1_resolved_announced": bool(
+            auto_view.get("u1_resolved_announced", False)
+        ),
+        "current_firmware_auto_ignite": auto_view.get(
+            "current_firmware_auto_ignite"
+        ),
+        "current_firmware_auto_ignite_fresh": bool(
+            auto_view.get("current_firmware_auto_ignite_fresh", False)
+        ),
+        "current_firmware_auto_ignite_stale": bool(
+            auto_view.get("current_firmware_auto_ignite_stale", True)
+        ),
+        "firmware_auto_ignite_confirmed_false": bool(
+            auto_view.get("firmware_auto_ignite_confirmed_false", False)
+        ),
         "effective_auto_ignite": bool(
             auto_view.get("effective_auto_ignite", False)
+        ),
+        "last_refusal_reason": getattr(
+            coordinator, "auto_ignite_last_refusal_reason", None
         ),
         "ignition_count_today": auto_view.get("ignition_count_today"),
         "max_ignitions_per_day": MAX_IGNITIONS_PER_DAY,

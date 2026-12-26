@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import json
 import time
 from collections import deque
 from dataclasses import dataclass
@@ -150,6 +151,7 @@ class CommandGateway:
         sleep: Optional[Callable[[float], Any]] = None,
         state_listener: Optional[Callable[[Dict[str, Any]], Any]] = None,
     ) -> None:
+        self._gates_explicit = gates is not None
         self.gates: GateStatus = gates if gates is not None else locked_gates()
         if flags is None:
             self.flags = default_flags()
@@ -311,6 +313,12 @@ class CommandGateway:
         if bool(getattr(self.flags, "auto_ignite", False)):
             return self._refuse(suffix, "auto_ignite_locked")
 
+        # Defense in depth (F-13): when gates are explicitly wired (production
+        # always passes locked_gates()), the legacy low-level helper must not
+        # bypass locked/M3/M4 gates. M5 is never routed through async_send.
+        if self._gates_explicit and not self._gates_m5_ready():
+            return self._refuse(suffix, "capability_locked_until_gates")
+
         if payload is None:
             return self._refuse(suffix, "empty_payload")
         if isinstance(payload, bytes):
@@ -325,6 +333,19 @@ class CommandGateway:
 
         if self._requests_auto_ignite(text_payload):
             return self._refuse(suffix, "auto_ignite_locked")
+
+        # M5 is never routed through this legacy low-level M0 helper: refuse any
+        # non-strict-false auto_ignite field (including falsey non-booleans)
+        # and any explicit set_auto_ignite action payload.
+        try:
+            parsed_auto = json.loads(text_payload)
+        except (ValueError, TypeError, RecursionError):
+            parsed_auto = None
+        if isinstance(parsed_auto, dict):
+            if parsed_auto.get("action") == "set_auto_ignite":
+                return self._refuse(suffix, "auto_ignite_locked")
+            if "auto_ignite" in parsed_auto and parsed_auto.get("auto_ignite") is not False:
+                return self._refuse(suffix, "auto_ignite_locked")
 
         if not text_payload.strip():
             return self._refuse(suffix, "empty_payload")
@@ -559,8 +580,16 @@ class CommandGateway:
         if action == "set_authority":
             if keys - {"mode", "authority_mode", "auto_ignite"}:
                 return "invalid_params", None
-            if params.get("auto_ignite"):
-                return "auto_ignite_locked", None
+            if "auto_ignite" in params:
+                auto_value = params.get("auto_ignite")
+                if auto_value is False:
+                    pass
+                elif auto_value is True or bool(auto_value):
+                    return "auto_ignite_locked", None
+                else:
+                    # Strict boolean required even for falsey non-booleans
+                    # (0, "", None, [], ...): never silently coerced to false.
+                    return "invalid_params", None
             mode = params.get("mode")
             if mode is None:
                 mode = params.get("authority_mode")
@@ -621,41 +650,24 @@ class CommandGateway:
             return planner.strip().lower()
         return ""
 
-    def _complete_auto_ignite_noop(
+    def _refuse_auto_ignite_noop(
         self,
         command_id: str,
         action: str,
         role: str,
         record: Dict[str, Any],
     ) -> GatewayResult:
-        """Local no-op for ``set_auto_ignite(false)`` outside the kill-switch.
+        """Explicit refusal for ``set_auto_ignite(false)`` without kill-switch.
 
-        Never calls the publisher and never mutates any firmware state.
+        Never calls the publisher and never mutates firmware state; never
+        reports an ambiguous success while the firmware may still be true.
         """
-        record["status"] = "noop"
-        record["reason"] = "noop_local"
-        record["confirmed"] = False
-        record["uncertain"] = False
-        self._append_journal(
-            {
-                "ts": self._now_epoch(),
-                "event": "auto_ignite_noop_local",
-                "id": command_id,
-                "action": action,
-                "role": role,
-                "reason": "noop_local",
-            }
-        )
-        return GatewayResult(
-            ok=True,
-            reason="noop_local",
-            published=False,
-            id=command_id,
-            action=action,
-            status="noop",
-            confirmed=False,
-            uncertain=False,
-            role=role,
+        return self._refuse_command(
+            action,
+            role,
+            "noop_local_firmware_unchanged",
+            command_id,
+            record=record,
         )
 
     async def async_execute(
@@ -776,7 +788,7 @@ class CommandGateway:
             auto_ignite_requested = normalized.get("auto_ignite") is True
             kill_switch = self._auto_ignite_kill_switch(snap)
             if auto_ignite_requested is False and not kill_switch:
-                return self._complete_auto_ignite_noop(
+                return self._refuse_auto_ignite_noop(
                     command_id, action, role, record
                 )
             if auto_ignite_requested is True:
@@ -784,6 +796,11 @@ class CommandGateway:
                     return refuse("auto_ignite_kill_switch_active")
                 if not bool(getattr(self.flags, "auto_ignite", False)):
                     return refuse("capability_disabled:auto_ignite")
+                if (
+                    snap.get("diag_fresh") is not True
+                    or snap.get("diag_provenance") != "ok"
+                ):
+                    return refuse("firmware_diag_unverified")
                 if snap.get("u1_resolved") is not True:
                     return refuse("u1_unresolved")
                 if snap.get("auto_ignite_capability") is not True:
@@ -819,6 +836,15 @@ class CommandGateway:
         if self.uncertain_locked:
             effective_snap["uncertain"] = True
         needed_confirmation = requires_confirmation(action, effective_snap)
+        # INV-6 stop barrier: a system/automation stop is always the safe
+        # direction. The firmware confirm token only exists for admin/parent;
+        # ROLE_SYSTEM + stop in uncertain is therefore allowed without token.
+        if (
+            action == "stop"
+            and role == ROLE_SYSTEM
+            and snapshot_uncertain(effective_snap)
+        ):
+            needed_confirmation = False
         explicit_confirmation = confirmed is True
         if needed_confirmation and not explicit_confirmation:
             return refuse("confirm_required")

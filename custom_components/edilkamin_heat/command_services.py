@@ -738,27 +738,42 @@ async def _handle_auto_ignite(
                 m5_ready = False
 
     if requested is False and not kill_switch:
-        # Local no-op outside the kill-switch: never publishes.
+        # Explicit refusal: never an ambiguous success while firmware may be true.
         _coordinator_event(
             coordinator,
             "auto_ignite_locked_noop",
             action=SERVICE_SET_AUTO_IGNITE,
             role=ROLE_ADMIN,
             user_id=user_id,
-            reason="noop_local",
+            reason="noop_local_firmware_unchanged",
         )
-        return
+        language = getattr(getattr(hass, "config", None), "language", "fr") or "fr"
+        raise ServiceValidationError(
+            "command_refused:noop_local_firmware_unchanged: {message}".format(
+                message=auto_ignite_refusal_message(
+                    "noop_local_firmware_unchanged", language
+                )
+            )
+        )
     if requested is False and kill_switch and not m5_ready:
-        # Live/default: kill-switch forces auto_ignite=false locally, 0 publish.
+        # Live/default: kill-switch keeps future commands blocked, 0 publish;
+        # firmware remains unconfirmed (never claim forced false without proof).
         _coordinator_event(
             coordinator,
             "auto_ignite_kill_switch_local",
             action=SERVICE_SET_AUTO_IGNITE,
             role=ROLE_ADMIN,
             user_id=user_id,
-            reason="noop_local",
+            reason="noop_local_firmware_unchanged",
         )
-        return
+        language = getattr(getattr(hass, "config", None), "language", "fr") or "fr"
+        raise ServiceValidationError(
+            "command_refused:noop_local_firmware_unchanged: {message}".format(
+                message=auto_ignite_refusal_message(
+                    "noop_local_firmware_unchanged", language
+                )
+            )
+        )
 
     snapshot: Dict[str, Any] = {}
     if coordinator is not None:
@@ -797,6 +812,10 @@ async def _handle_auto_ignite(
             user_id=user_id,
             firmware_status=getattr(result, "firmware_status", None),
         )
+        if coordinator is not None:
+            notifier = getattr(coordinator, "note_auto_ignite_refusal", None)
+            if callable(notifier):
+                notifier(reason)
         language = getattr(getattr(hass, "config", None), "language", "fr") or "fr"
         message = auto_ignite_refusal_message(reason, language)
         raise ServiceValidationError(
@@ -804,6 +823,10 @@ async def _handle_auto_ignite(
                 reason=reason, message=message
             )
         )
+    if coordinator is not None:
+        notifier = getattr(coordinator, "note_auto_ignite_refusal", None)
+        if callable(notifier):
+            notifier(None)
     if requested is False:
         _coordinator_event(
             coordinator,

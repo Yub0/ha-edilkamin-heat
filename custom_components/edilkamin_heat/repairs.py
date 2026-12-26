@@ -8,7 +8,9 @@ Issues covered (5):
 * ``contract_incompatible`` -- MQTT contract missing/incompatible;
 * ``clock_invalid_persistent`` -- persistent invalid/stale stove clock;
 * ``setup_error`` -- entry setup/runtime error;
-* ``discovery_conflict`` -- legacy/discovery entities still coexisting (info).
+* ``discovery_conflict`` -- legacy/discovery entities still coexisting (info);
+* ``auto_ignite_u1_unresolved`` -- informative admin notice when an
+  auto_ignite request was refused because U1 is unresolved (info).
 
 Creation and deletion are idempotent and driven by the full decision set; no
 repair flow is provided (simple non-fixable issues, HA 2026.12 compatible, no
@@ -32,6 +34,7 @@ ISSUE_KEYS: Tuple[str, ...] = (
     "clock_invalid_persistent",
     "setup_error",
     "discovery_conflict",
+    "auto_ignite_u1_unresolved",
 )
 
 #: Default persistent invalid-clock threshold (30 min, aligned with v2).
@@ -195,6 +198,19 @@ def has_discovery_conflict(snapshot: Mapping[str, Any]) -> bool:
     return False
 
 
+def has_auto_ignite_u1_unresolved(snapshot: Mapping[str, Any]) -> bool:
+    """Return True when an auto_ignite request was refused for unresolved U1."""
+    if not isinstance(snapshot, Mapping):
+        return False
+    if snapshot.get("auto_ignite_u1_unresolved") is True:
+        return True
+    reason = snapshot.get("auto_ignite_last_refusal_reason")
+    return isinstance(reason, str) and reason.strip() in (
+        "u1_unresolved",
+        "rejected:u1_unresolved",
+    )
+
+
 def compute_repair_decisions(
     bridge_id: str,
     snapshot: Mapping[str, Any],
@@ -263,6 +279,21 @@ def compute_repair_decisions(
                 translation_key="discovery_conflict",
                 severity="info",
                 data={},
+            )
+        )
+    if has_auto_ignite_u1_unresolved(snapshot):
+        issues.append(
+            RepairIssue(
+                key="auto_ignite_u1_unresolved",
+                issue_id=issue_id_for(bridge_id, "auto_ignite_u1_unresolved"),
+                translation_key="auto_ignite_u1_unresolved",
+                severity="info",
+                data={
+                    "reason": str(
+                        snapshot.get("auto_ignite_last_refusal_reason")
+                        or "u1_unresolved"
+                    )[:80]
+                },
             )
         )
     return issues
@@ -368,6 +399,7 @@ __all__ = [
     "RepairIssue",
     "async_delete_bridge_issues",
     "async_sync_repairs",
+    "has_auto_ignite_u1_unresolved",
     "compute_repair_decisions",
     "evaluate_repairs",
     "has_discovery_conflict",

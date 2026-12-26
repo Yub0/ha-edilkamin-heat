@@ -22,6 +22,7 @@ EXPECTED_ISSUES = {
     "clock_invalid_persistent",
     "setup_error",
     "discovery_conflict",
+    "auto_ignite_u1_unresolved",
 }
 
 
@@ -33,13 +34,15 @@ def _all_issues_snapshot():
         "time_valid": "OFF",
         "setup_error": "load_failed",
         "discovery_conflict": True,
+        "auto_ignite_last_refusal_reason": "rejected:u1_unresolved",
+        "auto_ignite_u1_unresolved": True,
     }
 
 
 class FirmwareDecisionTest(unittest.TestCase):
-    def test_issue_keys_exact_5(self):
+    def test_issue_keys_exact_6(self):
         self.assertEqual(set(repairs.ISSUE_KEYS), EXPECTED_ISSUES)
-        self.assertEqual(len(repairs.ISSUE_KEYS), 5)
+        self.assertEqual(len(repairs.ISSUE_KEYS), 6)
 
     def test_firmware_below_minimum_detection(self):
         minimum = const.MIN_FIRMWARE_VERSION
@@ -156,7 +159,7 @@ class PureDecisionsTest(unittest.TestCase):
             "A1B2C3D4", _all_issues_snapshot()
         )
         self.assertEqual({i.key for i in decisions}, EXPECTED_ISSUES)
-        self.assertEqual(len(decisions), 5)
+        self.assertEqual(len(decisions), 6)
         issue_ids = [i.issue_id for i in decisions]
         self.assertEqual(len(issue_ids), len(set(issue_ids)))
         self.assertEqual(
@@ -176,6 +179,7 @@ class PureDecisionsTest(unittest.TestCase):
         self.assertEqual(severities["setup_error"], "error")
         self.assertEqual(severities["firmware_below_min"], "warning")
         self.assertEqual(severities["clock_invalid_persistent"], "warning")
+        self.assertEqual(severities["auto_ignite_u1_unresolved"], "info")
 
     def test_decisions_deterministic_json_serializable_no_secret(self):
         snapshot = dict(_all_issues_snapshot())
@@ -304,13 +308,13 @@ class AsyncSyncIdempotenceTest(unittest.TestCase):
         registry = FakeIssueRegistry()
         snapshot = _all_issues_snapshot()
         result = self._run_sync(registry, snapshot)
-        self.assertEqual(len(result), 5)
+        self.assertEqual(len(result), 6)
         self.assertEqual(set(registry.active), set(repairs.known_issue_ids("322707E4")))
         self.assertEqual(registry.deleted_calls, [])
         created_first = len(registry.created_calls)
         # Deuxième passage identique: mêmes créations idempotentes, aucune suppression.
         self._run_sync(registry, snapshot)
-        self.assertEqual(len(registry.created_calls), created_first + 5)
+        self.assertEqual(len(registry.created_calls), created_first + 6)
         self.assertEqual(registry.deleted_calls, [])
         self.assertEqual(set(registry.active), set(repairs.known_issue_ids("322707E4")))
 
@@ -326,7 +330,7 @@ class AsyncSyncIdempotenceTest(unittest.TestCase):
             {"edilkamin_heat_322707E4_setup_error"},
         )
         deleted_ids = {issue_id for _, issue_id in registry.deleted_calls}
-        self.assertEqual(len(deleted_ids), 4)
+        self.assertEqual(len(deleted_ids), 5)
         self.assertNotIn("edilkamin_heat_322707E4_setup_error", deleted_ids)
 
     def test_no_registry_module_returns_decisions_without_raising(self):

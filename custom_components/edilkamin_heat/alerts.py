@@ -231,6 +231,70 @@ ALERT_ADMIN_MESSAGES: Dict[str, str] = {
     ),
 }
 
+ALERT_TITLES_EN: Dict[str, str] = {
+    "alarm_active": "Heating — Stove alarm active",
+    "bridge_offline": "Heating — Bridge / ESP offline",
+    "uncertain": "Heating — Uncertain state or failed ignition",
+    "heating_expected_off": "Heating — Heating expected but stove is off",
+    "target_day_missed": "Heating — Day target not reached",
+    "cold_room": "Heating — Cold room",
+    "invalid_program": "Heating — Missing or corrupted schedule",
+    "abnormal_reboot": "Heating — Abnormal ESP bridge reboot",
+    "time_invalid": "Heating — Stove clock invalid or stale",
+    "planner_suspended": "Heating — Schedule suspended or command refused",
+    "plan_rejected": "Heating — Schedule rejected, unconfirmed or divergent",
+}
+
+ALERT_ADMIN_MESSAGES_EN: Dict[str, str] = {
+    "alarm_active": (
+        "Stove alarm active. Do not reset without checking the stove; use the "
+        "remote control if needed. No automatic reset."
+    ),
+    "bridge_offline": (
+        "Bridge or ESP offline, or heartbeat too old. The schedule continues "
+        "on the stove if powered; check the bridge and WiFi. Use the remote "
+        "control if needed."
+    ),
+    "uncertain": (
+        "Uncertain state, unconfirmed stop or failed automatic start. Check "
+        "the stove and use the remote control if needed. No automatic reset."
+    ),
+    "heating_expected_off": (
+        "Heating is expected but the stove is off. Check the stove (pellets, "
+        "alarm, cleaning); use the remote control. No automatic restart."
+    ),
+    "target_day_missed": (
+        "The real stove target differs from the wanted Day setpoint. Check the "
+        "stove and diagnostics; no automatic resend."
+    ),
+    "cold_room": (
+        "Room temperature too low (expected heating threshold or absolute "
+        "threshold) while heating should be active. Check the stove and heat "
+        "another way if needed."
+    ),
+    "invalid_program": (
+        "No valid schedule on the stove (missing or corrupted): manual heating "
+        "only, no automatic ignition. Check the stove and diagnostics; schedule "
+        "republication is not available in M1-M2."
+    ),
+    "abnormal_reboot": (
+        "The ESP bridge rebooted abnormally ({reason}). Check power and "
+        "history; the schedule continues on the ESP if the clock is valid."
+    ),
+    "time_invalid": (
+        "Stove clock invalid or stale (more than 36 h without sync): no "
+        "automatic ignition. Check LAN NTP / bridge."
+    ),
+    "planner_suspended": (
+        "The schedule is suspended or a command was refused. Open the admin "
+        "diagnostics; use the remote control if the schedule does not resume."
+    ),
+    "plan_rejected": (
+        "The schedule was not confirmed, was rejected, or diverges from the "
+        "stove schedule. Open the admin panel for diagnostics."
+    ),
+}
+
 #: Only the two parent cases get a parent message (security/uncertain and unreachable).
 PARENT_MESSAGES: Dict[str, Optional[str]] = {
     "alarm_active": PARENT_MESSAGE_SECURITY,
@@ -343,8 +407,12 @@ class AlertEngine:
         delays: Optional[Mapping[str, float]] = None,
         maintenance_suppresses_p2: bool = True,
         cold_room_threshold: float = DEFAULT_COLD_ROOM_THRESHOLD,
+        language: str = "fr",
     ) -> None:
         self.bridge_id = bridge_id
+        self.language = (
+            "en" if isinstance(language, str) and language.lower().startswith("en") else "fr"
+        )
         self._clock = clock or time.time
         try:
             self.cooldown_s = float(cooldown_s)
@@ -388,6 +456,7 @@ class AlertEngine:
                     "first_seen": state.first_seen,
                     "triggered_at": state.triggered_at,
                     "count": state.count,
+                    "acknowledged": bool(state.acknowledged),
                     "data": dict(state.data),
                 }
         return {
@@ -418,7 +487,7 @@ class AlertEngine:
             count = entry.get("count")
             state.count = int(count) if isinstance(count, int) and not isinstance(count, bool) else 1
             state.data = dict(entry.get("data")) if isinstance(entry.get("data"), Mapping) else {}
-            state.acknowledged = False
+            state.acknowledged = entry.get("acknowledged") is True
             state.pending_since = None
             self._restored_reemit.add(key)
         last_boot = data.get("last_boot_count")
@@ -566,8 +635,12 @@ class AlertEngine:
                             severity=severity,
                             event_type="resolved",
                             at=now_epoch,
-                            title=ALERT_TITLES.get(key, key),
-                            admin_message="Alerte résolue : {key}".format(key=key),
+                            title=self._title(key),
+                            admin_message=(
+                                "Alert resolved: {key}".format(key=key)
+                                if self.language == "en"
+                                else "Alerte résolue : {key}".format(key=key)
+                            ),
                             parent_message=None,
                             data={"previous": previous} if previous else {},
                         )
@@ -609,14 +682,14 @@ class AlertEngine:
             state = self.states[key]
             if not state.active:
                 continue
-            admin_message = self._admin_message(key, state.data)
+            admin_message = self._localized_admin_message(key, state.data)
             parent_message = PARENT_MESSAGES.get(key)
             result.append(
                 {
                     "key": key,
                     "severity": state.severity,
                     "acknowledged": bool(state.acknowledged),
-                    "title": ALERT_TITLES.get(key, key),
+                    "title": self._title(key),
                     "admin_message": admin_message,
                     "parent_message": parent_message,
                     "messages": {
@@ -670,6 +743,24 @@ class AlertEngine:
     # ------------------------------------------------------------------
     # Internal helpers
     # ------------------------------------------------------------------
+    def _title(self, key: str) -> str:
+        table = ALERT_TITLES_EN if self.language == "en" else ALERT_TITLES
+        return table.get(key, key)
+
+    def _admin_template(self, key: str) -> str:
+        table = ALERT_ADMIN_MESSAGES_EN if self.language == "en" else ALERT_ADMIN_MESSAGES
+        return table.get(key, key)
+
+    def _localized_admin_message(self, key: str, data: Mapping[str, Any]) -> str:
+        template = self._admin_template(key)
+        if key == "abnormal_reboot":
+            reason = data.get("reset_reason") or ("unknown" if self.language == "en" else "inconnu")
+            try:
+                return template.format(reason=reason)
+            except Exception:
+                return template
+        return template
+
     def _emit(
         self,
         state: _RuleState,
@@ -679,14 +770,14 @@ class AlertEngine:
         with_parent: bool = True,
     ) -> AlertEvent:
         key = state.key
-        admin_message = self._admin_message(key, data)
+        admin_message = self._localized_admin_message(key, data)
         parent_message = PARENT_MESSAGES.get(key) if with_parent else None
         return AlertEvent(
             key=key,
             severity=state.severity,
             event_type=event_type,
             at=now_epoch,
-            title=ALERT_TITLES.get(key, key),
+            title=self._title(key),
             admin_message=admin_message,
             parent_message=parent_message,
             data=dict(data),
@@ -1206,10 +1297,12 @@ class AlertEngine:
 __all__ = [
     "ABNORMAL_RESET_REASONS",
     "ALERT_ADMIN_MESSAGES",
+    "ALERT_ADMIN_MESSAGES_EN",
     "ALERT_DELAYS",
     "ALERT_KEYS",
     "ALERT_SEVERITIES",
     "ALERT_TITLES",
+    "ALERT_TITLES_EN",
     "AlertEngine",
     "AlertEvent",
     "DEFAULT_COLD_ROOM_THRESHOLD",

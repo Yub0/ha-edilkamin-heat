@@ -255,7 +255,7 @@
   "services": {
     "set_capability_flags": {
       "name": "Set capability flags",
-      "description": "Admin-only local update of capability flags. In locked offline mode gates stay locked: observe=true and alerts only, active flags refused, auto_ignite=true always refused (auto_ignite_locked), deadman out of scope. auto_ignite_kill_switch is a local emergency kill-switch flag: it forces auto_ignite=false and blocks any true request. This service never publishes MQTT.",
+      "description": "Admin-only local update of capability flags. In locked offline mode gates stay locked: observe=true and alerts only, active flags refused, auto_ignite=true always refused (auto_ignite_locked), deadman out of scope. auto_ignite_kill_switch is a local emergency kill-switch flag: it blocks future auto_ignite=true commands and keeps the local effective flag false; it never claims the firmware is false without a fresh authority/state proof and never publishes (real deactivation requires M5 test gates + confirmed=true).",
       "fields": {
         "config_entry_id": {
           "name": "Config entry ID",
@@ -295,7 +295,7 @@
         },
         "auto_ignite_kill_switch": {
           "name": "Auto ignite emergency kill-switch",
-          "description": "Local admin kill-switch: forces auto_ignite=false, blocks any true request and journals. 0 publish live."
+          "description": "Local admin kill-switch: blocks future true commands, journals, never claims firmware false without proof. 0 publish live."
         }
       }
     },
@@ -569,7 +569,7 @@
     },
     "set_auto_ignite": {
       "name": "Set auto ignite (M5 gated, locked live)",
-      "description": "Strict admin. Live/default: auto_ignite=true is refused (auto_ignite_locked, 0 publish). Accepted only when every offline/test M5 condition is met: strong gates (G-S3a + G-S3 + U1 resolved), dedicated flag, observe=false, admin role, strong explicit two-step confirmation (confirmed=true), esp authority, online fresh bridge, no in-flight write, no safe/alarm/uncertain/suspended/failsafe, firmware auto_ignite capability and U1 explicitly announced, kill-switch inactive. A single authority/set qos=0 retain=false <=96 bytes publish max, no retry. Firmware rejected:u1_unresolved is mapped to a clear FR/EN refusal and never a success. false is a local no-op except kill-switch (under M5 test gates and confirmed=true, a single authority/set auto_ignite=false deactivation may be published; never live). Enabling never triggers an immediate or retroactive ignition; firmware counter <= 1/day (read-only).",
+      "description": "Strict admin. Live/default: auto_ignite=true is refused (auto_ignite_locked, 0 publish). Accepted only when every offline/test M5 condition is met: strong gates (G-S3a + G-S3 + U1 resolved), dedicated flag, observe=false, admin role, strong explicit two-step confirmation (confirmed=true), esp authority, online fresh bridge, fresh firmware diagnostic proof (timestamp, firmware marker, age <=120 s), no in-flight write, no safe/alarm/uncertain/suspended/failsafe, firmware auto_ignite capability and U1 explicitly announced, kill-switch inactive. A single authority/set qos=0 retain=false <=96 bytes publish max, no retry. Firmware rejected:u1_unresolved is mapped to a clear FR/EN refusal and never a success. false without kill-switch is an explicit refusal (noop_local_firmware_unchanged, firmware unchanged); under kill-switch + M5 test gates + confirmed=true, a single authority/set auto_ignite=false deactivation may be published (never live). Enabling never triggers an immediate or retroactive ignition; firmware counter <= 1/day (read-only).",
       "fields": {
         "config_entry_id": {
           "name": "Config entry ID",
@@ -581,7 +581,7 @@
         },
         "auto_ignite": {
           "name": "Auto ignite",
-          "description": "true refused live (auto_ignite_locked); false local no-op except kill-switch deactivation under M5 test gates."
+          "description": "true refused live (auto_ignite_locked); false explicit refusal noop_local_firmware_unchanged except kill-switch deactivation under M5 test gates."
         },
         "enabled": {
           "name": "Enabled alias",
@@ -688,6 +688,10 @@
     "discovery_conflict": {
       "title": "Discovery entities still present",
       "description": "Firmware/legacy discovery entities coexist with the integration. Information only: no automatic cleanup (INV-11)."
+    },
+    "auto_ignite_u1_unresolved": {
+      "title": "Automatic ignition refused — U1 unresolved",
+      "description": "An automatic ignition request was refused because U1 is unresolved or rejected by the firmware (rejected:u1_unresolved). No automatic action; check the stove and M5 gates."
     }
   }
 }

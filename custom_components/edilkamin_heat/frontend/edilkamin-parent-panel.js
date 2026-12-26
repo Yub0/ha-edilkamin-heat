@@ -12,6 +12,10 @@ const EDILKAMIN_STRINGS = {
     "parent.title": "Chauffage",
     "parent.subtitle": "Écran de consultation",
     "parent.remote_reminder": "En cas de doute ou si l'écran ne répond pas, utilisez la télécommande du poêle ou appelez votre fils.",
+    "parent.contact_reminder": "En cas de doute, appelez {contact}. Sinon utilisez la télécommande du poêle.",
+    "parent.actions.stop_only_banner": "Seul l'arrêt est disponible.",
+    "parent.actions.degraded_banner": "Certaines commandes sont indisponibles — utilisez la télécommande.",
+    "parent.actions.contract_locked": "Fonction non disponible — utilisez la télécommande",
     "parent.label.state": "État du chauffage",
     "parent.label.target": "Température voulue",
     "parent.label.room": "Température de la pièce",
@@ -109,6 +113,10 @@ const EDILKAMIN_STRINGS = {
     "parent.title": "Heating",
     "parent.subtitle": "Information screen",
     "parent.remote_reminder": "If in doubt or if this screen does not respond, use the stove remote control or call your son.",
+    "parent.contact_reminder": "If in doubt, call {contact}. Otherwise use the stove remote control.",
+    "parent.actions.stop_only_banner": "Only stop is available.",
+    "parent.actions.degraded_banner": "Some controls are unavailable — use the remote control.",
+    "parent.actions.contract_locked": "Feature not available — use the remote control",
     "parent.label.state": "Heating status",
     "parent.label.target": "Wanted temperature",
     "parent.label.room": "Room temperature",
@@ -217,6 +225,13 @@ const PARENT_SERVICES = [
   "enable_program",
   "disable_program",
 ];
+
+const PARENT_CONTRACT_EXTENSION_ACTIONS = [
+  "manual",
+  "enable_program",
+  "disable_program",
+];
+const ROOM_SENSOR_MAX_AGE_MS = 30 * 60 * 1000;
 
 const PARENT_ACTION_ICONS = {
   stop: "mdi:power",
@@ -383,10 +398,42 @@ class EdilkaminParentPanel extends HTMLElement {
     return "";
   }
 
-  _isStale() {
-    const state = this._findState("heating_state");
+  _isStale(stateOverride) {
+    const state = stateOverride || this._stateValue("heating_state");
     if (!state) return true;
-    return state.attributes && state.attributes.stale === true;
+    const raw = state.state;
+    if (raw === "unknown" || raw === "unavailable" || raw === "" || raw === undefined) {
+      return true;
+    }
+    const attrs = state.attributes || {};
+    if (attrs.stale === true || attrs.fresh === false) return true;
+    // Fail closed unless freshness is explicitly proven (stale === false or fresh === true).
+    return !(attrs.stale === false || attrs.fresh === true);
+  }
+
+  _isRoomFresh(state) {
+    if (!state) return false;
+    const raw = state.state;
+    if (
+      raw === null ||
+      raw === undefined ||
+      raw === "unknown" ||
+      raw === "unavailable" ||
+      raw === "" ||
+      !Number.isFinite(Number(raw))
+    ) {
+      return false;
+    }
+    const attrs = state.attributes || {};
+    if (attrs.stale === true || attrs.fresh === false) return false;
+    if (!(attrs.stale === false || attrs.fresh === true)) return false;
+    const updated = state.last_reported || state.last_updated || state.last_changed;
+    if (updated) {
+      const ts = Date.parse(updated);
+      if (!Number.isFinite(ts)) return false;
+      if (Date.now() - ts > ROOM_SENSOR_MAX_AGE_MS) return false;
+    }
+    return true;
   }
 
   _alertKeys() {
@@ -427,24 +474,38 @@ class EdilkaminParentPanel extends HTMLElement {
   _computeView() {
     const lang = (this._hass && this._hass.language) || "fr";
     const t = parentStrings(lang);
-    const stale = this._isStale();
     const alertKeys = this._alertKeys();
     const bridgeState = this._stateValue("bridge_online");
-    const bridgeOffline =
-      alertKeys.includes("bridge_offline") || bridgeState === null ||
-      (bridgeState && bridgeState.state === "off");
+    const bridgeOnline = Boolean(bridgeState && bridgeState.state === "on");
+    const bridgeOffline = alertKeys.includes("bridge_offline") || !bridgeOnline;
     const heating = this._stateValue("heating_state");
     const heatingValue = heating ? heating.state : null;
+    const stale = this._isStale(heating);
+    const valuesFresh = Boolean(!stale && bridgeOnline && !bridgeOffline && heating);
     const untilRaw = this._stateValue("override_until");
     const until = untilRaw ? this._formatTime(untilRaw.state) : "";
     const uncertain = this._isUncertain(heatingValue, alertKeys);
     const overrideMode = this._overrideMode();
+    const alarmState = this._stateValue("alarm_active");
+    const safeState = this._stateValue("safe_active");
+    const alarm = Boolean(
+      alertKeys.includes("alarm_active") ||
+      (alarmState && alarmState.state === "on")
+    );
+    const safe = Boolean(
+      heatingValue === "safe" ||
+      overrideMode === "safe" ||
+      (safeState && safeState.state === "on")
+    );
+    const degradedSafety = Boolean(uncertain || alarm || safe);
+    const parentContact = String(
+      (this._config && this._config.parent_contact) || ""
+    ).trim();
 
     let stateText = t["parent.state.no_reading"];
     let degraded = null;
     let alertType = "info";
-    if (alertKeys.includes("uncertain") || alertKeys.includes("alarm_active") ||
-        heatingValue === "uncertain" || heatingValue === "safe") {
+    if (degradedSafety) {
       stateText = t["parent.state.safety_call"];
       degraded = t["parent.messages.security"];
       alertType = "error";
@@ -479,15 +540,57 @@ class EdilkaminParentPanel extends HTMLElement {
     let notes = [t["parent.messages.none"]];
     if (degraded) notes = [degraded];
 
-    const targetState = stale ? null : this._stateValue("target_temperature");
     let targetText = t["parent.target.missing"];
-    if (targetState && !Number.isNaN(Number(targetState.state))) {
-      targetText = t["parent.target.unit"].replace("{value}", String(targetState.state));
-    }
-    const roomState = this._stateValue("room_temperature");
     let roomText = t["parent.room.missing"];
-    if (roomState && !Number.isNaN(Number(roomState.state))) {
-      roomText = t["parent.target.unit"].replace("{value}", String(roomState.state));
+    if (!valuesFresh) {
+      targetText = t["parent.state.stale"];
+      roomText = t["parent.state.stale"];
+    } else {
+      const targetState = this._stateValue("target_temperature");
+      if (
+        targetState &&
+        targetState.state !== "unknown" &&
+        targetState.state !== "unavailable" &&
+        Number.isFinite(Number(targetState.state))
+      ) {
+        targetText = t["parent.target.unit"].replace(
+          "{value}",
+          String(targetState.state)
+        );
+      }
+      const roomState = this._stateValue("room_temperature");
+      if (this._isRoomFresh(roomState)) {
+        roomText = t["parent.target.unit"].replace(
+          "{value}",
+          String(roomState.state)
+        );
+      } else {
+        roomText = t["parent.state.stale"];
+      }
+    }
+
+    const actionsEnabled = this._actionsEnabled();
+    const stopEnabled = Boolean(actionsEnabled && bridgeOnline && !bridgeOffline);
+    const otherActionsEnabled = Boolean(
+      stopEnabled && valuesFresh && !degradedSafety
+    );
+    const showOnlyStop = degradedSafety;
+    const reminderText = parentContact
+      ? t["parent.contact_reminder"].replace("{contact}", parentContact)
+      : t["parent.remote_reminder"];
+    let bannerText = t["parent.actions.readonly_banner"];
+    let bannerType = "info";
+    if (actionsEnabled) {
+      if (showOnlyStop) {
+        bannerText = t["parent.actions.stop_only_banner"];
+        bannerType = "warning";
+      } else if (!valuesFresh || !otherActionsEnabled) {
+        bannerText = t["parent.actions.degraded_banner"];
+        bannerType = "warning";
+      } else {
+        bannerText = t["parent.actions.enabled_banner"];
+        bannerType = "success";
+      }
     }
 
     return {
@@ -499,19 +602,35 @@ class EdilkaminParentPanel extends HTMLElement {
       roomText,
       stale,
       bridgeOffline,
+      bridgeOnline,
+      valuesFresh,
       lang,
       heatingValue,
       uncertain,
+      alarm,
+      safe,
+      degradedSafety,
+      showOnlyStop,
+      stopEnabled,
+      otherActionsEnabled,
+      contractExtensionsEnabled: false,
       overrideMode,
-      actionsEnabled: this._actionsEnabled(),
+      actionsEnabled,
+      reminderText,
+      bannerText,
+      bannerType,
     };
   }
 
   _button(t, action, labelKey, helpKey, enabled, disabledAttr, ariaDisabled) {
     const disabledPart = enabled ? "" : `${disabledAttr} ${ariaDisabled}`;
+    const extensionAction = PARENT_CONTRACT_EXTENSION_ACTIONS.includes(action);
+    const reasonKey = extensionAction && !enabled
+      ? "parent.actions.contract_locked"
+      : "parent.actions.disabled_note";
     const unavailable = enabled
       ? ""
-      : `<span class="unavailable">${escapeHtml(t["parent.actions.disabled_note"])}</span>`;
+      : `<span class="unavailable">${escapeHtml(t[reasonKey])}</span>`;
     const help = helpKey
       ? `<span class="help">${escapeHtml(t[helpKey] || "")}</span>`
       : "";
@@ -527,7 +646,8 @@ class EdilkaminParentPanel extends HTMLElement {
   }
 
   _renderActions(t, view, disabledAttr, ariaDisabled) {
-    const enabled = view.actionsEnabled;
+    const stopEnabled = view.stopEnabled;
+    const enabled = view.otherActionsEnabled;
     const current = clampTemperature(this._currentTargetTemperature());
     const currentText = current === null ? "20" : String(current);
     const manualValue =
@@ -535,7 +655,11 @@ class EdilkaminParentPanel extends HTMLElement {
         ? this._manualTemperature
         : currentText;
     const parts = [];
-    parts.push(this._button(t, "stop", "parent.action.stop", "parent.action.stop_help", enabled, disabledAttr, ariaDisabled));
+    parts.push(this._button(t, "stop", "parent.action.stop", "parent.action.stop_help", stopEnabled, disabledAttr, ariaDisabled));
+    // In uncertain/alarm/safe states only Stop is shown/actionable (INV-6).
+    if (view.showOnlyStop) {
+      return parts.join("");
+    }
     parts.push(this._button(t, "boost", "parent.action.boost", "parent.action.boost_help", enabled, disabledAttr, ariaDisabled));
     parts.push(this._button(t, "cancel_boost", "parent.action.boost_cancel", "parent.action.boost_cancel_help", enabled, disabledAttr, ariaDisabled));
     parts.push(this._button(t, "cooler", "parent.action.cooler", "parent.action.cooler_help", enabled, disabledAttr, ariaDisabled));
@@ -544,10 +668,12 @@ class EdilkaminParentPanel extends HTMLElement {
     parts.push(this._button(t, "eco", "parent.action.eco", "", enabled, disabledAttr, ariaDisabled));
     parts.push(this._button(t, "resume", "parent.action.resume", "parent.action.resume_help", enabled, disabledAttr, ariaDisabled));
     parts.push(this._button(t, "turn_on", "parent.action.turn_on", "parent.action.turn_on_help", enabled, disabledAttr, ariaDisabled));
-    const inputDisabled = enabled ? "" : `${disabledAttr} ${ariaDisabled}`;
-    const inputUnavailable = enabled
+    const extensionsEnabled = Boolean(view.contractExtensionsEnabled === true);
+    const inputEnabled = Boolean(enabled && extensionsEnabled);
+    const inputDisabled = inputEnabled ? "" : `${disabledAttr} ${ariaDisabled}`;
+    const inputUnavailable = inputEnabled
       ? ""
-      : `<span class="unavailable">${escapeHtml(t["parent.actions.disabled_note"])}</span>`;
+      : `<span class="unavailable">${escapeHtml(t["parent.actions.contract_locked"])}</span>`;
     parts.push(`<div class="manual-block">
       <div class="label">${escapeHtml(t["parent.action.manual_temperature"])}</div>
       <ha-selector id="manual-temp" data-manual-input value="${escapeHtml(String(manualValue))}" ${inputDisabled}></ha-selector>
@@ -559,8 +685,8 @@ class EdilkaminParentPanel extends HTMLElement {
       </ha-button>
     </div>`);
     parts.push(this._button(t, "return_program", "parent.action.return_program", "parent.action.return_program_help", enabled, disabledAttr, ariaDisabled));
-    parts.push(this._button(t, "enable_program", "parent.action.enable_program", "parent.action.program_help", enabled, disabledAttr, ariaDisabled));
-    parts.push(this._button(t, "disable_program", "parent.action.disable_program", "parent.action.program_disable_help", enabled, disabledAttr, ariaDisabled));
+    parts.push(this._button(t, "enable_program", "parent.action.enable_program", "parent.action.program_help", Boolean(enabled && extensionsEnabled), disabledAttr, ariaDisabled));
+    parts.push(this._button(t, "disable_program", "parent.action.disable_program", "parent.action.program_disable_help", Boolean(enabled && extensionsEnabled), disabledAttr, ariaDisabled));
     return parts.join("");
   }
 
@@ -719,10 +845,22 @@ class EdilkaminParentPanel extends HTMLElement {
     return null;
   }
 
+  _canExecuteAction(actionKey, view) {
+    if (!view) return false;
+    if (PARENT_CONTRACT_EXTENSION_ACTIONS.includes(actionKey)) return false;
+    if (actionKey === "stop") return view.stopEnabled === true;
+    return view.otherActionsEnabled === true;
+  }
+
   async _onActionClick(actionKey) {
     if (!this._actionsEnabled()) return;
     const view = this._computeView();
+    if (!this._canExecuteAction(actionKey, view)) {
+      this.render();
+      return;
+    }
     const spec = this._specFor(actionKey, view);
+    if (spec) spec.actionKey = actionKey;
     if (!spec) {
       if (!this._status) {
         this._status = { key: "parent.action.temperature_invalid" };
@@ -748,6 +886,12 @@ class EdilkaminParentPanel extends HTMLElement {
     const spec = this._pending;
     this._pending = null;
     if (!spec) {
+      this.render();
+      return;
+    }
+    const view = this._computeView();
+    if (spec.actionKey && !this._canExecuteAction(spec.actionKey, view)) {
+      this._status = { key: "parent.status.not_confirmed" };
       this.render();
       return;
     }
@@ -987,7 +1131,8 @@ class EdilkaminParentPanel extends HTMLElement {
     };
     selector.value = value;
     selector.disabled = !view.actionsEnabled;
-    if (view.actionsEnabled) {
+    if (!view.contractExtensionsEnabled) selector.disabled = true;
+    if (view.actionsEnabled && view.contractExtensionsEnabled) {
       selector.removeAttribute("disabled");
     } else {
       selector.setAttribute("disabled", "");
@@ -1109,7 +1254,7 @@ class EdilkaminParentPanel extends HTMLElement {
               <h1>${escapeHtml(t["parent.title"])}</h1>
             </div>
             <div class="subtitle">${escapeHtml(view.actionsEnabled ? t["parent.subtitle_commands"] : t["parent.subtitle"] + " · " + t["parent.read_only"])}</div>
-            <ha-alert alert-type="${escapeHtml(view.actionsEnabled ? "success" : "info")}">${escapeHtml(view.actionsEnabled ? t["parent.actions.enabled_banner"] : t["parent.actions.readonly_banner"])}</ha-alert>
+            <ha-alert alert-type="${escapeHtml(view.bannerType)}">${escapeHtml(view.bannerText)}</ha-alert>
           </div>
         </ha-card>
         <ha-card>
@@ -1148,7 +1293,7 @@ class EdilkaminParentPanel extends HTMLElement {
         </ha-card>
         <ha-card>
           <div class="card-content">
-            <div class="reminder"><ha-icon icon="mdi:phone"></ha-icon> ${escapeHtml(t["parent.remote_reminder"])}</div>
+            <div class="reminder"><ha-icon icon="mdi:phone"></ha-icon> ${escapeHtml(view.reminderText)}</div>
           </div>
         </ha-card>
         ${this._renderConfirm(t)}

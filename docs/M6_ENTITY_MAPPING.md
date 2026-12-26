@@ -9,8 +9,9 @@ Référence M6 (décommissionnement HA v2 et découverte firmware legacy), déri
   `states_before.json` (snapshot local, aucun accès live) ;
 - sources firmware `src/Helper.h`, `src/SensorDiscovery.h`,
   `src/DiagnosticDiscovery.h`, `src/FanDiscovery.h`, `src/main.cpp` (découverte RC1f) ;
-- entités propres de l'intégration `custom_components/edilkamin_heat/` (M0–M4,
-  `PLATFORMS = sensor, binary_sensor, switch`, 0 plateforme d'écriture).
+- entités propres de l'intégration `custom_components/edilkamin_heat/` (M0–M5,
+  `PLATFORMS = sensor, binary_sensor, switch`, 0 plateforme d'écriture ;
+  version intégration 0.5.0).
 
 Ce document complète `docs/entity-mapping.md` (compatibilité conservée) et sert de
 source au diff de mapping de `tools/m6_audit.py`.
@@ -72,7 +73,7 @@ source au diff de mapping de `tools/m6_audit.py`.
 |---|---|---|---|
 | `heating_state` | sensor enum | `..._heating_state` | Synthèse lisible (`heating`/`boost`/`stopped`/`manual`/`safe`/`suspended`/`uncertain`/`disabled`/`off`) |
 | `room_temperature` | sensor °C | `..._room_temperature` | Créée seulement si capteur pièce configuré ; pas d'équivalent v2 |
-| `auto_ignite` | sensor diagnostic | `..._auto_ignite` | `off` verrouillé avant gates M5/U1 ; attribut `locked` |
+| `auto_ignite` | sensor diagnostic | `..._auto_ignite` | `off` verrouillé avant gates M5/U1 ; natif = effectif autorisé, attributs brut firmware (`current_firmware_auto_ignite` + fraîcheur), preuve diag, kill-switch exact, `locked` |
 | `bridge_alert` | sensor diagnostic | `..._bridge_alert` | Texte `bridge/alert/state` |
 | `uncertain` | binary_sensor | `..._uncertain` | Jamais `unknown` (booléen + attributs source) |
 | `alarm_active` | binary_sensor problem | `..._alarm_active` | Jamais `unknown` |

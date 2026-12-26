@@ -56,6 +56,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Fenêtre minimale de stabilité sans défaut en jours (défaut 7, recommandé 14)",
     )
     parser.add_argument("--report", type=Path, help="Fichier JSON du plan à écrire (seule écriture autorisée)")
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Autorise l'écrasement d'un rapport JSON existant (jamais un chemin protégé)",
+    )
     return parser
 
 
@@ -78,7 +83,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             min_days=float(args.min_days),
         )
         if args.report is not None:
-            m6.write_report(args.report, report)
+            m6.write_report(args.report, report, force=args.force)
     except (m6.InputError, OSError) as exc:
         sys.stderr.write("m6_dry_run.py: erreur d'entrée: {exc}\n".format(exc=exc))
         return m6.EXIT_INPUT

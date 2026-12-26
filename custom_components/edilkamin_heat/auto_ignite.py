@@ -17,7 +17,10 @@ The module stays Python 3.9 compatible and has no side effects.
 """
 from __future__ import annotations
 
+import time
 from typing import Any, Dict, Mapping, Optional
+
+from .protocol import parse_iso_offset
 
 #: Firmware planner budget: at most one automatic ignition per day.
 MAX_IGNITIONS_PER_DAY = 1
@@ -30,6 +33,16 @@ U1_UNRESOLVED = "u1_unresolved"
 KILL_SWITCH_ACTIVE = "auto_ignite_kill_switch_active"
 CAPABILITY_DISABLED = "capability_disabled:auto_ignite"
 REJECTED_U1_UNRESOLVED = "rejected:u1_unresolved"
+DIAG_PROVENANCE_UNVERIFIED = "firmware_diag_unverified"
+NOOP_LOCAL_FIRMWARE_UNCHANGED = "noop_local_firmware_unchanged"
+
+#: Maximum age of the retained firmware diagnostic announcement (seconds).
+DIAG_MAX_AGE_S = 120.0
+#: Supported firmware marker required for the diagnostic provenance.
+SUPPORTED_FIRMWARE_MARKER = "schedRC"
+
+_DIAG_TIME_KEYS = ("diag_at", "at", "updated_at", "timestamp")
+_DIAG_FIRMWARE_KEYS = ("firmware_version", "fw_version", "firmware")
 
 #: Capability flag name dedicated to the local emergency kill-switch.
 KILL_SWITCH_FLAG = "auto_ignite_kill_switch"
@@ -88,6 +101,111 @@ def extract_auto_ignite_firmware_state(diag: Any) -> Dict[str, bool]:
         "auto_ignite_capability": capability,
         "u1_resolved": u1_resolved,
     }
+
+
+def _now_epoch(now: Any = None) -> float:
+    if now is None:
+        return time.time()
+    if hasattr(now, "timestamp"):
+        try:
+            return float(now.timestamp())
+        except Exception:
+            return time.time()
+    try:
+        value = float(now)
+    except (TypeError, ValueError, OverflowError):
+        return time.time()
+    return value
+
+
+def _version_supported(value: Any) -> bool:
+    return isinstance(value, str) and SUPPORTED_FIRMWARE_MARKER in value
+
+
+def parse_auto_ignite_diag(
+    diag: Any,
+    *,
+    now: Any = None,
+    max_age_s: float = DIAG_MAX_AGE_S,
+    firmware_version: Any = None,
+) -> Dict[str, Any]:
+    """Parse optional firmware announcements with provenance and freshness.
+
+    Fail-closed: capability/U1 are only trusted when the diagnostic payload
+    carries a valid offset-aware timestamp at most ``max_age_s`` old and a
+    supported firmware marker (in the payload or via ``firmware_version``).
+    Absent/malformed/stale/unsupported provenance yields ``diag_fresh=False``
+    and reasons, never a silent acceptance. Never raises.
+    """
+    payload = _mapping(diag)
+    raw = extract_auto_ignite_firmware_state(payload)
+    result: Dict[str, Any] = {
+        "auto_ignite_capability": False,
+        "u1_resolved": False,
+        "announced_auto_ignite_capability": bool(
+            raw.get("auto_ignite_capability")
+        ),
+        "announced_u1_resolved": bool(raw.get("u1_resolved")),
+        "diag_fresh": False,
+        "diag_provenance": "invalid_diag",
+        "diag_age_s": None,
+        "diag_at": None,
+        "firmware_supported": False,
+        "firmware_version": None,
+    }
+    if not isinstance(diag, Mapping):
+        return result
+    # 1) Timestamp provenance (strict offset-aware ISO, fail-closed if absent).
+    timestamp_value: Any = None
+    for key in _DIAG_TIME_KEYS:
+        if key in payload and payload.get(key) not in (None, ""):
+            timestamp_value = payload.get(key)
+            break
+    if timestamp_value is None:
+        result["diag_provenance"] = "missing_timestamp"
+        return result
+    parsed_at = parse_iso_offset(timestamp_value)
+    if parsed_at is None:
+        result["diag_provenance"] = "invalid_timestamp"
+        return result
+    try:
+        at_epoch = parsed_at.timestamp()
+        reference = _now_epoch(now)
+        age = reference - at_epoch
+        limit = float(max_age_s)
+    except (TypeError, ValueError, OverflowError, OSError):
+        result["diag_provenance"] = "invalid_timestamp"
+        return result
+    if age < 0:
+        age = 0.0
+    result["diag_at"] = str(timestamp_value)
+    result["diag_age_s"] = round(age, 3)
+    if limit <= 0 or age > limit:
+        result["diag_provenance"] = "stale_diag"
+        return result
+    # 2) Firmware version/marker provenance.
+    version_value: Any = None
+    for key in _DIAG_FIRMWARE_KEYS:
+        if key in payload and payload.get(key) not in (None, ""):
+            version_value = payload.get(key)
+            break
+    if version_value is None:
+        version_value = firmware_version
+    if version_value is None or (isinstance(version_value, str) and not version_value.strip()):
+        result["diag_provenance"] = "missing_firmware_version"
+        return result
+    if not _version_supported(version_value):
+        result["diag_provenance"] = "unsupported_firmware"
+        result["firmware_version"] = str(version_value)
+        return result
+    result["firmware_supported"] = True
+    result["firmware_version"] = str(version_value)
+    # Provenance verified: only now trust the announced capability/U1 fields.
+    result["auto_ignite_capability"] = bool(raw.get("auto_ignite_capability"))
+    result["u1_resolved"] = bool(raw.get("u1_resolved"))
+    result["diag_fresh"] = True
+    result["diag_provenance"] = "ok"
+    return result
 
 
 def extract_ignition_count_today(diag: Any) -> Optional[int]:
@@ -170,6 +288,10 @@ def auto_ignite_lock_reason(
         return "observe_read_only"
     if flags is None or not _strict_bool(getattr(flags, "auto_ignite", False)):
         return CAPABILITY_DISABLED
+    if snap.get("diag_fresh") is not True:
+        return DIAG_PROVENANCE_UNVERIFIED
+    if snap.get("diag_provenance") != "ok":
+        return DIAG_PROVENANCE_UNVERIFIED
     if snap.get("u1_resolved") is not True:
         return U1_UNRESOLVED
     if snap.get("auto_ignite_capability") is not True:
@@ -214,6 +336,14 @@ _REFUSAL_MESSAGES: Dict[str, Dict[str, str]] = {
         "auto_ignite_kill_switch_active": (
             "Coupure d'urgence auto_ignite active : demande d'allumage "
             "automatique bloquée."
+        ),
+        "firmware_diag_unverified": (
+            "Diagnostic firmware absent, périmé ou provenance non vérifiée : "
+            "capacité auto_ignite non retenue (aucune publication)."
+        ),
+        "noop_local_firmware_unchanged": (
+            "Aucune extinction publiée : demande locale sans effet, firmware "
+            "inchangé."
         ),
         "capability_disabled:auto_ignite": (
             "Capacité auto_ignite désactivée : aucune publication."
@@ -266,6 +396,14 @@ _REFUSAL_MESSAGES: Dict[str, Dict[str, str]] = {
         "auto_ignite_kill_switch_active": (
             "auto_ignite emergency kill-switch active: automatic ignition "
             "request blocked."
+        ),
+        "firmware_diag_unverified": (
+            "Firmware diagnostic missing, stale or unverified provenance: "
+            "auto_ignite capability not trusted (nothing published)."
+        ),
+        "noop_local_firmware_unchanged": (
+            "Nothing switched off: local request has no effect, firmware "
+            "unchanged."
         ),
         "capability_disabled:auto_ignite": (
             "auto_ignite capability disabled: nothing published."
@@ -333,18 +471,50 @@ def auto_ignite_diagnostic_view(
     flags: Any = None,
     snapshot: Any = None,
     diag_state: Any = None,
+    *,
+    now: Any = None,
+    firmware_version: Any = None,
 ) -> Dict[str, Any]:
-    """Build the bounded, secret-free M5 read-only view for diagnostics/UI."""
+    """Build the bounded, secret-free M5 read-only view for diagnostics/UI.
+
+    Distinguishes raw firmware state (with fresh/stale proof), effective
+    integration authorisation (gates + flag + capability + U1 + diag freshness
+    + kill-switch + observe) and local kill-switch state. Never claims the
+    firmware is false without a fresh ``authority/state.auto_ignite is false``.
+    """
     snapshot_map = _mapping(snapshot)
-    firmware = extract_auto_ignite_firmware_state(
-        diag_state if diag_state is not None else snapshot_map
-    )
-    capability = bool(firmware.get("auto_ignite_capability"))
-    u1_resolved = bool(firmware.get("u1_resolved"))
-    if snapshot_map.get("auto_ignite_capability") is True:
-        capability = True
-    if snapshot_map.get("u1_resolved") is True:
-        u1_resolved = True
+    if "diag_fresh" in snapshot_map:
+        diag_fresh = snapshot_map.get("diag_fresh") is True
+        diag_provenance = str(snapshot_map.get("diag_provenance") or "")
+        diag_age_s = snapshot_map.get("diag_age_s")
+        diag_version_ok = bool(
+            snapshot_map.get("firmware_supported") is True
+            or diag_fresh
+        )
+        announced_capability = bool(
+            snapshot_map.get("auto_ignite_capability") is True
+        )
+        announced_u1 = bool(snapshot_map.get("u1_resolved") is True)
+    else:
+        parsed = parse_auto_ignite_diag(
+            diag_state,
+            now=now,
+            firmware_version=firmware_version,
+        )
+        diag_fresh = bool(parsed.get("diag_fresh"))
+        diag_provenance = str(parsed.get("diag_provenance") or "")
+        diag_age_s = parsed.get("diag_age_s")
+        diag_version_ok = bool(parsed.get("firmware_supported"))
+        announced_capability = bool(
+            parsed.get("announced_auto_ignite_capability")
+        )
+        announced_u1 = bool(parsed.get("announced_u1_resolved"))
+        if snapshot_map.get("auto_ignite_capability") is True:
+            announced_capability = True
+        if snapshot_map.get("u1_resolved") is True:
+            announced_u1 = True
+    capability = bool(announced_capability and diag_fresh)
+    u1_resolved = bool(announced_u1 and diag_fresh)
     kill_switch = bool(
         (flags is not None and _strict_bool(getattr(flags, KILL_SWITCH_FLAG, False)))
         or snapshot_map.get("auto_ignite_kill_switch") is True
@@ -354,15 +524,38 @@ def auto_ignite_diagnostic_view(
     authority_state = _mapping(snapshot_map.get("authority_state"))
     current = authority_state.get("auto_ignite")
     current_bool = current if isinstance(current, bool) else None
+    snapshot_fresh = bool(
+        snapshot_map.get("fresh") is True
+        and snapshot_map.get("stale") is not True
+        and snapshot_map.get("bridge_online") is True
+    )
+    current_firmware_fresh = bool(current_bool is not None and snapshot_fresh)
+    firmware_confirmed_false = bool(
+        current_firmware_fresh and current_bool is False
+    )
+    if not kill_switch:
+        kill_state = "inactive"
+    elif firmware_confirmed_false:
+        kill_state = "active_firmware_confirmed_false"
+    else:
+        kill_state = "active_firmware_unconfirmed"
     flag_enabled = bool(
         flags is not None and _strict_bool(getattr(flags, "auto_ignite", False))
     )
+    mode = snapshot_map.get("authority_mode")
+    if isinstance(mode, Mapping):
+        mode = mode.get("mode")
+    if isinstance(mode, str):
+        mode = mode.strip().lower()
     effective = bool(
         gate_ready
         and flag_enabled
         and not kill_switch
         and capability
         and u1_resolved
+        and diag_fresh
+        and snapshot_fresh
+        and mode == "esp"
         and not (flags is not None and bool(getattr(flags, "observe", True)))
     )
     return {
@@ -372,11 +565,23 @@ def auto_ignite_diagnostic_view(
         "lock_reason": reason,
         "flag": flag_enabled,
         "kill_switch_active": kill_switch,
+        "kill_switch_state": kill_state,
+        "kill_switch_firmware_confirmed_false": firmware_confirmed_false,
         "observe": bool(getattr(flags, "observe", True)) if flags is not None else True,
+        "diag_fresh": diag_fresh,
+        "diag_provenance": diag_provenance,
+        "diag_age_s": diag_age_s,
+        "firmware_version_supported": diag_version_ok,
+        "firmware_capability_announced": announced_capability,
         "firmware_capability": capability,
         "auto_ignite_capability": capability,
+        "u1_resolved_announced": announced_u1,
         "u1_resolved": u1_resolved,
         "current_auto_ignite": current_bool,
+        "current_firmware_auto_ignite": current_bool,
+        "current_firmware_auto_ignite_fresh": current_firmware_fresh,
+        "current_firmware_auto_ignite_stale": not current_firmware_fresh,
+        "firmware_auto_ignite_confirmed_false": firmware_confirmed_false,
         "effective_auto_ignite": effective,
         "ignition_count_today": extract_ignition_count_today(diag_state),
         "max_ignitions_per_day": MAX_IGNITIONS_PER_DAY,
@@ -385,16 +590,19 @@ def auto_ignite_diagnostic_view(
         "no_retry": True,
     }
 
-
 __all__ = [
     "AUTO_IGNITE_LOCKED",
     "CAPABILITY_DISABLED",
     "CAPABILITY_LOCKED_UNTIL_M5",
+    "DIAG_MAX_AGE_S",
+    "DIAG_PROVENANCE_UNVERIFIED",
     "FIRMWARE_CAPABILITY_MISSING",
     "KILL_SWITCH_ACTIVE",
     "KILL_SWITCH_FLAG",
     "MAX_IGNITIONS_PER_DAY",
+    "NOOP_LOCAL_FIRMWARE_UNCHANGED",
     "REJECTED_U1_UNRESOLVED",
+    "SUPPORTED_FIRMWARE_MARKER",
     "U1_UNRESOLVED",
     "auto_ignite_diagnostic_view",
     "auto_ignite_gate_lock_reason",
@@ -402,4 +610,5 @@ __all__ = [
     "auto_ignite_refusal_message",
     "extract_auto_ignite_firmware_state",
     "extract_ignition_count_today",
+    "parse_auto_ignite_diag",
 ]

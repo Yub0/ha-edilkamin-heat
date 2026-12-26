@@ -1,10 +1,12 @@
 # Politique de sécurité — Edilkamin Heat
 
-## Périmètre et principes (M4, hors ligne verrouillé, 0 publish)
+## Périmètre et principes (M5, hors ligne verrouillé, 0 publish)
 
-Cette intégration est une couche d'**observation** Home Assistant. En M4, tout
-l'éditeur de planning admin est codé derrière flags/gates mais reste
-**strictement verrouillé hors ligne** (phase `M4-locked-offline`) :
+Cette intégration est une couche d'**observation** Home Assistant. En M5
+(version `0.5.0`, phase `M5-locked-offline`), les capacités M3/M4/M5 sont
+codées derrière flags/gates mais restent **strictement verrouillées hors
+ligne** : live `locked_gates()`, `observe=True`, `auto_ignite=False`,
+publisher `_m0_publish_disabled` qui lève ⇒ **0 publish garanti** :
 
 - **INV-1 / unique écrivain** : l'ESP32 reste le seul écrivain du poêle ;
   `publish_schedule` passe exclusivement par `CommandGateway.async_execute`
@@ -48,8 +50,31 @@ Principes M1–M2/M3 conservés :
   refuse toute commande (`observe_read_only`, `shadow_read_only`) sans appeler
   le publisher. Le publisher injecté en M0 ne peut que lever une erreur : aucun
   appel de publication MQTT n'est importé ni appelé par l'intégration.
-- **INV-3** : `auto_ignite=true` est interdit (refus `auto_ignite_locked` dans
-  le gateway et la validation des flags) et forcé `false` dans les options.
+- **INV-3 / INV-3b (M5 hors ligne)** : `auto_ignite=true` reste interdit en
+  live (refus `auto_ignite_locked` dans gateway/flags/options). Le chemin
+  test-only exige gates M5 fortes (`g_s3a` + `g_s3` + `u1_resolved`), capacité
+  firmware **et U1 annoncés avec provenance fraîche** (`planner/diag/state`
+  timestamp ISO à offset, marqueur `schedRC`, âge ≤120 s, sinon
+  `firmware_diag_unverified`), flag dédié, observe=false, admin serveur,
+  confirmation forte 2 temps, autorité `esp`, pont frais, aucun vol/safe/
+  alarme/incertain/suspendu/failsafe, kill-switch inactif ⇒ 1 publish max
+  `authority/set` ≤96 o qos=0 retain=False, aucun retry. `rejected:u1_unresolved`
+  est mappé FR/EN et jamais succès ; aucun allumage rétroactif/immédiat ;
+  compteur firmware ≤1/jour en lecture seule.
+- **Kill-switch M5 honnête** : `auto_ignite_kill_switch` (flag local admin via
+  `set_capability_flags`, 0 publish live) bloque toute demande future `true`
+  (`auto_ignite_kill_switch_active`) ; le firmware actuel est affiché
+  séparément et n'est jamais qualifié de « forcé faux » sans preuve fraîche
+  `authority/state.auto_ignite === false`. `set_auto_ignite(false)` hors
+  kill-switch renvoie un refus explicite `noop_local_firmware_unchanged` ;
+  l'extinction réelle unique `authority/set auto_ignite:false` exige gates M5
+  test + confirmation.
+- **Invariants clés** : ESP seul écrivain ; shadow/observe 0 publish ; zéro
+  retry/rejeu (timeout ⇒ incertain verrouillé) ; `stop` barrière INV-6 y
+  compris `ROLE_SYSTEM` en état incertain sans jeton `confirm` (payload sans
+  confirm, 1 publish max, journalisé) ; admin réel côté serveur
+  (`context.user_id` + `is_admin`) ; aucun secret dans diagnostics/journal ;
+  rien de destructif (INV-11).
 - **INV-4** : tout jeton `confirm` futur reste une convention liée à l'`id`,
   pas une authentification ; l'autorisation réelle est un contrôle serveur
   `context.user_id` + `is_admin`, complété par les ACL MQTT et le firmware.
@@ -93,9 +118,26 @@ description, impact et étapes de reproduction **sans secret réel**.
 - **Alertes** : en `observe`, uniquement journal borné + `persistent_notification` ;
   aucun push notify (chemin préparé mais inaccessible tant que `observe=True`).
   Acquittement admin local sans reset, refus système/non-admin, 0 publish.
-- **Panneaux** : parent non-admin sans jargon ni action active (boutons
-  désactivés « Indisponible — utilisez la télécommande ») ; admin
-  `require_admin=True`, lecture seule, 0 appel de service d'écriture.
+- **Panneaux** : parent non-admin état-aware — en incertain/alarme/safe seul
+  Arrêter est affiché/actionnable (confirmation en incertain) ; en périmé/
+  hors-ligne (dont LWT `OFFLINE` + heartbeat récent) actions non-stop
+  désactivées « Indisponible — utilisez la télécommande », Arrêter reste
+  actionnable si pont en ligne ; valeurs cible/pièce masquées si
+  `valuesFresh` faux ou capteur pièce non frais ; extensions contrat
+  (`set_manual`/`enable_program`/`disable_program`) désactivées avec raison ;
+  contact parent affiché si configuré. Admin `require_admin=True`, bannières
+  dynamiques selon les capacités réellement actives (plus de « lecture seule /
+  0 publish garanti » mensonger), fraîcheur explicite, `auto_ignite` verrouillé
+  sans contrôle actif ; aucune écriture par défaut.
+- **Alertes / acquittement** : l'acquittement admin local est persisté dans
+  `export_state`/`restore_state` (survit au redémarrage HA) ; la ré-émission
+  restart-safe des alertes actives reste bornée à une fois puis l'acquittement
+  coupe les répétitions ; titres/messages admin disponibles FR/EN ; aucun push
+  en observe.
+- **M6 préparation** : runbook/docs/outils strictement offline ; `write_report`
+  n'écrit que sur `--report` explicite `.json`, refuse écrasement sans
+  `--force`, symlinks/traversées/chemins protégés ; plan manuel seulement
+  (`manual_required=true`, `executes_now=false`), aucune action destructive.
 - **Dead-man hors périmètre M1–M2 (décision utilisateur, réévaluation
   ultérieure)** : aucun module HTTP, aucune URL en option, aucun ping réseau.
   Le flag `deadman` reste à `False` forcé et refusé s'il est activé

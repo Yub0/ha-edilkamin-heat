@@ -11,13 +11,20 @@ pellets Edilkamin équipé d'un pont ESP32 publiant le contrat MQTT
 >   `admin_planning=False` clampés (sauf gates M4/M5 simulées en tests),
 >   publisher live `_m0_publish_disabled` qui lève ; 0 publish garanti.
 > - **M5 `auto_ignite` derrière gates fortes (G-S3a + G-S3 + U1 + capacité
->   firmware annoncée)** : flag dédié, observe=false, admin serveur,
->   confirmation forte 2 temps, autorité esp, pont frais, aucun vol/safe/
->   alarme/incertain/suspendu/failsafe, kill-switch local admin. En test
->   seulement : 1 publish max `authority/set` `auto_ignite:true` qos=0
->   retain=False. `rejected:u1_unresolved` jamais succès, aucun retry, aucun
->   allumage rétroactif/immédiat, compteur firmware ≤ 1/jour (lecture seule).
+>   firmware annoncée avec provenance fraîche)** : flag dédié, observe=false,
+>   admin serveur, confirmation forte 2 temps, autorité esp, pont frais, aucun
+>   vol/safe/alarme/incertain/suspendu/failsafe, kill-switch local admin
+>   (bloque les demandes futures ; firmware actuel affiché séparément et
+>   jamais « forcé faux » sans preuve fraîche). En test seulement : 1 publish
+>   max `authority/set` `auto_ignite:true` qos=0 retain=False.
+>   `rejected:u1_unresolved` jamais succès, aucun retry, aucun allumage
+>   rétroactif/immédiat, compteur firmware ≤ 1/jour (lecture seule).
 >   Détails : [docs/M5_AUTO_IGNITE.md](docs/M5_AUTO_IGNITE.md).
+> - **Préparation M6 strictement hors ligne** (aucune action destructive) :
+>   runbook [docs/M6_DECOMMISSION.md](docs/M6_DECOMMISSION.md), mapping
+>   [docs/M6_ENTITY_MAPPING.md](docs/M6_ENTITY_MAPPING.md), allowlist 26 topics
+>   `tools/m6_legacy_allowlist.json`, outils `tools/m6_audit.py`/`m6_dry_run.py`
+>   (plan manuel uniquement, rapport `--report`/`--force` contrôlé).
 > - **Éditeur de planning M4 codé et testé hors ligne** : modèle pur miroir
 >   firmware (`schedule.py`), brouillon local par pont persisté (`Store`
 >   `edilkamin_heat.<bridge>.schedule_draft`), adoption du poêle, publication
@@ -50,23 +57,47 @@ pellets Edilkamin équipé d'un pont ESP32 publiant le contrat MQTT
   MQTT, contrat 18 topics inchangé.
 - **Flag/kill-switch** : `auto_ignite` accepté seulement avec gates M5 prêtes
   en test ; `auto_ignite_kill_switch` local admin (via `set_capability_flags`,
-  0 publish live, journalisé) force `auto_ignite=False` et bloque toute
-  demande `true` (`auto_ignite_kill_switch_active`). Sous gates M5 test
-  uniquement, `set_auto_ignite(false)` confirmé peut publier une fois
-  `authority/set auto_ignite:false` pour désactivation.
+  0 publish live, journalisé) bloque les demandes futures `true`
+  (`auto_ignite_kill_switch_active`) et garde le flag effectif local faux ;
+  le firmware actuel (`authority/state.auto_ignite`) est affiché séparément et
+  n'est jamais qualifié de « forcé faux » sans preuve fraîche. Sous gates M5
+  test uniquement, `set_auto_ignite(false)` confirmé peut publier une fois
+  `authority/set auto_ignite:false` pour désactivation réelle. Hors
+  kill-switch, `set_auto_ignite(false)` renvoie un refus explicite
+  `noop_local_firmware_unchanged` (firmware inchangé, 0 publish).
 - **Service/gateway** : `set_auto_ignite` admin strict, confirmation forte
   2 temps, refus typés 0 publish (`auto_ignite_locked`,
-  `capability_locked_until_m5`, `firmware_capability_missing`,
-  `u1_unresolved`, `confirm_required`, `role_forbidden`, etc.), 1 publish max
-  test-only `authority/set` `auto_ignite:true` ≤96 o qos=0 retain=False ;
+  `capability_locked_until_m5`, `firmware_diag_unverified`,
+  `firmware_capability_missing`, `u1_unresolved`, `confirm_required`,
+  `role_forbidden`, etc.), 1 publish max test-only `authority/set`
+  `auto_ignite:true` ≤96 o qos=0 retain=False ;
   `rejected:u1_unresolved` mappé FR/EN jamais succès ; timeout incertain
   verrouillé sans retry ; aucun allumage rétroactif/immédiat ; compteur
   firmware ≤ 1/jour en lecture seule.
 - **UI/observabilité** : panneau admin verrouillé avec raison lisible,
-  capacité/U1/kill-switch/plafond affichés, aucun appel JS `set_auto_ignite`
-  ni `auto_ignite:true` ; capteur `auto_ignite` et diagnostics enrichis
-  (verrou, raison, capability, kill-switch, compteur). Docs dédiées :
+  capacité/U1/kill-switch/plafond affichés (brut firmware vs effectif, preuve
+  fraîche, bannière dynamique « capacité active — 1 seule publication par
+  action confirmée, aucun retry »), aucun appel JS `set_auto_ignite` ni
+  `auto_ignite:true` ; capteur `auto_ignite` et diagnostics enrichis
+  (verrou, raison, capability/U1 fraîches, kill-switch exact, compteur) ;
+  parent état-aware (Arrêter seul en incertain/alarme/safe, valeurs et actions
+  non-stop bloquées si périmé/hors-ligne, contact parent affiché si configuré,
+  extensions contrat désactivées). Docs dédiées :
   [docs/M5_AUTO_IGNITE.md](docs/M5_AUTO_IGNITE.md).
+
+## M6 — préparation décommissionnement (strictement hors ligne)
+
+- Runbook complet : [docs/M6_DECOMMISSION.md](docs/M6_DECOMMISSION.md)
+  (prérequis 7–14 jours, backup vérifié/restauration testée, confirmation
+  explicite, gates/rollback, procédure manuelle 26 topics legacy, rollback).
+- Mapping entités v2/legacy/RC1f : [docs/M6_ENTITY_MAPPING.md](docs/M6_ENTITY_MAPPING.md).
+- Allowlist 26 topics discovery legacy : `tools/m6_legacy_allowlist.json`.
+- Outils stdlib offline : `tools/m6_audit.py` (audit exports locaux, rapport
+  `--report` JSON uniquement, écrasement refusé sans `--force`, chemins
+  protégés/symlinks/traversées refusés), `tools/m6_dry_run.py` (plan
+  manuel uniquement : `manual_required=true`, `executes_now=false`).
+- Tests : `tests/test_m6_scripts.py` + pentests offline. **Aucune action
+  destructive, aucun clear/suppression/flash en v0.5.0** (INV-11).
 
 ## M4 — éditeur de planning admin, hors ligne (0 publish)
 
@@ -371,9 +402,12 @@ notify, contact parent caviardé, seuil de fraîcheur, flags de capacité).
 utilisateur authentifié **admin** (`context.user_id` + `is_admin`), refuse sans
 utilisateur (automatisation/script) ou non-admin, refuse toute capacité hors
 cadre et `auto_ignite=true` en live, accepte le flag local
-`auto_ignite_kill_switch` (coupure d'urgence, force `auto_ignite=false`),
-ne modifie que les options locales de l'entrée, journalise, et ne publie
-jamais. Les services d'action M3/M4/M5 restent verrouillés par défaut.
+`auto_ignite_kill_switch` (coupure d'urgence : bloque les demandes futures
+`true`, garde le flag effectif local faux, sans prétendre le firmware faux
+sans preuve fraîche), ne modifie que les options locales de l'entrée,
+journalise, et ne publie jamais. Les services d'action M3/M4/M5 restent
+verrouillés par défaut. Le `stop` appelé depuis un contexte système
+(automatisation) reste permis en état incertain sans jeton `confirm` (INV-6).
 
 ## Contrat MQTT (rappel, lecture seule en M0)
 

@@ -51,6 +51,10 @@ const EDILKAMIN_STRINGS = {
     "admin.planning.readonly_note": "Édition locale du brouillon et adoption possibles en observation/shadow ; aucune publication automatique.",
     "admin.planning.no_edit": "Publication du planning désactivée : flag admin_planning, gates M4 et mode hors observation requis.",
     "admin.security.title": "Sécurité (lecture seule)",
+    "admin.security.title_active": "Sécurité",
+    "admin.security.active_note": "Capacité active — 1 seule publication par action confirmée, aucun retry.",
+    "admin.security.active_capabilities": "Capacités actives",
+    "admin.security.publication_active": "1 seule publication par action confirmée, aucun retry",
     "admin.security.authority": "Autorité retenue",
     "admin.security.authority_shadow": "Observation (shadow) — aucune écriture",
     "admin.security.flags": "Capacités",
@@ -62,24 +66,36 @@ const EDILKAMIN_STRINGS = {
     "admin.security.auto_ignite_capability": "Capacité annoncée par le firmware",
     "admin.security.auto_ignite_u1": "U1 résolu (firmware)",
     "admin.security.auto_ignite_kill_switch": "Coupure d'urgence (kill-switch)",
-    "admin.security.auto_ignite_kill_switch_active": "Active — auto_ignite forcé faux, toute demande true bloquée",
+    "admin.security.auto_ignite_kill_switch_active": "Active — demandes futures bloquées ; firmware encore à confirmer",
+    "admin.security.auto_ignite_kill_switch_confirmed_false": "Active — demandes futures bloquées ; firmware confirmé faux",
+    "admin.security.auto_ignite_current": "Firmware actuel (autorité)",
+    "admin.security.auto_ignite_effective": "Effectif / autorisé par l'intégration",
+    "admin.security.auto_ignite_fresh": "Preuve fraîche",
+    "admin.security.auto_ignite_diag": "Diagnostic firmware (capacité/U1) frais",
+    "admin.security.auto_ignite_state_on": "activé",
+    "admin.security.auto_ignite_state_off": "désactivé",
+    "admin.security.auto_ignite_state_stale": "non confirmé / périmé",
     "admin.security.auto_ignite_kill_switch_inactive": "Inactive",
     "admin.security.auto_ignite_no_retroactive": "Aucun allumage rétroactif ni immédiat à l'activation ; compteur firmware ≤ 1/jour (lecture seule).",
     "admin.security.auto_ignite_m5_note": "Déverrouillage M5 réservé aux tests hors ligne : service admin + confirmation forte 2 temps ; jamais actif en live.",
     "admin.security.lock_auto_ignite": "Allumage automatique — verrouillé jusqu'à M5 (G-S3a, G-S3, U1, capacité firmware)",
     "admin.security.maintenance": "Maintenance",
-    "admin.security.maintenance_note": "Non configurable en M1-M2.",
+    "admin.security.maintenance_note": "Mode local admin — n'affecte jamais Arrêter.",
     "admin.security.safe": "Mode safe",
-    "admin.security.locked_capabilities": "Capacités verrouillées M3/M4",
+    "admin.security.locked_capabilities": "Capacités verrouillées",
     "admin.security.lock_parent_actions": "Actions parent — verrouillé jusqu'à M3",
     "admin.security.lock_admin_planning": "Édition planning admin — verrouillée jusqu'à M4",
     "admin.security.lock_safe_reset_admin": "Safe / reset admin — verrouillé jusqu'à M3",
+    "admin.security.parent_actions_active": "Actions parent — actives",
+    "admin.security.admin_actions_active": "Safe / reset admin — actifs",
+    "admin.security.admin_planning_active": "Édition planning admin — active",
+    "admin.security.auto_ignite_active": "Allumage automatique — effectif",
     "admin.security.alert_section": "Alertes",
     "admin.security.no_secret": "Aucune URL ni secret affiché.",
     "admin.security.publication": "Publication MQTT",
     "admin.security.publication_none": "Aucune (0 publish garanti)",
     "admin.security.ack_note": "Acquittement admin via service local, 0 publish.",
-    "admin.security.actions_title": "Actions admin (M3)",
+    "admin.security.actions_title": "Actions admin",
     "admin.security.actions_locked": "Actions verrouillées : gates M3 non levées ou mode observation actif.",
     "admin.security.actions_enabled": "Actions admin disponibles (gates M3 simulées).",
     "admin.security.gates_locked": "Gates M3 verrouillées — aucune commande ne sera envoyée.",
@@ -101,7 +117,7 @@ const EDILKAMIN_STRINGS = {
     "admin.action.cancel": "Annuler",
     "admin.action.confirm_question": "Confirmer « {action} » ?",
     "admin.action.confirm_help": "Appuyez sur Confirmer pour valider.",
-    "admin.action.auto_ignite_locked": "Allumage automatique verrouillé (jamais actif en M3).",
+    "admin.action.auto_ignite_locked": "Allumage automatique verrouillé (jamais actif en live).",
     "admin.action.planning_locked": "Publication du planning désactivée : flag admin_planning, gates M4 et mode hors observation requis.",
     "admin.action.planning_publish": "Publier le planning",
     "admin.status.sending": "Demande envoyée…",
@@ -289,6 +305,10 @@ const EDILKAMIN_STRINGS = {
     "admin.planning.readonly_note": "Local draft editing and adoption are available in observation/shadow; no automatic publication.",
     "admin.planning.no_edit": "Schedule publication disabled: admin_planning flag, M4 gates and non-observation mode are required.",
     "admin.security.title": "Security (read only)",
+    "admin.security.title_active": "Security",
+    "admin.security.active_note": "Active capability — 1 publication per confirmed action, no retry.",
+    "admin.security.active_capabilities": "Active capabilities",
+    "admin.security.publication_active": "1 publication per confirmed action, no retry",
     "admin.security.authority": "Retained authority",
     "admin.security.authority_shadow": "Observation (shadow) — no write",
     "admin.security.flags": "Capabilities",
@@ -300,24 +320,36 @@ const EDILKAMIN_STRINGS = {
     "admin.security.auto_ignite_capability": "Firmware-announced capability",
     "admin.security.auto_ignite_u1": "U1 resolved (firmware)",
     "admin.security.auto_ignite_kill_switch": "Emergency kill-switch",
-    "admin.security.auto_ignite_kill_switch_active": "Active — auto_ignite forced false, any true request blocked",
+    "admin.security.auto_ignite_kill_switch_active": "Active — future commands blocked; firmware still to confirm",
+    "admin.security.auto_ignite_kill_switch_confirmed_false": "Active — future commands blocked; firmware confirmed false",
+    "admin.security.auto_ignite_current": "Current firmware (authority)",
+    "admin.security.auto_ignite_effective": "Effective / integration-authorised",
+    "admin.security.auto_ignite_fresh": "Fresh proof",
+    "admin.security.auto_ignite_diag": "Firmware diagnostic (capability/U1) fresh",
+    "admin.security.auto_ignite_state_on": "enabled",
+    "admin.security.auto_ignite_state_off": "disabled",
+    "admin.security.auto_ignite_state_stale": "unconfirmed / stale",
     "admin.security.auto_ignite_kill_switch_inactive": "Inactive",
     "admin.security.auto_ignite_no_retroactive": "No retroactive or immediate ignition on enable; firmware counter ≤ 1/day (read-only).",
     "admin.security.auto_ignite_m5_note": "M5 unlock is test-only offline: admin service + strong two-step confirmation; never active live.",
     "admin.security.lock_auto_ignite": "Automatic ignition — locked until M5 (G-S3a, G-S3, U1, firmware capability)",
     "admin.security.maintenance": "Maintenance",
-    "admin.security.maintenance_note": "Not configurable in M1-M2.",
+    "admin.security.maintenance_note": "Local admin mode — never affects stop.",
     "admin.security.safe": "Safe mode",
-    "admin.security.locked_capabilities": "Capabilities locked until M3/M4",
+    "admin.security.locked_capabilities": "Locked capabilities",
     "admin.security.lock_parent_actions": "Parent actions — locked until M3",
     "admin.security.lock_admin_planning": "Admin schedule editing — locked until M4",
     "admin.security.lock_safe_reset_admin": "Admin safe / reset — locked until M3",
+    "admin.security.parent_actions_active": "Parent actions — active",
+    "admin.security.admin_actions_active": "Admin safe / reset — active",
+    "admin.security.admin_planning_active": "Admin schedule editing — active",
+    "admin.security.auto_ignite_active": "Automatic ignition — effective",
     "admin.security.alert_section": "Alerts",
     "admin.security.no_secret": "No URL or secret displayed.",
     "admin.security.publication": "MQTT publication",
     "admin.security.publication_none": "None (0 publish guaranteed)",
     "admin.security.ack_note": "Admin acknowledgement via local service, 0 publish.",
-    "admin.security.actions_title": "Admin actions (M3)",
+    "admin.security.actions_title": "Admin actions",
     "admin.security.actions_locked": "Actions locked: M3 gates not ready or observation mode active.",
     "admin.security.actions_enabled": "Admin actions available (M3 gates simulated).",
     "admin.security.gates_locked": "M3 gates locked — no command will be sent.",
@@ -339,7 +371,7 @@ const EDILKAMIN_STRINGS = {
     "admin.action.cancel": "Cancel",
     "admin.action.confirm_question": "Confirm \"{action}\"?",
     "admin.action.confirm_help": "Press Confirm to validate.",
-    "admin.action.auto_ignite_locked": "Automatic ignition locked (never active in M3).",
+    "admin.action.auto_ignite_locked": "Automatic ignition locked (never active live).",
     "admin.action.planning_locked": "Schedule publication disabled: admin_planning flag, M4 gates and non-observation mode are required.",
     "admin.action.planning_publish": "Publish schedule",
     "admin.status.sending": "Request sent…",
@@ -655,14 +687,44 @@ class EdilkaminAdminPanel extends HTMLElement {
 
   _autoIgniteView() {
     const value = this._value("auto_ignite", "off");
+    const p = "auto_ignite_";
     const state = this._findState("auto_ignite");
     const attrs = (state && state.attributes) || {};
+    const rawCurrent = attrs[p + "current_firmware"];
     return {
       value: value,
       capability: attrs.firmware_capability === true,
+      capabilityAnnounced: attrs.firmware_capability_announced === true,
       u1: attrs.u1_resolved === true,
+      u1Announced: attrs.u1_resolved_announced === true,
+      diagFresh: attrs.diag_fresh === true,
+      diagProvenance: attrs.diag_provenance ? String(attrs.diag_provenance) : "",
       killSwitch: attrs.kill_switch_active === true,
+      killState: attrs.kill_switch_state ? String(attrs.kill_switch_state) : "inactive",
+      killConfirmed: attrs.kill_switch_firmware_confirmed_false === true,
+      current: rawCurrent === true ? true : rawCurrent === false ? false : null,
+      currentFresh: attrs[p + "current_firmware_fresh"] === true,
+      effective: attrs[p + "effective"] === true,
       lockReason: attrs.lock_reason ? String(attrs.lock_reason) : "",
+    };
+  }
+
+  _runtimeView() {
+    const adminActions = this._adminActionsEnabled();
+    const adminPlanning = this._adminPlanningEnabled();
+    const parentActions = Boolean(this._config && this._config.parent_actions_enabled === true);
+    const autoView = this._autoIgniteView();
+    const autoActive = autoView.effective === true;
+    const anyActive = Boolean(
+      parentActions || adminActions || adminPlanning || autoActive
+    );
+    return {
+      adminActions: adminActions,
+      adminPlanning: adminPlanning,
+      parentActions: parentActions,
+      autoView: autoView,
+      autoActive: autoActive,
+      anyActive: anyActive,
     };
   }
 
@@ -750,10 +812,27 @@ class EdilkaminAdminPanel extends HTMLElement {
       : `<li>${escapeHtml(t["admin.diag.no_active_alerts"])}</li>`;
     const entryId = (this._config && this._config.entry_id) || "config_entry";
     const diagUrl = t["admin.diag.download_url"].replace("{entry_id}", encodeURIComponent(entryId));
-    const freshness = this._attrs("heating_state");
+    const heatingState = this._findState("heating_state");
+    const freshness = (heatingState && heatingState.attributes) || {};
+    const heatingKnown = Boolean(
+      heatingState &&
+      heatingState.state !== "unknown" &&
+      heatingState.state !== "unavailable" &&
+      heatingState.state !== ""
+    );
+    const freshnessProven = Boolean(
+      freshness.stale === false || freshness.fresh === true
+    );
+    const freshnessStale = Boolean(
+      freshness.stale === true || freshness.fresh === false
+    );
     const yes = t["admin.diag.yes"];
     const no = t["admin.diag.no"];
-    const freshText = freshness.stale === true ? no : yes;
+    const freshText = freshnessStale
+      ? no
+      : heatingKnown && freshnessProven
+        ? yes
+        : t["admin.diag.unknown"];
     return `
       <h3><ha-icon icon="mdi:chart-line"></ha-icon> ${escapeHtml(t["admin.diag.title"])}</h3>
       <table>
@@ -1407,25 +1486,70 @@ class EdilkaminAdminPanel extends HTMLElement {
     const authText = authIsShadow
       ? `${authValue} — ${t["admin.security.authority_shadow"]}`
       : String(authValue);
-    const enabled = this._adminActionsEnabled();
+    const runtime = this._runtimeView();
+    const enabled = runtime.adminActions;
     const disabledAttr = "disabled";
     const ariaDisabled = 'aria-disabled="true"';
-    const autoView = this._autoIgniteView();
+    const autoView = runtime.autoView;
     const yesText = t["admin.diag.yes"];
     const noText = t["admin.diag.no"];
+    const stateText = autoView.current === true
+      ? t["admin.security.auto_ignite_state_on"]
+      : autoView.current === false
+        ? t["admin.security.auto_ignite_state_off"]
+        : t["admin.diag.unknown"];
+    const currentText = autoView.currentFresh
+      ? stateText
+      : `${stateText} (${t["admin.security.auto_ignite_state_stale"]})`;
+    const effectiveText = autoView.effective
+      ? t["admin.security.auto_ignite_state_on"]
+      : t["admin.security.auto_ignite_state_off"];
     const capabilityText = autoView.capability ? yesText : noText;
     const u1Text = autoView.u1 ? yesText : noText;
+    const diagText = autoView.diagFresh
+      ? yesText
+      : `${noText}${autoView.diagProvenance ? " (" + autoView.diagProvenance + ")" : ""}`;
     const killSwitchText = autoView.killSwitch
-      ? t["admin.security.auto_ignite_kill_switch_active"]
+      ? autoView.killConfirmed
+        ? t["admin.security.auto_ignite_kill_switch_confirmed_false"]
+        : t["admin.security.auto_ignite_kill_switch_active"]
       : t["admin.security.auto_ignite_kill_switch_inactive"];
     const lockReasonText = autoView.lockReason || t["admin.security.auto_ignite_locked"];
+    const publicationText = runtime.anyActive
+      ? t["admin.security.publication_active"]
+      : t["admin.security.publication_none"];
+    const titleKey = runtime.anyActive
+      ? "admin.security.title_active"
+      : "admin.security.title";
+    const activeItems = [];
+    if (runtime.parentActions) activeItems.push(t["admin.security.parent_actions_active"]);
+    if (runtime.adminActions) activeItems.push(t["admin.security.admin_actions_active"]);
+    if (runtime.adminPlanning) activeItems.push(t["admin.security.admin_planning_active"]);
+    if (runtime.autoActive) activeItems.push(t["admin.security.auto_ignite_active"]);
+    const lockedItems = [];
+    if (!runtime.parentActions) lockedItems.push(t["admin.security.lock_parent_actions"]);
+    if (!runtime.adminPlanning) lockedItems.push(t["admin.security.lock_admin_planning"]);
+    if (!runtime.adminActions) lockedItems.push(t["admin.security.lock_safe_reset_admin"]);
+    if (!runtime.autoActive) lockedItems.push(t["admin.security.lock_auto_ignite"]);
+    const activeHtml = activeItems.length
+      ? `<h3><ha-icon icon="mdi:check-circle"></ha-icon> ${escapeHtml(t["admin.security.active_capabilities"])}</h3>
+         <ul>${activeItems.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+      : "";
+    const lockedHtml = lockedItems.length
+      ? `<h3><ha-icon icon="mdi:lock"></ha-icon> ${escapeHtml(t["admin.security.locked_capabilities"])}</h3>
+         <ul>${lockedItems.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+      : "";
     return `
-      <h3><ha-icon icon="mdi:shield-search"></ha-icon> ${escapeHtml(t["admin.security.title"])}</h3>
+      <h3><ha-icon icon="mdi:shield-search"></ha-icon> ${escapeHtml(t[titleKey])}</h3>
       <table>
         ${this._row(t["admin.security.authority"], authText)}
         ${this._row(t["admin.security.observe"], `${this._value("observation_mode", "on")} (${t["admin.security.observe_locked"]})`)}
-        ${this._row(t["admin.security.auto_ignite"], `${autoView.value} (${lockReasonText})`)}
+        ${this._row(t["admin.security.auto_ignite"], `${autoView.value} (${effectiveText})`)}
+        ${this._row(t["admin.security.auto_ignite_current"], currentText)}
+        ${this._row(t["admin.security.auto_ignite_effective"], effectiveText)}
+        ${this._row(t["admin.security.auto_ignite_fresh"], autoView.currentFresh ? yesText : noText)}
         ${this._row(t["admin.security.auto_ignite_reason"], lockReasonText)}
+        ${this._row(t["admin.security.auto_ignite_diag"], diagText)}
         ${this._row(t["admin.security.auto_ignite_capability"], capabilityText)}
         ${this._row(t["admin.security.auto_ignite_u1"], u1Text)}
         ${this._row(t["admin.security.auto_ignite_kill_switch"], killSwitchText)}
@@ -1433,19 +1557,14 @@ class EdilkaminAdminPanel extends HTMLElement {
         ${this._row(t["admin.security.auto_ignite_m5_note"], t["admin.security.auto_ignite_m5_note"])}
         ${this._row(t["admin.security.maintenance"], `${this._value("maintenance", "off")} — ${t["admin.security.maintenance_note"]}`)}
         ${this._row(t["admin.security.safe"], this._value("safe_active", t["admin.diag.no"]))}
-        ${this._row(t["admin.security.publication"], t["admin.security.publication_none"])}
+        ${this._row(t["admin.security.publication"], publicationText)}
         ${this._row(t["admin.security.ack_note"], t["admin.security.ack_note"])}
       </table>
-      <h3><ha-icon icon="mdi:lock"></ha-icon> ${escapeHtml(t["admin.security.locked_capabilities"])}</h3>
-      <ul>
-        <li>${escapeHtml(t["admin.security.lock_parent_actions"])}</li>
-        <li>${escapeHtml(t["admin.security.lock_admin_planning"])}</li>
-        <li>${escapeHtml(t["admin.security.lock_safe_reset_admin"])}</li>
-        <li>${escapeHtml(t["admin.security.lock_auto_ignite"])}</li>
-      </ul>
+      ${activeHtml}
+      ${lockedHtml}
       <ha-alert alert-type="info">${escapeHtml(t["admin.security.no_secret"])}</ha-alert>
       <ha-alert alert-type="info">${escapeHtml(t["admin.security.ack_note"])}</ha-alert>
-      <ha-alert alert-type="info">${escapeHtml(flagsAttrs.publish_enabled === false ? t["admin.security.publication_none"] : t["admin.security.publication_none"])}</ha-alert>
+      <ha-alert alert-type="${escapeHtml(runtime.anyActive ? "warning" : "info")}">${escapeHtml(runtime.anyActive ? t["admin.security.active_note"] : t["admin.security.publication_none"])}</ha-alert>
       ${this._renderControls(t, enabled, disabledAttr, ariaDisabled)}
     `;
   }
@@ -2061,6 +2180,11 @@ class EdilkaminAdminPanel extends HTMLElement {
     if (this._tab === "planning") body = this._renderPlanning(t);
     else if (this._tab === "security") body = this._renderSecurity(t);
     else body = this._renderDiagnostic(t);
+    const runtimeHeader = this._runtimeView();
+    const headerNote = runtimeHeader.anyActive
+      ? t["admin.security.active_note"]
+      : `${t["admin.readonly"]} · ${t["admin.security.publication_none"]}`;
+    const headerAlertType = runtimeHeader.anyActive ? "warning" : "info";
     this.shadowRoot.innerHTML = `
       <style>
         :host {
@@ -2160,7 +2284,7 @@ class EdilkaminAdminPanel extends HTMLElement {
       <div class="wrap" role="main" aria-label="${escapeHtml(t["admin.title"])}">
         <ha-card header="${escapeHtml(t["admin.title"])}">
           <div class="card-content">
-            <ha-alert alert-type="info">${escapeHtml(t["admin.readonly"])} · ${escapeHtml(t["admin.security.publication_none"])}</ha-alert>
+            <ha-alert alert-type="${escapeHtml(headerAlertType)}">${escapeHtml(headerNote)}</ha-alert>
             <div class="tabs" role="tablist">
               ${this._renderTabs(t)}
             </div>

@@ -110,6 +110,9 @@ def _base_snapshot(**overrides):
         "auto_ignite_kill_switch": False,
         "auto_ignite_current": False,
         "ignition_count_today": 0,
+        "diag_fresh": True,
+        "diag_provenance": "ok",
+        "firmware_supported": True,
     }
     snap.update(overrides)
     return snap
@@ -337,6 +340,8 @@ class M5GatewayRefusalLiveDefaultTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_firmware_capability_and_u1_announcement_required_zero_publish(self):
         cases = (
+            ({"diag_fresh": False}, "firmware_diag_unverified"),
+            ({"diag_provenance": "stale_diag"}, "firmware_diag_unverified"),
             ({"auto_ignite_capability": False}, "firmware_capability_missing"),
             ({"auto_ignite_capability": None}, "firmware_capability_missing"),
             ({"u1_resolved": False}, "u1_unresolved"),
@@ -441,7 +446,7 @@ class M5GatewayRefusalLiveDefaultTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result2.reason, "auto_ignite_kill_switch_active")
         self.assertEqual(spy2.calls, [])
 
-    async def test_false_is_local_noop_without_kill_switch_zero_publish(self):
+    async def test_false_without_kill_switch_explicit_refusal_zero_publish(self):
         gateway, spy, snap, _clk = self.factory.make()
         result = await gateway.async_execute(
             "set_auto_ignite",
@@ -450,12 +455,17 @@ class M5GatewayRefusalLiveDefaultTest(unittest.IsolatedAsyncioTestCase):
             params={"auto_ignite": False},
             snapshot=snap,
         )
-        self.assertTrue(result.ok)
-        self.assertEqual(result.reason, "noop_local")
+        self.assertFalse(result.ok)
+        self.assertEqual(result.reason, "noop_local_firmware_unchanged")
         self.assertFalse(result.published)
         self.assertEqual(spy.calls, [])
         self.assertEqual(gateway.publishes, 0)
-        self.assertTrue(any("auto_ignite_noop_local" in repr(e) for e in gateway.journal))
+        self.assertTrue(
+            any(
+                e.get("reason") == "noop_local_firmware_unchanged"
+                for e in gateway.journal
+            )
+        )
 
 
 class M5GatewaySuccessTest(unittest.IsolatedAsyncioTestCase):

@@ -24,7 +24,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Dict, List
 
-from .const import DOMAIN, LOGGER
+from .const import (
+    CONF_CONTACT_NAME,
+    CONF_CONTACT_PHONE,
+    DOMAIN,
+    LOGGER,
+)
 
 FRONTEND_DIR = Path(__file__).resolve().parent / "frontend"
 STATIC_URL_PATH = "/edilkamin_heat/frontend"
@@ -47,27 +52,33 @@ def panel_specs(
     parent_actions_enabled: bool = False,
     admin_actions_enabled: bool = False,
     admin_planning_enabled: bool = False,
+    parent_contact: str = "",
+    language: str = "fr",
 ) -> List[Dict[str, Any]]:
     """Return declarative panel registration specs for one bridge entry.
 
     Action/planning flags default to ``False`` (read-only panels); the runtime
     only sets them true when the matching capability is enabled, the required
-    M3/M4 gates are ready and observe is false (never in live runs). Only the
-    strict boolean ``True`` enables a flag.
+    M3/M4/M5 gates are ready and observe is false (never in live runs). Only
+    the strict boolean ``True`` enables a flag. ``parent_contact`` is optional
+    display text for the parent reminder (name/phone configured by the admin).
     """
     bridge = str(bridge_id).lower()
+    contact = parent_contact.strip()[:120] if isinstance(parent_contact, str) else ""
+    english = isinstance(language, str) and language.lower().startswith("en")
     config = {
         "bridge_id": str(bridge_id),
         "entry_id": entry_id,
         "parent_actions_enabled": bool(parent_actions_enabled is True),
         "admin_actions_enabled": bool(admin_actions_enabled is True),
         "admin_planning_enabled": bool(admin_planning_enabled is True),
+        "parent_contact": contact,
     }
     return [
         {
             "url_path": parent_panel_path(bridge),
             "webcomponent_name": PARENT_ELEMENT,
-            "sidebar_title": "Chauffage",
+            "sidebar_title": "Heating" if english else "Chauffage",
             "sidebar_icon": "mdi:fire",
             "module_url": "{base}/edilkamin-parent-panel.js".format(
                 base=STATIC_URL_PATH
@@ -79,7 +90,9 @@ def panel_specs(
         {
             "url_path": admin_panel_path(bridge),
             "webcomponent_name": ADMIN_ELEMENT,
-            "sidebar_title": "Chauffage — Administration",
+            "sidebar_title": (
+                "Heating — Administration" if english else "Chauffage — Administration"
+            ),
             "sidebar_icon": "mdi:shield-search",
             "module_url": "{base}/edilkamin-admin-panel.js".format(
                 base=STATIC_URL_PATH
@@ -189,6 +202,19 @@ async def async_register_panels(hass: Any, entry: Any) -> List[str]:
         LOGGER.debug("panel_custom unavailable; panels not registered")
         return []
 
+    options = dict(getattr(entry, "options", {}) or {})
+    contact_name = str(options.get(CONF_CONTACT_NAME) or "").strip()
+    contact_phone = str(options.get(CONF_CONTACT_PHONE) or "").strip()
+    if contact_name and contact_phone:
+        parent_contact = "{name} — {phone}".format(
+            name=contact_name, phone=contact_phone
+        )
+    else:
+        parent_contact = contact_name or contact_phone
+    try:
+        language = str(hass.config.language or "fr")
+    except Exception:  # pragma: no cover - defensive
+        language = "fr"
     paths: List[str] = []
     for spec in panel_specs(
         str(bridge_id),
@@ -196,6 +222,8 @@ async def async_register_panels(hass: Any, entry: Any) -> List[str]:
         parent_actions_enabled=parent_actions_enabled,
         admin_actions_enabled=admin_actions_enabled,
         admin_planning_enabled=admin_planning_enabled,
+        parent_contact=parent_contact,
+        language=language,
     ):
         url_path = spec["url_path"]
         if url_path in registered:

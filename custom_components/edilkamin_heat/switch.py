@@ -53,15 +53,26 @@ class ObservationModeSwitch(EdilkaminEntity, SwitchEntity):
 
     @property
     def extra_state_attributes(self) -> Dict[str, Any]:
+        language = "fr"
+        try:
+            language = str(getattr(getattr(self.hass, "config", None), "language", "fr") or "fr")
+        except Exception:  # pragma: no cover - defensive
+            language = "fr"
+        locked_reason = (
+            "read-only (M5 locked offline)"
+            if language.lower().startswith("en")
+            else "lecture seule (M5 hors ligne verrouillé)"
+        )
         attrs = dict(super().extra_state_attributes)
         attrs.update(
             {
                 "locked": True,
-                "locked_reason": "M1-M2 lecture seule",
+                "locked_reason": locked_reason,
                 "read_only": True,
                 "observe": True,
                 "publish_enabled": False,
                 "m3_m4_prepared": True,
+                "m5_prepared": True,
             }
         )
         return attrs

@@ -17,14 +17,19 @@ versioning SemVer. `manifest.json.version` doit correspondre au tag de release.
   défaut/live/M4.
 - `flags.py` : `auto_ignite=True` accepté uniquement avec gates M5 prêtes en
   test (`auto_ignite_locked` sinon) ; nouveau flag local admin
-  `auto_ignite_kill_switch` (strict bool, toujours reflété, force
-  `auto_ignite=False` et bloque toute demande `true` avec
-  `auto_ignite_kill_switch_active`).
+  `auto_ignite_kill_switch` (strict bool, toujours reflété, bloque toute
+  demande future `true` avec `auto_ignite_kill_switch_active` et garde le flag
+  effectif local faux ; ne prétend jamais le firmware faux sans preuve fraîche
+  `authority/state`).
 - `auto_ignite.py` pur : extraction tolérante des annonces optionnelles
-  firmware (`planner/diag/state` : capacité `auto_ignite` et U1 résolu, absents
-  ⇒ verrouillé, contrat 18 topics inchangé, aucun nouvel abonnement MQTT),
-  raisons de verrou, messages de refus FR/EN (dont `rejected:u1_unresolved`
-  jamais succès) et vue diagnostic bornée.
+  firmware (`planner/diag/state` : capacité `auto_ignite` et U1 résolu) avec
+  **preuve de provenance/fraîcheur** (`diag_at`/timestamp ISO à offset,
+  marqueur firmware `schedRC`, âge max 120 s ; absent/périmé/malformé ⇒
+  verrouillé `firmware_diag_unverified`, contrat 18 topics inchangé, aucun
+  nouvel abonnement MQTT), raisons de verrou, messages de refus FR/EN (dont
+  `rejected:u1_unresolved` jamais succès et `noop_local_firmware_unchanged`) et
+  vue diagnostic bornée (brut firmware vs effectif, preuve fraîche, kill-switch
+  exact sans « forcé faux » non prouvé).
 - `commands.py` : `build_authority_payload(..., allow_auto_ignite=...)`
   test-only pour `auto_ignite=true` (mode `esp`, ≤96 o) ; confirmation
   corrélée `authority/state` vérifie aussi `auto_ignite` cible.
@@ -37,8 +42,10 @@ versioning SemVer. `manifest.json.version` doit correspondre au tag de release.
   valides, kill-switch inactif ; accepté en test ⇒ 1 publish max
   `authority/set` `auto_ignite:true` qos=0 retain=False ; `rejected:u1_unresolved`
   mappé jamais succès sans retry ; timeout ⇒ incertain verrouillé sans retry ;
-  `set_auto_ignite(false)` no-op local sauf kill-switch (désactivation
-  `authority/set auto_ignite:false` unique sous gates M5 test + confirmation).
+  `set_auto_ignite(false)` renvoie un refus explicite
+  `noop_local_firmware_unchanged` (firmware inchangé, 0 publish) sauf
+  kill-switch actif (désactivation `authority/set auto_ignite:false` unique
+  sous gates M5 test + confirmation).
 - `command_services.py`/`coordinator.py`/`sensor.py`/`diagnostics.py` :
   service admin strict `set_auto_ignite` (messages FR/EN, événements
   journalisés), snapshot expose capacité firmware/U1/kill-switch/auto_ignite
@@ -57,13 +64,70 @@ versioning SemVer. `manifest.json.version` doit correspondre au tag de release.
   max test-only qos=0 retain=False ≤96 o, `rejected:u1_unresolved` jamais
   succès, timeout incertain 0 retry, aucun allumage rétroactif, non-régression
   M0–M4.
+- **Préparation M6 (strictement documentaire/hors ligne, aucune action
+  destructive)** : runbook `docs/M6_DECOMMISSION.md`, mapping
+  `docs/M6_ENTITY_MAPPING.md`, allowlist 26 topics discovery legacy
+  `tools/m6_legacy_allowlist.json`, outils stdlib offline
+  `tools/m6_audit.py` / `m6_dry_run.py` (plan manuel uniquement
+  `manual_required=true`, `executes_now=false`, garde d'écriture `write_report`
+  `--report` explicite + extension `.json` + refus écrasement sans `--force` +
+  chemins protégés/symlinks/traversées refusés), tests `tests/test_m6_scripts.py`
+  (+ pentest hors ligne). Aucun clear/suppression/flash en v0.5.0.
+
+### Corrigé (revue sécurité/UX phase 2, F-01..F-16)
+
+- **F-01/F-02/F-06 parent** : panneau état-aware — en incertain/alarme/safe
+  seul **Arrêter** est affiché/actionnable (confirmation en incertain) ;
+  en périmé/hors-ligne (dont LWT `OFFLINE` + heartbeat récent) toutes les
+  actions non-stop sont désactivées avec « Indisponible — utilisez la
+  télécommande », Arrêter reste actionnable si pont en ligne ; valeurs cible
+  **et** pièce conditionnées par un `valuesFresh` unique (`fresh && !stale &&
+  bridge_online && !bridgeOffline`) et fraîcheur propre du capteur pièce
+  (`unknown/unavailable`, `stale`/`fresh`, `last_reported`) ; extensions
+  contrat `set_manual`/`enable_program`/`disable_program` désactivées avec
+  raison tant que non validées ; contact parent affiché si configuré
+  (`parent_contact`), sinon repli télécommande.
+- **F-03 stop système** : `ROLE_SYSTEM` + `stop` autorisé en état incertain
+  **sans jeton confirm** (payload stop sans confirm, 1 publish max, journalisé,
+  0 retry), aligné INV-6 ; tests gateway + HA.
+- **F-04 admin dynamique** : bandeaux/titres/publication et liste des
+  capacités verrouillées dépendants de l'état runtime effectif
+  (`admin_actions_enabled`, `admin_planning_enabled`, `auto_ignite` effectif) ;
+  « capacité active — 1 seule publication par action confirmée, aucun retry »
+  quand actif, « 0 publish garanti » conservé en live verrouillé ; une capacité
+  active n'est plus listée verrouillée ; FR/EN paritaires.
+- **F-05/F-12 M5 honnête** : `set_auto_ignite(false)` = refus explicite
+  `noop_local_firmware_unchanged` (jamais succès no-op ambigu) ; capteur
+  `AutoIgniteSensor` sépare brut firmware (`current_firmware_auto_ignite` +
+  fraîcheur) et effectif autorisé (`effective_auto_ignite`), `m0_forced_off`
+  conditionné, `forced_false` retiré ; UI admin affiche firmware actuel,
+  effectif, preuve fraîche et état kill-switch exact (« demandes futures
+  bloquées ; firmware encore à confirmer » vs « confirmé faux »).
+- **F-07/F-08/F-09/F-11/F-14** : contact parent panel config ; fraîcheur admin
+  explicite (`stale === false`/`fresh === true`, sinon inconnu/non frais, plus
+  de « Oui » par défaut) ; `binary_sensor.maintenance` reflète
+  `coordinator.maintenance_mode` uniquement quand gates/flag l'autorisent
+  (toujours faux en live verrouillé) ; titres de panneaux/raison switch/alertes
+  admin localisés EN ; acquittement d'alerte persisté dans
+  `export_state`/`restore_state` (re-émission restart-safe conservée, puis
+  acquittement respecté) ; hiérarchie parent conservée, extensions masquées.
+- **F-13/F-15/F-16** : `set_authority` valide `auto_ignite` en booléen strict
+  (falsey non booléens ⇒ `invalid_params`) ; `async_send` legacy durci
+  (refus auto_ignite non strict-false/action M5, gates explicites verrouillées
+  ⇒ refus, jamais utilisé pour M5) ; provenance/fraîcheur diag firmware exigée
+  pour capacité/U1 + repair informatif admin `auto_ignite_u1_unresolved` ;
+  outils M6 `write_report` durci (`--report` explicite, `.json`, `--force`,
+  chemins protégés/symlinks/traversées refusés) + attestations ESP strictes.
 
 ### Sécurité / limites
 
 - Aucune activation réelle, aucun déverrouillage live, aucune levée de gates,
   aucun appel réseau/MQTT live, aucune modification de `src/`, `ha/v2/`,
   `webflash-esp32dev/`, aucun flash/NVS/suppression (INV-11).
-- M6 (décommission v2/legacy) non exécuté dans cette release.
+- M6 (décommission v2/legacy) est **préparé hors ligne uniquement** (docs +
+  outils + tests) et non exécuté dans cette release ; aucun clear de topics,
+  aucune suppression d'entité/helper/script/automatisation/dashboard, aucun
+  flash/NVS.
 
 ## [0.4.1] - 2026-12-26
 

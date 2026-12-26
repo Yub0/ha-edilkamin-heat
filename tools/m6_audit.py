@@ -42,6 +42,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--bridge-id", default=m6.DEFAULT_BRIDGE_ID, help="ID pont MQTT (défaut 322707E4)")
     parser.add_argument("--report", type=Path, help="Fichier JSON de rapport à écrire (seule écriture autorisée)")
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Autorise l'écrasement d'un rapport JSON existant (jamais un chemin protégé)",
+    )
     return parser
 
 
@@ -68,7 +73,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             bridge_id=args.bridge_id,
         )
         if args.report is not None:
-            m6.write_report(args.report, report)
+            m6.write_report(args.report, report, force=args.force)
     except (m6.InputError, OSError) as exc:
         sys.stderr.write("m6_audit.py: erreur d'entrée: {exc}\n".format(exc=exc))
         return m6.EXIT_INPUT

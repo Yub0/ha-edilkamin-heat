@@ -28,8 +28,8 @@ except ImportError:  # pragma: no cover - compatibility with older HA test envs
 
 from .alerts import AlertEngine, AlertEvent
 from .auto_ignite import (
-    extract_auto_ignite_firmware_state,
     extract_ignition_count_today,
+    parse_auto_ignite_diag,
 )
 from .const import (
     CONF_COLD_ROOM_THRESHOLD,
@@ -273,6 +273,7 @@ class EdilkaminCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
         self._last_repair_sync_ts: Optional[float] = None
         self._pending_repair_tasks: set = set()
         self._time_invalid_since: Optional[float] = None
+        self.auto_ignite_last_refusal_reason: Optional[str] = None
         if heartbeat_timeout_s is None:
             raw_timeout = options.get(
                 CONF_FRESHNESS_TIMEOUT, DEFAULT_FRESHNESS_TIMEOUT
@@ -298,10 +299,18 @@ class EdilkaminCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
                 threshold = float(raw_threshold)
             except (TypeError, ValueError):
                 threshold = DEFAULT_COLD_ROOM_THRESHOLD
+        language = "fr"
+        try:
+            hass_config = getattr(hass, "config", None)
+            if hass_config is not None:
+                language = str(getattr(hass_config, "language", "fr") or "fr")
+        except Exception:  # pragma: no cover - defensive
+            language = "fr"
         self.alert_engine: AlertEngine = alert_engine or AlertEngine(
             bridge_id=bridge_id,
             clock=self._clock,
             cold_room_threshold=float(threshold),
+            language=language,
         )
         self.journal: Deque[Dict[str, Any]] = (
             journal if journal is not None else deque(maxlen=JOURNAL_MAX_EVENTS)
@@ -930,7 +939,22 @@ class EdilkaminCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
         )
         snapshot["discovery_conflict"] = self.discovery_conflict
         snapshot["setup_error"] = self.setup_error
+        reason = self.auto_ignite_last_refusal_reason
+        snapshot["auto_ignite_last_refusal_reason"] = reason
+        snapshot["auto_ignite_refused"] = bool(reason)
+        snapshot["auto_ignite_u1_unresolved"] = reason in (
+            "u1_unresolved",
+            "rejected:u1_unresolved",
+        )
         return snapshot
+
+    def note_auto_ignite_refusal(self, reason: Optional[str]) -> None:
+        """Record the last auto_ignite refusal for the informative admin repair."""
+        if reason is None:
+            self.auto_ignite_last_refusal_reason = None
+        elif isinstance(reason, str) and reason.strip():
+            self.auto_ignite_last_refusal_reason = reason.strip()[:80]
+        self._schedule_repair_sync(force=True)
 
     async def async_sync_repairs_now(self) -> None:
         entry = getattr(self, "config_entry", None)
@@ -970,14 +994,32 @@ class EdilkaminCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
         gateway._authority_mode = self.authority_mode or "shadow"
 
     @property
+    def auto_ignite_diag_state(self) -> Dict[str, Any]:
+        """Freshness/provenance-aware firmware announcements view."""
+        diag = self.store.json_value("planner/diag/state") or {}
+        return parse_auto_ignite_diag(
+            diag,
+            now=self._clock(),
+            firmware_version=self.firmware_version,
+        )
+
+    @property
     def auto_ignite_firmware_state(self) -> Dict[str, bool]:
         """Optional firmware announcements parsed from ``planner/diag/state``.
 
-        Missing fields are always False (fail closed). No new MQTT topic is
-        subscribed: the frozen 18-topic contract is preserved.
+        Missing/unverified/stale provenance is always False (fail closed).
+        No new MQTT topic is subscribed: the frozen 18-topic contract is
+        preserved.
         """
-        diag = self.store.json_value("planner/diag/state")
-        return extract_auto_ignite_firmware_state(diag or {})
+        parsed = self.auto_ignite_diag_state
+        if parsed.get("diag_fresh") is not True:
+            return {"auto_ignite_capability": False, "u1_resolved": False}
+        return {
+            "auto_ignite_capability": bool(
+                parsed.get("auto_ignite_capability")
+            ),
+            "u1_resolved": bool(parsed.get("u1_resolved")),
+        }
 
     @property
     def auto_ignite_capability(self) -> bool:
@@ -1067,7 +1109,11 @@ class EdilkaminCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
             else None
         )
         diag_state = self.store.json_value("planner/diag/state") or {}
-        firmware_auto = extract_auto_ignite_firmware_state(diag_state)
+        firmware_auto = parse_auto_ignite_diag(
+            diag_state,
+            now=self._clock(),
+            firmware_version=self.firmware_version,
+        )
         ignition_count_today = extract_ignition_count_today(diag_state)
         authority_auto = (
             authority_state.get("auto_ignite")
@@ -1110,10 +1156,24 @@ class EdilkaminCoordinator(DataUpdateCoordinator[Dict[str, Any]]):
             ),
             "command_in_flight": command_in_flight,
             "bridge_alert": bridge_alert,
+            "diag_fresh": bool(firmware_auto.get("diag_fresh")),
+            "diag_provenance": firmware_auto.get("diag_provenance"),
+            "diag_age_s": firmware_auto.get("diag_age_s"),
+            "firmware_supported": bool(firmware_auto.get("firmware_supported")),
             "auto_ignite_capability": bool(
                 firmware_auto.get("auto_ignite_capability")
+            )
+            if firmware_auto.get("diag_fresh") is True
+            else False,
+            "u1_resolved": bool(firmware_auto.get("u1_resolved"))
+            if firmware_auto.get("diag_fresh") is True
+            else False,
+            "auto_ignite_capability_announced": bool(
+                firmware_auto.get("announced_auto_ignite_capability")
             ),
-            "u1_resolved": bool(firmware_auto.get("u1_resolved")),
+            "u1_resolved_announced": bool(
+                firmware_auto.get("announced_u1_resolved")
+            ),
             "auto_ignite_kill_switch": bool(self.auto_ignite_kill_switch),
             "auto_ignite_current": authority_auto,
             "ignition_count_today": ignition_count_today,

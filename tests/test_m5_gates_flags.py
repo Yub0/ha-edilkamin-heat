@@ -240,6 +240,9 @@ class AutoIgnitePureHelpersTest(unittest.TestCase):
             "auto_ignite_capability": True,
             "u1_resolved": True,
             "auto_ignite_kill_switch": False,
+            "diag_fresh": True,
+            "diag_provenance": "ok",
+            "firmware_supported": True,
         }
         self.assertIsNone(auto_mod.auto_ignite_lock_reason(m5, flags_m5, snap_ok))
         self.assertEqual(
@@ -292,6 +295,8 @@ class AutoIgnitePureHelpersTest(unittest.TestCase):
             "firmware_capability_missing",
             "u1_unresolved",
             "auto_ignite_kill_switch_active",
+            "firmware_diag_unverified",
+            "noop_local_firmware_unchanged",
             "confirm_required",
             "role_forbidden",
             "rejected:u1_unresolved",
@@ -332,9 +337,15 @@ class AutoIgnitePureHelpersTest(unittest.TestCase):
         )
         snap = {
             "authority_mode": "esp",
+            "fresh": True,
+            "stale": False,
+            "bridge_online": True,
             "authority_state": {"mode": "esp", "auto_ignite": True},
             "auto_ignite_capability": True,
             "u1_resolved": True,
+            "diag_fresh": True,
+            "diag_provenance": "ok",
+            "firmware_supported": True,
         }
         view = auto_mod.auto_ignite_diagnostic_view(
             m5, flags_m5, snap, {"ignition_count_today": 1}

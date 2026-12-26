@@ -1207,13 +1207,9 @@ def check_prerequisites(config: Any, min_days: float = MIN_STABILITY_DAYS) -> Di
         if "esp_autonomous" in config
         else integration.get("esp_autonomous")
     )
-    esp_ok = False
-    if esp_autonomous is False or authority in ("shadow", "ha"):
-        esp_ok = False
-    elif esp_autonomous is True and authority in (None, "esp"):
-        esp_ok = True
-    elif authority == "esp" and esp_autonomous is not False:
-        esp_ok = True
+    # Strict attestation: authority must be exactly "esp" and esp_autonomous
+    # must be strict boolean True (no missing/truthy string/int acceptance).
+    esp_ok = authority == "esp" and esp_autonomous is True
     if not esp_ok:
         blockers.append("esp_not_autonomous")
     checks.append(
@@ -2324,9 +2320,60 @@ def dumps_report(payload: Mapping[str, Any]) -> str:
     return json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
 
-def write_report(path: Path, payload: Mapping[str, Any]) -> None:
-    with Path(path).open("w", encoding="utf-8") as handle:
+_PROTECTED_REPORT_DIRS = ("tools", "custom_components", ".git")
+
+
+def write_report(
+    path: Path,
+    payload: Mapping[str, Any],
+    *,
+    force: bool = False,
+) -> Path:
+    """Write a JSON report to an explicit, controlled path only.
+
+    Guards: non-empty path without traversal, ``.json`` extension, parent
+    directory must already exist (never creates directories), symlinks,
+    directories and protected code/tool directories are refused, and an
+    existing report is only overwritten when ``force is True`` (CLI
+    ``--force``). This is the sole filesystem write of the M6 tooling.
+    """
+    if not isinstance(path, (str, Path)):
+        raise InputError("report_path_invalid")
+    raw = str(path)
+    if not raw.strip() or raw.strip() != raw:
+        raise InputError("report_path_invalid")
+    candidate = Path(path)
+    if ".." in candidate.parts:
+        raise InputError("report_path_traversal")
+    if candidate.suffix.lower() != ".json":
+        raise InputError("report_extension_required")
+    if candidate.name in ("", ".", ".."):
+        raise InputError("report_path_invalid")
+    parent = candidate.parent
+    try:
+        if not parent.exists() or not parent.is_dir():
+            raise InputError("report_parent_missing")
+    except OSError as err:
+        raise InputError("report_parent_missing") from err
+    if candidate.is_symlink():
+        raise InputError("report_symlink_refused")
+    if candidate.exists():
+        if not candidate.is_file():
+            raise InputError("report_path_not_file")
+        if force is not True:
+            raise InputError("report_exists_use_force")
+    try:
+        resolved_parent_parts = set(candidate.resolve().parent.parts)
+    except OSError:
+        resolved_parent_parts = set()
+    if resolved_parent_parts & set(_PROTECTED_REPORT_DIRS):
+        # Only allow protected dirs if the path is clearly an explicit report
+        # under an exports/ subdir (never tool code or package sources).
+        if "exports" not in candidate.parts:
+            raise InputError("report_path_protected")
+    with candidate.open("w", encoding="utf-8") as handle:
         handle.write(dumps_report(payload))
+    return candidate
 
 
 def format_audit_summary(report: Mapping[str, Any]) -> str:

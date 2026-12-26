@@ -469,12 +469,9 @@ class AutoIgniteSensor(EdilkaminSensor):
 
     @property
     def native_value(self) -> Optional[str]:
-        value = self._json("authority/state").get("auto_ignite")
-        if value is True:
-            return "on"
-        if value is False:
-            return "off"
-        return None
+        """Effective/authorised state only; raw firmware is exposed in attrs."""
+        view = self._m5_view()
+        return "on" if view.get("effective_auto_ignite") is True else "off"
 
     def _m5_view(self) -> Dict[str, Any]:
         runtime = getattr(self._config_entry, "runtime_data", None)
@@ -494,27 +491,71 @@ class AutoIgniteSensor(EdilkaminSensor):
             except Exception:  # pragma: no cover - defensive read-only view
                 snapshot = {}
         diag = self._json("planner/diag/state")
-        return auto_ignite_diagnostic_view(gates, flags, snapshot, diag)
+        clock = getattr(self.coordinator, "_clock", None)
+        try:
+            now = clock() if callable(clock) else None
+        except Exception:  # pragma: no cover - defensive
+            now = None
+        return auto_ignite_diagnostic_view(
+            gates,
+            flags,
+            snapshot,
+            diag,
+            now=now,
+            firmware_version=getattr(self.coordinator, "firmware_version", None),
+        )
 
     @property
     def extra_state_attributes(self) -> Dict[str, Any]:
         view = self._m5_view()
-        current = self._json("authority/state").get("auto_ignite")
+        current = view.get("current_firmware_auto_ignite")
+        reason = view.get("lock_reason") or "auto_ignite_locked"
         return _merge_attrs(
             super().extra_state_attributes,
             {
                 "locked": bool(view.get("locked", True)),
-                "lock_reason": view.get("lock_reason") or "auto_ignite_locked",
-                "m0_forced_off": True,
-                "forced_false": True,
+                "lock_reason": reason,
+                # Historical attribute kept only for the live M0/M5-locked proof.
+                "m0_forced_off": bool(
+                    view.get("locked", True)
+                    and reason == "auto_ignite_locked"
+                    and not view.get("kill_switch_active", False)
+                    and view.get("current_firmware_auto_ignite") is not True
+                ),
                 "capability_locked": bool(view.get("locked", True)),
+                "diag_fresh": bool(view.get("diag_fresh", False)),
+                "diag_provenance": view.get("diag_provenance"),
+                "diag_age_s": view.get("diag_age_s"),
+                "firmware_version_supported": bool(
+                    view.get("firmware_version_supported", False)
+                ),
                 "firmware_capability": bool(view.get("firmware_capability", False)),
                 "auto_ignite_capability": bool(
                     view.get("auto_ignite_capability", False)
                 ),
+                "firmware_capability_announced": bool(
+                    view.get("firmware_capability_announced", False)
+                ),
                 "u1_resolved": bool(view.get("u1_resolved", False)),
+                "u1_resolved_announced": bool(
+                    view.get("u1_resolved_announced", False)
+                ),
                 "kill_switch_active": bool(view.get("kill_switch_active", False)),
+                "kill_switch_state": view.get("kill_switch_state", "inactive"),
+                "kill_switch_firmware_confirmed_false": bool(
+                    view.get("kill_switch_firmware_confirmed_false", False)
+                ),
+                "current_firmware_auto_ignite": current,
                 "firmware_auto_ignite": current,
+                "current_firmware_auto_ignite_fresh": bool(
+                    view.get("current_firmware_auto_ignite_fresh", False)
+                ),
+                "current_firmware_auto_ignite_stale": bool(
+                    view.get("current_firmware_auto_ignite_stale", True)
+                ),
+                "firmware_auto_ignite_confirmed_false": bool(
+                    view.get("firmware_auto_ignite_confirmed_false", False)
+                ),
                 "effective_auto_ignite": bool(
                     view.get("effective_auto_ignite", False)
                 ),
