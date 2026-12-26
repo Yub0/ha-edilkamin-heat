@@ -507,7 +507,7 @@ class DocsVersionM4Test(unittest.TestCase):
         )
         self.assertEqual(manifest["version"], "0.4.1")
         self.assertEqual(manifest["domain"], "edilkamin_heat")
-        self.assertEqual(manifest["dependencies"], ["mqtt"])
+        self.assertEqual(manifest["dependencies"], ["mqtt", "http"])
         self.assertIs(manifest["config_flow"], True)
 
     def test_readme_changelog_docs_m4_offline_locked_zero_publish_cutover(self):
