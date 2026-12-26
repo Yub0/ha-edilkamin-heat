@@ -5,6 +5,14 @@ versioning SemVer. `manifest.json.version` doit correspondre au tag de release.
 
 ## [0.5.0] - 2026-12-26 — M5 `auto_ignite` gaté hors ligne + kill-switch (0 publish)
 
+> **UI provisoire (non finale)** : la release 0.5.0 est une release
+> backend/gates/sécurité hors ligne. Les panneaux parent/admin ne sont **pas**
+> présentés comme un produit fini (trop de texte/jargon/disclaimers et
+> messages non acceptables pour un produit grand public). La refonte UX/design
+> est planifiée en **v0.5.1/v0.6** à partir de la spec UX dédiée, sans
+> relâcher les invariants serveur (0 publish live, gates, rôles,
+> confirmations, redaction).
+
 ### Ajouté
 
 - **M5 `auto_ignite` strictement hors ligne et verrouillé par défaut** :
