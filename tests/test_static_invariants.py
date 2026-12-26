@@ -308,7 +308,7 @@ class TranslationsAndServicesTest(unittest.TestCase):
             (PACKAGE_DIR / "manifest.json").read_text(encoding="utf-8")
         )
         self.assertEqual(manifest["domain"], "edilkamin_heat")
-        self.assertEqual(manifest["dependencies"], ["mqtt"])
+        self.assertEqual(manifest["dependencies"], ["mqtt", "http"])
         self.assertIs(manifest["config_flow"], True)
         hacs = json.loads(
             (PACKAGE_DIR.parents[1] / "hacs.json").read_text(encoding="utf-8")
