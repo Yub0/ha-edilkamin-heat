@@ -249,8 +249,7 @@ else:
         ) in call["message"]
         parent_message = alert_item["messages"]["parent"]
         assert parent_message == (
-            "Le chauffage s'est arrêté. "
-            "Vous pouvez le rallumer avec la télécommande."
+            "Le chauffage s'est arrêté. Utilisez la télécommande."
         )
         assert notify_calls == []
 

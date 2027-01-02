@@ -1,12 +1,13 @@
-"""Integrated panels registration for Edilkamin Heat (M1-M4, HA UI kit).
+"""Integrated panels registration for Edilkamin Heat (M1-M4, HA UI kit v5).
 
 Registers two ``panel_custom`` web components backed by static files served by
 Home Assistant:
 
 * parent panel (``require_admin=False``): one-column, zero-jargon, actions
   gated by runtime config;
-* admin panel (``require_admin=True``): Diagnostic / Planning / Security tabs,
-  actions gated by runtime config, with a one-click diagnostics download link.
+* admin panel (``require_admin=True``): Diagnostic / Planning / Security tabs
+  (v5 hierarchy), actions gated by runtime config, with a one-click
+  diagnostics download link.
 
 Both frontends are built on Home Assistant UI kit elements (``ha-card``,
 ``ha-icon``, ``ha-button``, ``ha-alert``, ``ha-dialog``, ``ha-form``,
@@ -99,7 +100,11 @@ def panel_specs(
             ),
             "require_admin": True,
             "embed_iframe": False,
-            "config": dict(config),
+            "config": {
+                key: value
+                for key, value in config.items()
+                if key != "parent_contact"
+            },
         },
     ]
 

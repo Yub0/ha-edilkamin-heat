@@ -3,6 +3,95 @@
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le
 versioning SemVer. `manifest.json.version` doit correspondre au tag de release.
 
+## [0.6.0] - 2026-01-02 — Portage UX/UI v5 (parent, admin, planning, documentation)
+
+Portage hors ligne de la maquette produit v5 dans les panneaux Home
+Assistant (Shadow DOM, UI kit HA). **Aucun changement backend** : gates
+verrouillées, `observe=True`, `auto_ignite=False`, `_m0_publish_disabled`,
+rôles, confirmations 2 temps, `require_admin=True`, allowlist de services et
+redaction inchangés (0 publish).
+
+### Modifié
+
+- **Panneau parent v5** : vues `Mix` (accueil) et `Thermostat` accessibles
+  clavier (`role=tablist`/`tab`), cadran borné 17–23 °C en CSS (7 repères,
+  bornes `17°`/`23°`, repère pièce, états `Plus chaud` et `Arrêté`),
+  stepper compact `−`/`+` borné, `Confort`/`Éco` avec `aria-pressed`,
+  `Plus chaud 2 h` (fin et « au lieu de X° »), `Arrêter`/`Reprendre`/
+  `Allumer` contextuels, carte `Programme` publié en lecture seule (barre
+  24 h Jour/Nuit), `Options` repliées (graphique natif au premier dépliage,
+  `Grand confort` local), états chargement squelette `aria-busy`,
+  démarrage impossible + `Réessayer`, hors-ligne / poêle injoignable /
+  périmé / sécurité / incertain / incident (message unique honnête),
+  affichage seul sans bouton grisé, fraîcheur fail-closed par valeur
+  (`heating_state`, cible, pièce, programme, pont/poêle), dialogues 2 temps
+  avec verbe d'action, allowlist parent inchangée (11 services, aucun
+  service planning côté parent). Limite honnête : l'édition du planning
+  et la publication restent dans l'onglet `Planning` admin
+  (`require_admin=True`, gates M4 et allowlist admin inchangées).
+- **Panneau admin v5** : en-tête compact `Chauffage — Administration` avec
+  statut sur une ligne (`Observation · aucune commande` ou
+  `Actif · 1 envoi par action confirmée`), sans `ha-alert` permanent ; trois
+  onglets clavier `Diagnostic`, `Planning`, `Sécurité` conservés
+  (`role=tablist`/`tab`/`tabpanel`, `aria-selected`, roving tabindex) ;
+  bannière de connectivité partagée `Hors-ligne` / `Poêle injoignable` /
+  `Périmé`.
+- **Diagnostic** : `Alertes actives` (ouverte si ≥1 alerte, sinon ligne
+  discrète `Aucune alerte`), `Santé du système` (Pont, Poêle, Informations,
+  Horloge, Autorité, Dernier résultat), `Graphiques` repliés avec cartes
+  natives montées au premier dépliage, `Journal et diagnostics` avec lien de
+  téléchargement encodé et note secrets masqués, `Détails techniques` repliés
+  (hash, versions, topics/gates, identifiants) ; jargon cantonné à ces
+  sections, aux erreurs et au journal.
+- **Planning** : éditeur v5 sur données réelles (`schedule_hash` attributs
+  `schedule`/`draft`/`draft_hash`/`draft_divergent`, état = hash ESP,
+  `schedule_status` raison/hash/date) sans jamais présenter de programme par
+  défaut ; deux mondes `Chauffe maintenant` (publié, lecture) et `Programme`
+  (brouillon) ; barre 24 h CSS/HTML avec repère `Maintenant` et fantôme du
+  publié ; poignées liées `Début du Jour`/`Fin du Jour` (Nuit complément) ;
+  températures par steppers `−`/`+` 17–23 °C pas de 1 °C ; validation live
+  honnête (format horaire, bornes DST 02:00–02:59, `jour.start` 04:00–12:00,
+  durée nulle, bornes températures, valeur fautive conservée,
+  `aria-invalid`/`aria-describedby`/`role=alert`, focus du premier champ
+  invalide, raccourcis 01:59/03:00) ; `Enregistrer` local
+  (`schedule_save_draft`, observe/shadow OK), `Reprendre le programme du
+  poêle` (`adopt_schedule`, confirmation 2 temps), `Publier`
+  (`publish_schedule`, confirmation 2 temps, exige strictement
+  `admin_planning_enabled === true` et des données valides/fraîches) ; machine
+  réelle envoi → attente de confirmation → confirmé/refusé/délai dépassé
+  (aucun succès avant résolution du service, actions verrouillées
+  `aria-busy`, brouillon conservé, mapping des tokens de rejet conservé) ;
+  états `À jour`/`Modifié`/`Brouillon`/`Publié`/`Envoi…`/`Attente…`/`Refusé`/
+  `Délai dépassé` ; en observation, pastille `Affichage seul · Observation`,
+  brouillon local modifiable et `Publier` désactivé avec motif nommant
+  l'observation ; hors-ligne/périmé, motifs exacts et brouillon conservé ;
+  sections repliées `Règles du planning`, `Aperçu 24 h`, `Différences avec le
+  poêle`, `Détails techniques` (hash, Unix secondes, dates).
+- **Sécurité** : `Capacités` (résumé `x actives · y verrouillées`, lignes
+  détaillées), `Allumage automatique` replié et toujours verrouillé ou
+  indisponible sans aucun contrôle actif (firmware, U1, preuve, kill-switch,
+  compteur ≤1/jour, note M5, fail-closed), actions regroupées `Urgence` et
+  `Horloge et maintenance` (safe, reset alarm avec cause, autorité via
+  `ha-form`, synchronisation d'heure bornée avec aperçu de date lisible,
+  maintenance, rechargement des diagnostics local), confirmations 2 temps,
+  actions indisponibles désactivées avec motif court, `Publication et
+  journal` repliés, aucune alerte redondante ; en observation, l'onglet reste
+  consultable et toutes les actions restent désactivées (gates serveur
+  respectées, `reload_diagnostics` refusé en observation par le backend).
+- **Copie et alertes** : messages canoniques parent alignés sur la v5
+  (`Le chauffage ne répond pas. Utilisez la télécommande.`,
+  `Le chauffage s'est arrêté. Utilisez la télécommande.`) dans `alerts.py`,
+  sans invitation à rallumer ni phrase « il ne redémarre pas tout seul » ;
+  titres/messages admin courts et bornés ; aucune erreur brute non bornée
+  affichée pour les actions admin non-planning ; parité FR/EN stricte
+  `ui_strings.py` ↔ `EDILKAMIN_STRINGS` admin, `parent_text_violations()` et
+  `parity_violations()` vides.
+- **Docs et version** : `docs/UI_KIT.md` mis à jour v5 (Mix / Planning /
+  Thermostat, états chargement/hors-ligne/périmé/affichage seul, Grand
+  confort, kiosque/tablette, publication, limites honnêtes dont `ha-*` non
+  API publique et validation visuelle HA 2026.12.3 requise) ; README statut
+  UI v0.6.0/v5 ; version `0.6.0` (manifest, pyproject, const).
+
 ## [0.5.1] - 2026-12-26 — Refonte UX/UI (parent thermostat, admin hiérarchisé)
 
 Refonte UX/UI hors ligne à partir de la spec UX dédiée. **Aucun changement

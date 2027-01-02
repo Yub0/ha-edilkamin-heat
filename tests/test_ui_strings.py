@@ -66,7 +66,6 @@ class AntiJargonTest(unittest.TestCase):
             "failsafe",
             "mqtt",
             "hash",
-            "incertain",
             "shadow",
             "firmware",
             "broker",
@@ -74,12 +73,51 @@ class AntiJargonTest(unittest.TestCase):
             "qos",
         }
         self.assertTrue(expected <= set(ui.FORBIDDEN_PARENT_WORDS))
+        # v5 : « L'état du chauffage est incertain. » est un message honnête
+        # autorisé uniquement en incident (parent.incident.uncertain).
+        for lang, mapping in ui.PANEL_STRINGS.items():
+            for key, value in mapping.items():
+                if not key.startswith("parent."):
+                    continue
+                normalized = value.casefold()
+                if "incertain" in normalized or "uncertain" in normalized:
+                    with self.subTest(lang=lang, key=key):
+                        self.assertEqual(key, "parent.incident.uncertain")
 
     def test_garde_detects_injected_jargon(self):
         bad = {"fr": {"parent.title": "Mode auto MQTT"}, "en": {"parent.title": "ok"}}
         violations = ui.parent_text_violations(bad)
         self.assertTrue(any("parent.title:auto" in item for item in violations))
         self.assertTrue(any("parent.title:mqtt" in item for item in violations))
+
+    def test_no_false_restart_claim_anywhere_in_parent_copy(self):
+        """Aucune promesse « ne redémarre(ra) pas » (fausse si chrono actif)."""
+        variants = (
+            "ne redémarre pas tout seul",
+            "il ne redémarre pas",
+            "ne redémarrera pas",
+            "ne redémarrera pas tout seul",
+            "ne redémarra pas",
+            "it will not restart",
+            "it won't restart",
+            "does not restart by itself",
+            "doesn't restart by itself",
+            "will not restart by itself",
+        )
+        for lang, mapping in ui.PANEL_STRINGS.items():
+            for key, value in mapping.items():
+                if not key.startswith("parent."):
+                    continue
+                normalized = value.casefold().replace("’", "'")
+                for variant in variants:
+                    with self.subTest(lang=lang, key=key, variant=variant):
+                        self.assertNotIn(variant, normalized)
+        # La garde anti-jargon doit détecter les variantes injectées.
+        for variant in variants[:5]:
+            bad = {"fr": {"parent.incident.safety": "Le chauffage " + variant}, "en": {"parent.incident.safety": "ok"}}
+            violations = ui.parent_text_violations(bad)
+            with self.subTest(garde=variant):
+                self.assertTrue(violations, "garde anti-jargon aveugle à: " + variant)
 
     def test_each_parent_string_has_no_forbidden_word(self):
         for lang in ("fr", "en"):
@@ -89,6 +127,11 @@ class AntiJargonTest(unittest.TestCase):
                 with self.subTest(lang=lang, key=key):
                     lower = text.casefold()
                     for word in ui.FORBIDDEN_PARENT_WORDS:
+                        if key == "parent.incident.uncertain" and word.casefold() in (
+                            "incertain",
+                            "uncertain",
+                        ):
+                            continue
                         self.assertNotIn(word.casefold(), lower)
 
 
@@ -96,18 +139,22 @@ class CanonicalMessagesTest(unittest.TestCase):
     def test_exact_french_canonical_messages(self):
         self.assertEqual(
             ui.PARENT_MESSAGE_UNREACHABLE,
-            "Le chauffage ne répond pas. Vous pouvez utiliser la télécommande.",
+            "Le chauffage ne répond pas. Utilisez la télécommande.",
         )
         self.assertEqual(
             ui.PARENT_MESSAGE_SECURITY,
-            "Le chauffage s'est arrêté. "
-            "Vous pouvez le rallumer avec la télécommande.",
+            "Le chauffage s'est arrêté. Utilisez la télécommande.",
         )
         self.assertEqual(
             ui.PARENT_MESSAGE_STALE,
             "Les informations ne sont pas à jour.",
         )
         self.assertFalse(hasattr(ui, "PARENT_MESSAGE_UNAVAILABLE"))
+        # Sécurité factuelle : aucune invitation à rallumer.
+        for text in (ui.PARENT_MESSAGE_SECURITY,):
+            low = text.casefold()
+            for banned in ("rallumer", "rallumez", "relight", "turn it back on"):
+                self.assertNotIn(banned, low)
 
     def test_parent_strings_embed_canonical_values(self):
         self.assertEqual(
@@ -151,9 +198,17 @@ class CanonicalMessagesTest(unittest.TestCase):
             ui.PARENT_MESSAGES["en"]["unreachable"],
         )
         self.assertEqual(
+            ui.EN["parent.incident.safety"]
+            + " "
+            + ui.EN["parent.incident.safety_help"],
+            ui.PARENT_MESSAGES["en"]["security"],
+        )
+        self.assertEqual(
             ui.EN["parent.state.unreachable"], "Heating is not responding."
         )
         self.assertEqual(ui.EN["parent.read_only"], "Display only")
+        self.assertIn("use the remote control", ui.PARENT_MESSAGES["en"]["security"].casefold())
+        self.assertIn("use the remote control", ui.PARENT_MESSAGES["en"]["unreachable"].casefold())
 
     def test_parent_messages_table_matches_constants(self):
         self.assertEqual(

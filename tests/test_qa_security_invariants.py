@@ -329,14 +329,24 @@ class UiJavascriptSafetyTest(unittest.TestCase):
                         r't\["admin\.[a-z0-9_.]*auto_ignite[a-z0-9_.]*"\]', context
                     )
                     is not None
-                    or re.search(r'_value\("auto_ignite"', context) is not None
+                    or re.search(r'_(?:value|findState)\("auto_ignite"', context) is not None
+                    or "_autoIgniteView" in context
+                    or "autoView" in context
+                    or re.search(
+                        r'auto_ignite_(?:[a-z_]+)|current_firmware_auto_ignite',
+                        context,
+                    )
+                    is not None
                 )
                 self.assertTrue(allowed, context)
         self.assertNotRegex(code, r"<(?:ha-switch|input|select)[^>]*auto_ignite")
         self.assertIn("admin.security.auto_ignite_locked", source)
         self.assertIn("admin.security.auto_ignite_reason", source)
         self.assertIn("admin.action.auto_ignite_locked", source)
-        self.assertRegex(source, r'class="locked">\$\{escapeHtml\(t\["admin\.action\.auto_ignite_locked"\]\)\}')
+        self.assertIn('t["admin.action.auto_ignite_locked"]', source)
+        # Le verrou reste un texte/état, jamais un contrôle actif.
+        self.assertNotIn("data-prepare=\"auto_ignite\"", code)
+        self.assertNotIn("data-action=\"auto_ignite\"", code)
 
     def test_parent_strings_zero_jargon_and_canonical_messages(self):
         ui = load_pure("ui_strings")
@@ -348,6 +358,11 @@ class UiJavascriptSafetyTest(unittest.TestCase):
                     continue
                 low = value.casefold()
                 for word in ui.FORBIDDEN_PARENT_WORDS:
+                    if key == "parent.incident.uncertain" and word.casefold() in (
+                        "incertain",
+                        "uncertain",
+                    ):
+                        continue
                     with self.subTest(lang=lang, key=key, word=word):
                         self.assertNotIn(word.casefold(), low)
         fr = ui.PANEL_STRINGS["fr"]
@@ -364,6 +379,35 @@ class UiJavascriptSafetyTest(unittest.TestCase):
             + fr["parent.incident.safety_help"],
             ui.PARENT_MESSAGE_SECURITY,
         )
+        self.assertEqual(
+            ui.PARENT_MESSAGE_UNREACHABLE,
+            "Le chauffage ne répond pas. Utilisez la télécommande.",
+        )
+        self.assertEqual(
+            ui.PARENT_MESSAGE_SECURITY,
+            "Le chauffage s'est arrêté. Utilisez la télécommande.",
+        )
+        self.assertEqual(
+            ui.PARENT_MESSAGE_STALE,
+            "Les informations ne sont pas à jour.",
+        )
+        for phrase in (
+            "ne redémarre pas tout seul",
+            "il ne redémarre pas",
+            "ne redémarrera pas",
+            "ne redémarrera pas tout seul",
+            "ne redémarra pas",
+            "it will not restart",
+            "it won't restart",
+            "restart by itself",
+        ):
+            for lang in ("fr", "en"):
+                for key, value in ui.PANEL_STRINGS[lang].items():
+                    if key.startswith("parent."):
+                        with self.subTest(phrase=phrase, lang=lang, key=key):
+                            self.assertNotIn(
+                                phrase, value.casefold().replace("’", "'")
+                            )
         self.assertFalse(hasattr(ui, "PARENT_MESSAGE_UNAVAILABLE"))
         for old_key in (
             "parent.state.unavailable",

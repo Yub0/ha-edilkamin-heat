@@ -58,7 +58,12 @@ BANNED_PARENT_PHRASES = (
     "le fils",
     "écran ne répond pas",
     "même demain matin",
+    "ne redémarrer pas tout seul",
+    "ne redémarre pas tout seul",
+    "il ne redémarre pas",
+    "ne redémarrera pas",
     "ne redémarrera pas tout seul",
+    "ne redémarra pas",
     "merci de patienter",
     "aucune information particulière",
     "les commandes sont disponibles",
@@ -90,6 +95,11 @@ BANNED_PARENT_EN_PHRASES = (
     "call your son",
     "screen does not respond",
     "even tomorrow morning",
+    "it will not restart",
+    "it won't restart",
+    "does not restart by itself",
+    "doesn't restart by itself",
+    "will not restart by itself",
     "heating stopped for safety",
     "please wait",
     "nothing particular",
@@ -112,7 +122,14 @@ BANNED_PARENT_JS_PHRASES = (
     "le fils",
     "écran ne répond pas",
     "même demain matin",
+    "ne redémarre pas tout seul",
+    "il ne redémarre pas",
+    "ne redémarrera pas",
     "ne redémarrera pas tout seul",
+    "ne redémarra pas",
+    "it will not restart",
+    "it won't restart",
+    "restart by itself",
     "merci de patienter",
     "aucune information particulière",
     "les commandes sont disponibles",
@@ -153,12 +170,10 @@ REQUIRED_PARENT_FR = {
     "parent.read_only": "Affichage seul",
     "parent.incident.stale": "Les informations ne sont pas à jour.",
     "parent.incident.unreachable": "Le chauffage ne répond pas.",
-    "parent.incident.help_remote": "Vous pouvez utiliser la télécommande.",
+    "parent.incident.help_remote": "Utilisez la télécommande.",
     "parent.incident.help_contact": "Ou appelez {contact}.",
     "parent.incident.safety": "Le chauffage s'est arrêté.",
-    "parent.incident.safety_help": (
-        "Vous pouvez le rallumer avec la télécommande."
-    ),
+    "parent.incident.safety_help": "Utilisez la télécommande.",
     "parent.manual.title": "Chauffage en continu",
     "parent.manual.temperature": "Température",
     "parent.manual.help_dialog": "Le chauffage chauffe sans suivre le programme.",
@@ -763,12 +778,11 @@ class CanonicalAndAlertsCopyTest(unittest.TestCase):
     def test_ui_canonical_parent_messages_exact(self):
         self.assertEqual(
             ui.PARENT_MESSAGE_UNREACHABLE,
-            "Le chauffage ne répond pas. Vous pouvez utiliser la télécommande.",
+            "Le chauffage ne répond pas. Utilisez la télécommande.",
         )
         self.assertEqual(
             ui.PARENT_MESSAGE_SECURITY,
-            "Le chauffage s'est arrêté. "
-            "Vous pouvez le rallumer avec la télécommande.",
+            "Le chauffage s'est arrêté. Utilisez la télécommande.",
         )
         self.assertEqual(
             ui.PARENT_MESSAGE_STALE,
@@ -787,6 +801,8 @@ class CanonicalAndAlertsCopyTest(unittest.TestCase):
                 self.assertNotIn("ou appelez …", text)
                 self.assertNotIn("ou appelez ...", text)
                 self.assertNotIn("indisponible — utilisez la télécommande", text)
+                self.assertNotIn("vous pouvez utiliser la télécommande", text)
+                self.assertNotIn("vous pouvez le rallumer avec la télécommande", text)
 
     def test_ui_incident_parts_compose_canonical_messages(self):
         fr = ui.PANEL_STRINGS["fr"]
@@ -1328,9 +1344,14 @@ class AdminPanelUxTest(unittest.TestCase):
         )
 
     def test_compact_header_no_permanent_alert_readonly_status(self):
-        self.assertIn("admin.readonly", self.body)
+        # v5 : statut compact sur une ligne (observation/actif), jamais ha-alert.
+        self.assertIn("admin.status.observation_none", self.body)
+        self.assertIn("admin.security.active_note", self.body)
+        header = _method_body(self.body, "_renderHeader")
+        self.assertIsNotNone(header, "_renderHeader absent")
+        self.assertNotIn("<ha-alert", header)
         for match in re.finditer(
-            r"admin\.readonly|admin\.security\.active_note|headerNote|headerStatus",
+            r"admin\.status\.observation_none|admin\.security\.active_note",
             self.body,
         ):
             window = self.body[max(0, match.start() - 260) : match.end() + 260]
@@ -1408,7 +1429,18 @@ class AdminPanelUxTest(unittest.TestCase):
     def test_planning_summary_form_actions_details_and_confirmations(self):
         for needle in ("ha-form", "ha-selector"):
             self.assertIn("<" + needle, self.body)
-        self.assertRegex(self.body, r"\btime\s*:\s*\{|\btime\s*:\s*\{\s*\}")
+        # Éditeur v5 : champs horaires texte (inputmode numérique) accessibles,
+        # stepper température borné 17–23 pas 1, validation live.
+        for needle in (
+            'data-planning-field=',
+            'data-editor="planning"',
+            'inputmode="numeric"',
+            "aria-invalid",
+            "aria-describedby",
+            'role="alert"',
+        ):
+            with self.subTest(planning_editor=needle):
+                self.assertIn(needle, self.body.replace("'", '"'))
         self.assertRegex(self.body, r"min\s*:\s*17\b")
         self.assertRegex(self.body, r"max\s*:\s*23\b")
         self.assertRegex(self.body, r"step\s*:\s*1\b")
@@ -1538,7 +1570,7 @@ class AdminPanelUxTest(unittest.TestCase):
             or "admin.planning.publish_disabled_note" in self.body,
             "motif court de publication désactivée non référencé",
         )
-        self.assertIn("admin.action.planning_locked", self.body)
+        self.assertIn("admin.planning.publish_disabled_detail", self.body)
 
     def test_auto_ignite_locked_without_control(self):
         for needle in (
@@ -1588,9 +1620,6 @@ class AdminPanelUxTest(unittest.TestCase):
                 "form.schema = schema",
                 "form.data = data",
                 "value-changed",
-                "min: 17",
-                "max: 23",
-                "step: 1",
                 "min: 1600000000",
                 "max: 4102444800",
                 '"shadow"',
@@ -1598,10 +1627,25 @@ class AdminPanelUxTest(unittest.TestCase):
             ):
                 with self.subTest(needle=needle):
                     self.assertIn(needle, configure)
+        # Bornes température de l'éditeur planning v5 (stepper + validation).
+        self.assertRegex(self.body, r"TEMP_RANGE\s*=\s*\{\s*min:\s*17,\s*max:\s*23,\s*step:\s*1")
         _assert_shared_css_and_a11y(self, self.source, "admin")
-        heights = _px_values_in_declarations(
-            self.css, ("min-height", "--ha-button-height")
-        )
+        heights = []
+        for block in re.split(r"}", self.css):
+            if "{" not in block:
+                continue
+            selector, declarations = block.split("{", 1)
+            if not re.search(
+                r"ha-button|button|ha-selector|ha-form|input|a\b|\.tabs|\.control",
+                selector,
+                re.I,
+            ):
+                continue
+            for declaration in re.findall(
+                r"(?:min-height|--ha-button-height|--ha-button-min-height)\s*:\s*[^;]+;",
+                declarations,
+            ):
+                heights.extend(int(v) for v in re.findall(r"(\d+)px", declaration))
         self.assertTrue(heights, "aucun repli px de cible admin")
         self.assertGreaterEqual(min(heights), 48, heights)
         self.assertIn("<ha-alert", self.body)
@@ -1644,18 +1688,23 @@ class UiKitDocAndReleaseTest(unittest.TestCase):
         self.assertRegex(plain, r"aria|contraste|clavier")
         self.assertRegex(plain, r"2026\.12\.3|validation visuelle")
 
-    def test_version_0_5_1_everywhere(self):
-        self.assertEqual(const.INTEGRATION_VERSION, "0.5.2")
+    def test_version_0_6_0_everywhere(self):
+        self.assertEqual(const.INTEGRATION_VERSION, "0.6.0")
         manifest = json.loads(
             (PACKAGE_DIR / "manifest.json").read_text(encoding="utf-8")
         )
-        self.assertEqual(manifest["version"], "0.5.2")
+        self.assertEqual(manifest["version"], "0.6.0")
         pyproject = (INTEGRATION_ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('version = "0.5.2"', pyproject)
+        self.assertIn('version = "0.6.0"', pyproject)
         changelog = (INTEGRATION_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("## [0.6.0]", changelog)
+        # Historique conservé.
         self.assertIn("## [0.5.1]", changelog)
+        self.assertIn("## [0.5.0]", changelog)
+        self.assertIn("0.5.2", changelog)
         self.assertIn("0.5.0", changelog)
         readme = (INTEGRATION_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("0.6.0", readme)
         self.assertIn("0.5.2", readme)
 
 

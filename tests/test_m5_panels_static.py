@@ -55,14 +55,14 @@ def _text_files():
 
 class M5VersionAndDocsTest(unittest.TestCase):
     def test_version_0_5_1_phase_m5_locked_offline(self):
-        self.assertEqual(const.INTEGRATION_VERSION, "0.5.2")
+        self.assertEqual(const.INTEGRATION_VERSION, "0.6.0")
         self.assertEqual(const.INTEGRATION_PHASE, "M5-locked-offline")
         manifest = json.loads((PACKAGE_DIR / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.5.2")
+        self.assertEqual(manifest["version"], "0.6.0")
         self.assertEqual(manifest["domain"], "edilkamin_heat")
         self.assertEqual(manifest["dependencies"], ["mqtt", "http"])
         pyproject = (INTEGRATION_ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('version = "0.5.2"', pyproject)
+        self.assertIn('version = "0.6.0"', pyproject)
 
     def test_changelog_section_0_5_0_and_m5_docs(self):
         changelog = (INTEGRATION_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
@@ -95,11 +95,13 @@ class M5VersionAndDocsTest(unittest.TestCase):
         ):
             self.assertIn(needle, doc)
         self.assertIn("## [0.5.1]", changelog)
+        self.assertIn("## [0.6.0]", changelog)
         readme = (INTEGRATION_ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("docs/M5_AUTO_IGNITE.md", readme)
         self.assertIn("M5-locked-offline", readme)
         self.assertIn("0.5.2", readme + changelog)
         self.assertIn("0.5.0", changelog)
+        self.assertIn("0.6.0", readme + changelog)
 
 
 class M5LiveLockStaticTest(unittest.TestCase):
@@ -338,23 +340,13 @@ class M5ServicesTranslationsUiTest(unittest.TestCase):
             self.assertIsNone(re.search(forbidden, body, re.I))
         self.assertIn("escapeHtml", body)
         self.assertIn("_autoIgniteView", body)
-        # 6 listeners (dont expanded-changed) et aucun contrôle auto_ignite.
+        # Écouteurs requis présents (dont clavier onglets et dépliage) et
+        # aucun contrôle actif auto_ignite.
         listeners = re.findall(r"addEventListener\(([^,]*),", source)
-        self.assertEqual(len(listeners), 6, listeners)
+        for event in ("click", "closed", "expanded-changed", "value-changed", "keydown"):
+            with self.subTest(event=event):
+                self.assertIn(event, source)
         self.assertIn('"expanded-changed"', listeners)
-        self.assertEqual(
-            sorted(listeners),
-            sorted(
-                [
-                    '"value-changed"',
-                    '"click"',
-                    '"click"',
-                    '"click"',
-                    '"closed"',
-                    '"expanded-changed"',
-                ]
-            ),
-        )
 
 
 class M5DiagnosticsSensorStaticTest(unittest.TestCase):

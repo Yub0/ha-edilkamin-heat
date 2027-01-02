@@ -1,4 +1,4 @@
-"""Pure UI strings for the Edilkamin Heat parent and admin panels (v0.5.1).
+"""Pure UI strings for the Edilkamin Heat parent and admin panels (v0.6.0 / v5).
 
 No Home Assistant import; Python 3.9 compatible. ``PANEL_STRINGS`` is the
 source of truth for both languages with strict FR/EN key parity. The two
@@ -15,13 +15,12 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
-#: Canonical parent messages (v0.5.1 contract, zero jargon).
+#: Canonical parent messages (v5 contract, zero jargon, calm and factual).
 PARENT_MESSAGE_UNREACHABLE = (
-    "Le chauffage ne répond pas. Vous pouvez utiliser la télécommande."
+    "Le chauffage ne répond pas. Utilisez la télécommande."
 )
 PARENT_MESSAGE_SECURITY = (
-    "Le chauffage s'est arrêté. "
-    "Vous pouvez le rallumer avec la télécommande."
+    "Le chauffage s'est arrêté. Utilisez la télécommande."
 )
 PARENT_MESSAGE_STALE = "Les informations ne sont pas à jour."
 
@@ -47,7 +46,16 @@ FORBIDDEN_PARENT_WORDS: Sequence[str] = (
     "le fils",
     "écran ne répond pas",
     "même demain matin",
+    "ne redémarre pas tout seul",
+    "il ne redémarre pas",
+    "ne redémarrera pas",
     "ne redémarrera pas tout seul",
+    "ne redémarra pas",
+    "it will not restart",
+    "it won't restart",
+    "does not restart by itself",
+    "doesn't restart by itself",
+    "will not restart by itself",
     "chrono",
     "planner",
     "gates",
@@ -84,112 +92,6 @@ INCIDENT_ONLY_PARENT_WORDS: Sequence[str] = (
 )
 
 FR: Dict[str, str] = {
-    # ---------------------------------------------------------------- parent
-    "parent.title": "Chauffage",
-    "parent.read_only": "Affichage seul",
-    "parent.read_only_short": "Affichage seul",
-    "parent.label.target": "Température voulue",
-    "parent.label.room": "Pièce",
-    "parent.target.unit": "{value}°",
-    "parent.target.missing": "—",
-    "parent.room.missing": "Pièce —",
-    "parent.state.heating": "Chauffage en marche jusqu'à {time}",
-    "parent.state.heating_no_time": "Chauffage en marche",
-    "parent.state.boost": "Plus chaud jusqu'à {time}",
-    "parent.state.boost_no_time": "Plus chaud",
-    "parent.state.stopped": "Chauffage arrêté",
-    "parent.state.off": "Chauffage éteint",
-    "parent.state.disabled": "Programme en pause",
-    "parent.state.starting": "Démarrage…",
-    "parent.state.safety": "Le chauffage s'est arrêté.",
-    "parent.state.unreachable": "Le chauffage ne répond pas.",
-    "parent.state.stale": "Informations pas à jour",
-    "parent.state.unknown": "Informations pas à jour",
-    "parent.state.no_reading": "Informations pas à jour",
-    "parent.state.waiting": "Un instant…",
-    "parent.state.manual": "Chauffage manuel",
-    "parent.state.suspended": "Chauffage en pause",
-    "parent.incident.stale": "Les informations ne sont pas à jour.",
-    "parent.incident.unreachable": "Le chauffage ne répond pas.",
-    "parent.incident.help_remote": "Vous pouvez utiliser la télécommande.",
-    "parent.incident.help_contact": "Ou appelez {contact}.",
-    "parent.incident.safety": "Le chauffage s'est arrêté.",
-    "parent.incident.safety_help": (
-        "Vous pouvez le rallumer avec la télécommande."
-    ),
-    "parent.action.stop": "Arrêter",
-    "parent.action.warmer": "Monter de 1 °C",
-    "parent.action.cooler": "Baisser de 1 °C",
-    "parent.action.boost": "Plus chaud 2 h",
-    "parent.action.boost_cancel": "Annuler Plus chaud",
-    "parent.action.resume": "Reprendre",
-    "parent.action.turn_on": "Allumer",
-    "parent.action.confort": "Confort",
-    "parent.action.eco": "Éco",
-    "parent.action.manual": "Mode manuel",
-    "parent.action.manual_temperature": "Température",
-    "parent.action.manual_apply": "Chauffer à {value}°",
-    "parent.action.return_program": "Revenir au programme",
-    "parent.action.cancel": "Annuler",
-    "parent.action.confirm_question": "{action} ?",
-    "parent.action.temperature_invalid": "Choisissez entre 17 et 23 °C.",
-    "parent.status.stop_requested": "Arrêt en cours…",
-    "parent.status.stop_confirmed": "Chauffage arrêté.",
-    "parent.status.stop_unconfirmed": "Arrêt non confirmé.",
-    "parent.status.sending": "Envoi…",
-    "parent.status.sent": "Demande envoyée.",
-    "parent.status.not_confirmed": (
-        "Non confirmé. Le chauffage garde son réglage."
-    ),
-    "parent.confirm.stop_title": "Arrêter le chauffage ?",
-    "parent.confirm.stop_consequence": (
-        "Le chauffage s'arrête et reste arrêté jusqu'à ce que vous le relanciez."
-    ),
-    "parent.confirm.boost_title": "Plus chaud pendant 2 h ?",
-    "parent.confirm.boost_consequence": (
-        "Le chauffage reste plus chaud pendant 2 h."
-    ),
-    "parent.confirm.resume_title": "Reprendre le programme ?",
-    "parent.confirm.resume_consequence": (
-        "Le chauffage suit à nouveau le programme."
-    ),
-    "parent.confirm.turn_on_title": "Allumer le chauffage ?",
-    "parent.confirm.turn_on_consequence": "Le chauffage suit le programme.",
-    "parent.confirm.manual_consequence": (
-        "Le chauffage chauffe à {value} °C sans suivre le programme."
-    ),
-    "parent.confirm.return_program_title": "Revenir au programme ?",
-    "parent.confirm.return_program_consequence": (
-        "Le chauffage suit à nouveau le programme."
-    ),
-    "parent.manual.title": "Chauffage en continu",
-    "parent.manual.temperature": "Température",
-    "parent.manual.help_dialog": (
-        "Le chauffage chauffe sans suivre le programme."
-    ),
-    "parent.manual.action": "Chauffer à {value}°",
-    "parent.manual.confirm_title": "Chauffer à {value}° en continu ?",
-    "parent.manual.confirm_body": (
-        "Le chauffage chauffe à {value} °C sans suivre le programme."
-    ),
-    "parent.manual.confirm_action": "Chauffer en continu",
-    "parent.manual.edit": "Modifier la température",
-    "parent.details.temperatures": "Températures",
-    "parent.details.manual": "Mode manuel",
-    "parent.chart.title": "Températures",
-    "parent.chart.target_title": "Température voulue",
-    "parent.chart.room_title": "Pièce",
-    "parent.chart.history_title": "24 dernières heures",
-    "parent.chart.sparkline_title": "Évolution récente",
-    "parent.chart.unavailable": "Graphique indisponible.",
-    "parent.chart.no_data": "Aucune température enregistrée.",
-    "parent.aria.mode": "Mode",
-    "parent.aria.warmer": "Monter de 1 °C",
-    "parent.aria.cooler": "Baisser de 1 °C",
-    "parent.aria.stop": "Arrêter le chauffage",
-    "parent.aria.temperature": "{value} degrés",
-    "parent.language": "fr",
-    # ----------------------------------------------------------------- admin
     "admin.title": "Chauffage — Administration",
     "admin.readonly": "Lecture seule",
     "admin.tab.diagnostic": "Diagnostic",
@@ -223,8 +125,8 @@ FR: Dict[str, str] = {
     "admin.diag.section_health": "Santé du système",
     "admin.diag.section_charts": "Graphiques",
     "admin.diag.section_charts_secondary": "24 h",
-    "admin.diag.section_raw": "États bruts et journal",
-    "admin.diag.section_raw_secondary": "200 entrées max",
+    "admin.diag.section_raw": "Journal et diagnostics",
+    "admin.diag.section_raw_secondary": "200 entrées maximum",
     "admin.diag.section_technical": "Détails techniques",
     "admin.planning.title": "Planning",
     "admin.planning.status": "Statut du planning",
@@ -234,19 +136,10 @@ FR: Dict[str, str] = {
     "admin.planning.next_action": "Prochaine action",
     "admin.planning.active_slot": "Créneau actif",
     "admin.planning.schedule_state": "État planning (schedule/state)",
-    "admin.planning.readonly_note": (
-        "Brouillon local modifiable. Aucune publication automatique."
-    ),
-    "admin.planning.no_edit": (
-        "Publication désactivée — conditions d'écriture non réunies."
-    ),
-    "admin.planning.publish_disabled_note": (
-        "Publication désactivée — conditions d'écriture non réunies."
-    ),
-    "admin.planning.publish_disabled_detail": (
-        "Publication du planning désactivée : flag admin_planning, gates M4 "
-        "et mode hors observation (autorité esp) requis."
-    ),
+    "admin.planning.readonly_note": "Brouillon local modifiable. Aucune publication automatique.",
+    "admin.planning.no_edit": "Publication désactivée — conditions d'écriture non réunies.",
+    "admin.planning.publish_disabled_note": "Publication désactivée — conditions d'écriture non réunies.",
+    "admin.planning.publish_disabled_detail": "Publication du planning désactivée : flag admin_planning, gates M4 et mode hors observation (autorité esp) requis.",
     "admin.planning.rules_title": "Règles du planning",
     "admin.planning.section_technical": "Détails techniques",
     "admin.security.title": "Sécurité",
@@ -261,80 +154,50 @@ FR: Dict[str, str] = {
     "admin.security.auto_ignite": "Allumage automatique",
     "admin.security.auto_ignite_locked": "Verrouillé",
     "admin.security.auto_ignite_reason": "Indisponible en production",
-    "admin.security.auto_ignite_reason_detail": (
-        "Verrouillé : auto_ignite=true est interdit avant les gates M5."
-    ),
-    "admin.security.capabilities_summary": (
-        "{active} active · {locked} verrouillées"
-    ),
-    "admin.security.auto_ignite_capability": (
-        "Capacité annoncée par le firmware"
-    ),
+    "admin.security.auto_ignite_reason_detail": "Verrouillé : l'allumage automatique n'est jamais actif en production.",
+    "admin.security.capabilities_summary": "{active} actives · {locked} verrouillées",
+    "admin.security.auto_ignite_capability": "Capacité annoncée par le firmware",
     "admin.security.auto_ignite_u1": "U1 résolu (firmware)",
     "admin.security.auto_ignite_kill_switch": "Coupure d'urgence",
-    "admin.security.auto_ignite_kill_switch_active": (
-        "Active — demandes futures bloquées ; firmware encore à confirmer"
-    ),
-    "admin.security.auto_ignite_kill_switch_confirmed_false": (
-        "Active — demandes futures bloquées ; firmware confirmé faux"
-    ),
+    "admin.security.auto_ignite_kill_switch_active": "Active — demandes futures bloquées ; firmware encore à confirmer",
+    "admin.security.auto_ignite_kill_switch_confirmed_false": "Active — demandes futures bloquées ; firmware confirmé faux",
     "admin.security.auto_ignite_current": "Firmware actuel (autorité)",
-    "admin.security.auto_ignite_effective": (
-        "Effectif / autorisé par l'intégration"
-    ),
+    "admin.security.auto_ignite_effective": "Effectif / autorisé par l'intégration",
     "admin.security.auto_ignite_fresh": "Preuve fraîche",
-    "admin.security.auto_ignite_diag": (
-        "Diagnostic firmware (capacité/U1) frais"
-    ),
+    "admin.security.auto_ignite_diag": "Diagnostic firmware (capacité/U1) frais",
     "admin.security.auto_ignite_state_on": "activé",
     "admin.security.auto_ignite_state_off": "désactivé",
     "admin.security.auto_ignite_state_stale": "non confirmé / périmé",
     "admin.security.auto_ignite_kill_switch_inactive": "Inactive",
-    "admin.security.auto_ignite_no_retroactive": (
-        "Aucun allumage immédiat ou rétroactif ; plafond 1/jour."
-    ),
-    "admin.security.auto_ignite_m5_note": (
-        "Réservé aux tests hors ligne ; jamais actif en production."
-    ),
+    "admin.security.auto_ignite_no_retroactive": "Aucun allumage immédiat ou rétroactif ; plafond 1/jour.",
+    "admin.security.auto_ignite_m5_note": "Réservé aux tests hors ligne ; jamais actif en production.",
     "admin.security.lock_auto_ignite": "Allumage automatique — verrouillé",
     "admin.security.maintenance": "Maintenance",
-    "admin.security.maintenance_note": (
-        "Mode local admin — n'affecte jamais Arrêter."
-    ),
-    "admin.security.safe": "Mode safe",
+    "admin.security.maintenance_note": "Mode local admin — n'affecte jamais Arrêter.",
+    "admin.security.safe": "Mode sécurité",
     "admin.security.locked_capabilities": "Capacités verrouillées",
-    "admin.security.lock_parent_actions": (
-        "Actions parent — verrouillé jusqu'à M3"
-    ),
-    "admin.security.lock_admin_planning": (
-        "Édition planning admin — verrouillée jusqu'à M4"
-    ),
-    "admin.security.lock_safe_reset_admin": (
-        "Safe / reset admin — verrouillé jusqu'à M3"
-    ),
+    "admin.security.lock_parent_actions": "Actions parent — verrouillé jusqu'à M3",
+    "admin.security.lock_admin_planning": "Édition planning admin — verrouillée jusqu'à M4",
+    "admin.security.lock_safe_reset_admin": "Safe / reset admin — verrouillé jusqu'à M3",
     "admin.security.parent_actions_active": "Actions parent — actives",
     "admin.security.admin_actions_active": "Safe / reset admin — actifs",
-    "admin.security.admin_planning_active": (
-        "Édition planning admin — active"
-    ),
+    "admin.security.admin_planning_active": "Édition planning admin — active",
     "admin.security.auto_ignite_active": "Allumage automatique — effectif",
     "admin.security.alert_section": "Alertes",
     "admin.security.no_secret": "Secrets masqués dans le fichier.",
     "admin.security.publication": "Publication et journal",
     "admin.security.publication_none": "Aucune écriture",
     "admin.security.ack_note": "Acquittement local, sans envoi.",
-    "admin.security.actions_title": "Actions admin",
-    "admin.security.actions_locked": (
-        "Actions indisponibles en lecture seule"
-    ),
+    "admin.security.actions_title": "Actions",
+    "admin.security.actions_locked": "Commandes désactivées en lecture seule",
     "admin.security.actions_enabled": "Actions disponibles",
     "admin.security.gates_locked": "Actions admin verrouillées",
     "admin.security.gates_ready": "Actions admin disponibles",
     "admin.security.group_emergency": "Urgence",
     "admin.security.group_clock": "Horloge et maintenance",
     "admin.security.reason_conditions": "Conditions non réunies",
-    "admin.action.safe_on": "Activer safe",
-    "admin.action.safe_off": "Désactiver safe",
+    "admin.action.safe_on": "Activer le mode sécurité",
+    "admin.action.safe_off": "Désactiver le mode sécurité",
     "admin.action.reset_alarm": "Réinitialiser l'alarme",
     "admin.action.reset_cause": "Cause de la réinitialisation",
     "admin.action.reset_cause_required": "Indiquez une cause non vide.",
@@ -348,9 +211,7 @@ FR: Dict[str, str] = {
     "admin.action.reload_diagnostics": "Recharger les diagnostics",
     "admin.action.cancel": "Annuler",
     "admin.action.confirm_question": "{action} ?",
-    "admin.action.auto_ignite_locked": (
-        "Allumage automatique verrouillé"
-    ),
+    "admin.action.auto_ignite_locked": "Allumage automatique verrouillé",
     "admin.action.planning_locked": "Conditions non réunies",
     "admin.action.planning_publish": "Publier le planning",
     "admin.status.observation": "Observation",
@@ -365,44 +226,22 @@ FR: Dict[str, str] = {
     "admin.chart.room_title": "Température de la pièce",
     "admin.chart.history_title": "Températures sur 24 heures",
     "admin.chart.sparkline_title": "Évolution récente",
-    "admin.chart.unavailable": (
-        "Graphiques indisponibles : cartes ou entités Home Assistant non "
-        "disponibles."
-    ),
+    "admin.chart.unavailable": "Graphiques indisponibles : cartes ou entités Home Assistant non disponibles.",
     "admin.chart.no_data": "Aucune température disponible pour ce pont.",
     "admin.dialog.title": "Confirmation",
     "admin.action.reset_cause_help": "Raison de la réinitialisation",
-    "admin.action.authority_help": (
-        "Observation : aucune écriture. ESP : commandes autorisées selon "
-        "les conditions."
-    ),
+    "admin.action.authority_help": "Observation : aucune écriture. ESP : commandes autorisées selon les conditions.",
     "admin.action.sync_epoch": "Horodatage à synchroniser (epoch)",
     "admin.action.sync_epoch_help": "Horodatage Unix (secondes)",
-    "admin.action.sync_epoch_invalid": (
-        "Horodatage invalide (1600000000 à 4102444800)."
-    ),
-    "admin.confirm.safe_on_consequence": (
-        "Le mode safe sera activé : seuls Arrêter et safe restent possibles."
-    ),
-    "admin.confirm.safe_off_consequence": "Le mode safe sera désactivé.",
-    "admin.confirm.reset_alarm_consequence": (
-        "La cause sera journalisée et l'alarme réinitialisée."
-    ),
-    "admin.confirm.authority_consequence": (
-        "L'autorité change pour ce pont. L'allumage automatique reste "
-        "désactivé."
-    ),
-    "admin.confirm.sync_time_consequence": (
-        "L'heure du pont sera synchronisée sur l'horodatage fourni."
-    ),
-    "admin.confirm.maintenance_on_consequence": (
-        "Maintenance activée. Arrêter reste toujours possible."
-    ),
+    "admin.action.sync_epoch_invalid": "Horodatage invalide (1600000000 à 4102444800).",
+    "admin.confirm.safe_on_consequence": "Le mode sécurité sera activé. Arrêter le chauffage et quitter ce mode restent possibles.",
+    "admin.confirm.safe_off_consequence": "Le mode sécurité sera désactivé.",
+    "admin.confirm.reset_alarm_consequence": "La cause sera journalisée et l'alarme réinitialisée.",
+    "admin.confirm.authority_consequence": "L'autorité change pour ce pont. L'allumage automatique reste désactivé.",
+    "admin.confirm.sync_time_consequence": "L'heure du pont sera synchronisée sur l'horodatage fourni.",
+    "admin.confirm.maintenance_on_consequence": "Maintenance activée. Arrêter reste toujours possible.",
     "admin.confirm.maintenance_off_consequence": "Maintenance désactivée.",
-    "admin.confirm.reload_diagnostics_consequence": (
-        "Les diagnostics seront rechargés localement. Aucun envoi."
-    ),
-    # ------------------------------------------------------- planning M4
+    "admin.confirm.reload_diagnostics_consequence": "Les diagnostics seront rechargés localement. Aucun envoi.",
     "admin.planning.editor_title": "Éditeur de planning (brouillon local)",
     "admin.planning.esp_title": "Programme du poêle",
     "admin.planning.draft_title": "Brouillon local",
@@ -421,20 +260,12 @@ FR: Dict[str, str] = {
     "admin.planning.nuit_end": "Fin Nuit",
     "admin.planning.jour_temperature": "Température Jour (°C)",
     "admin.planning.nuit_temperature": "Température Nuit (°C)",
-    "admin.planning.fallback_temperature": (
-        "Température hors créneau (°C)"
-    ),
+    "admin.planning.fallback_temperature": "Température hors créneau (°C)",
     "admin.planning.outside": "Mode hors créneau",
     "admin.planning.temperature_help": "17–23 °C, pas de 1 °C",
     "admin.planning.outside_eco_note": "Hors créneau : eco uniquement.",
-    "admin.planning.dst_note": (
-        "Les bornes 02:00–02:59 sont refusées (changement d'heure / heure "
-        "d'été)."
-    ),
-    "admin.planning.hole_note": (
-        "Un trou entre les créneaux utilise la température hors créneau "
-        "(fallback) ; le trou est autorisé."
-    ),
+    "admin.planning.dst_note": "Les bornes 02:00–02:59 sont refusées (changement d'heure / heure d'été).",
+    "admin.planning.hole_note": "Un trou entre les créneaux utilise la température hors créneau (fallback) ; le trou est autorisé.",
     "admin.planning.preview_title": "Aperçu 24 h",
     "admin.planning.preview_none": "Aucun aperçu disponible.",
     "admin.planning.diff_title": "Différences avec le poêle",
@@ -453,147 +284,64 @@ FR: Dict[str, str] = {
     "admin.planning.invalid_status": "Brouillon invalide",
     "admin.planning.errors_title": "À corriger",
     "admin.planning.save_draft": "Enregistrer le brouillon",
-    "admin.planning.save_consequence": (
-        "Le brouillon est enregistré localement. Aucun envoi."
-    ),
+    "admin.planning.save_consequence": "Le brouillon est enregistré localement. Aucun envoi.",
+    "admin.planning.save_title": "Enregistrer le brouillon ?",
     "admin.planning.adopt": "Adopter le poêle",
-    "admin.planning.adopt_consequence": (
-        "Le brouillon reprend le programme du poêle. Aucun envoi."
-    ),
+    "admin.planning.adopt_consequence": "Le brouillon reprend le programme du poêle. Aucun envoi.",
     "admin.planning.publish": "Publier",
-    "admin.planning.publish_consequence": (
-        "Un seul envoi vers le poêle. En cas de refus ou de délai dépassé, "
-        "l'ancien programme reste actif."
-    ),
+    "admin.planning.publish_consequence": "Un seul envoi vers le poêle. En cas de refus ou de délai dépassé, l'ancien programme reste actif.",
     "admin.planning.draft_saved": "Brouillon enregistré (non appliqué).",
     "admin.planning.adopted": "Programme du poêle adopté dans le brouillon.",
     "admin.planning.published": "Programme accepté par le poêle.",
-    "admin.planning.not_confirmed": (
-        "Non confirmé. Le poêle garde l'ancien programme."
-    ),
+    "admin.planning.not_confirmed": "Non confirmé. Le poêle garde l'ancien programme.",
     "admin.planning.draft_save_failed": "Enregistrement du brouillon impossible.",
     "admin.planning.esp_invalid": "Planning du poêle invalide.",
-    "admin.planning.err.time_format": "Format d'heure invalide (HH:MM).",
-    "admin.planning.err.dst_gap": (
-        "Borne 02:00–02:59 refusée (changement d'heure)."
-    ),
-    "admin.planning.err.zero_length": "Créneau de durée nulle.",
-    "admin.planning.err.unsafe_ignition_time": (
-        "Début Jour hors 04:00–12:00."
-    ),
+    "admin.planning.err.time_format": "Format attendu : 07:00.",
+    "admin.planning.err.dst_gap": "Les horaires de 02:00 à 02:59 sont indisponibles (changement d'heure).",
+    "admin.planning.err.zero_length": "Le début et la fin du Jour ne peuvent pas être identiques.",
+    "admin.planning.err.unsafe_ignition_time": "Le Jour doit commencer entre 4 h et 12 h.",
     "admin.planning.err.overlap": "Chevauchement des créneaux.",
     "admin.planning.err.temperature_range": "Température hors 17–23 °C.",
-    "admin.planning.err.temperature_step": (
-        "Température hors pas de 1 °C."
-    ),
-    "admin.planning.err.outside_mode": (
-        "Mode hors créneau invalide (eco uniquement)."
-    ),
+    "admin.planning.err.temperature_step": "Température hors pas de 1 °C.",
+    "admin.planning.err.outside_mode": "Mode hors créneau invalide (eco uniquement).",
     "admin.planning.err.invalid_schedule": "Planning invalide.",
-    "admin.planning.reject.invalid_json": (
-        "Refusé : programme illisible. Ancien programme conservé."
-    ),
-    "admin.planning.reject.duplicate_key": (
-        "Refusé : clé JSON dupliquée. Ancien programme conservé."
-    ),
-    "admin.planning.reject.unknown_field": (
-        "Refusé : champ inconnu. Ancien programme conservé."
-    ),
-    "admin.planning.reject.unsupported_version": (
-        "Refusé : version non supportée. Ancien programme conservé."
-    ),
-    "admin.planning.reject.missing_field": (
-        "Refusé : champ manquant. Ancien programme conservé."
-    ),
-    "admin.planning.reject.invalid_type": (
-        "Refusé : type de champ invalide. Ancien programme conservé."
-    ),
-    "admin.planning.reject.slot_count": (
-        "Refusé : 2 créneaux requis. Ancien programme conservé."
-    ),
-    "admin.planning.reject.slot_id": (
-        "Refusé : identifiants de créneaux invalides. Ancien programme "
-        "conservé."
-    ),
-    "admin.planning.reject.time_format": (
-        "Refusé : format d'heure invalide. Ancien programme conservé."
-    ),
-    "admin.planning.reject.zero_length": (
-        "Refusé : créneau de durée nulle. Ancien programme conservé."
-    ),
-    "admin.planning.reject.overlap": (
-        "Refusé : chevauchement. Ancien programme conservé."
-    ),
-    "admin.planning.reject.boundary_dst_gap": (
-        "Refusé : borne 02:00–02:59 interdite. Ancien programme conservé."
-    ),
-    "admin.planning.reject.unsafe_ignition_time": (
-        "Refusé : début Jour hors 04:00–12:00. Ancien programme conservé."
-    ),
-    "admin.planning.reject.temperature_range": (
-        "Refusé : température hors 17–23 °C. Ancien programme conservé."
-    ),
-    "admin.planning.reject.temperature_step": (
-        "Refusé : température hors pas de 1 °C. Ancien programme conservé."
-    ),
-    "admin.planning.reject.outside_mode": (
-        "Refusé : mode hors créneau invalide. Ancien programme conservé."
-    ),
+    "admin.planning.reject.invalid_json": "Refusé : programme illisible. Ancien programme conservé.",
+    "admin.planning.reject.duplicate_key": "Refusé : clé JSON dupliquée. Ancien programme conservé.",
+    "admin.planning.reject.unknown_field": "Refusé : champ inconnu. Ancien programme conservé.",
+    "admin.planning.reject.unsupported_version": "Refusé : version non supportée. Ancien programme conservé.",
+    "admin.planning.reject.missing_field": "Refusé : champ manquant. Ancien programme conservé.",
+    "admin.planning.reject.invalid_type": "Refusé : type de champ invalide. Ancien programme conservé.",
+    "admin.planning.reject.slot_count": "Refusé : 2 créneaux requis. Ancien programme conservé.",
+    "admin.planning.reject.slot_id": "Refusé : identifiants de créneaux invalides. Ancien programme conservé.",
+    "admin.planning.reject.time_format": "Refusé : format d'heure invalide. Ancien programme conservé.",
+    "admin.planning.reject.zero_length": "Refusé : créneau de durée nulle. Ancien programme conservé.",
+    "admin.planning.reject.overlap": "Refusé : chevauchement. Ancien programme conservé.",
+    "admin.planning.reject.boundary_dst_gap": "Refusé : borne 02:00–02:59 interdite. Ancien programme conservé.",
+    "admin.planning.reject.unsafe_ignition_time": "Refusé : début Jour hors 04:00–12:00. Ancien programme conservé.",
+    "admin.planning.reject.temperature_range": "Refusé : température hors 17–23 °C. Ancien programme conservé.",
+    "admin.planning.reject.temperature_step": "Refusé : température hors pas de 1 °C. Ancien programme conservé.",
+    "admin.planning.reject.outside_mode": "Refusé : mode hors créneau invalide. Ancien programme conservé.",
     "admin.planning.reject.payload_too_large": "Refusé : programme trop grand.",
-    "admin.planning.reject.schedule_too_large": (
-        "Refusé : programme trop grand."
-    ),
-    "admin.planning.reject.write_in_flight": (
-        "Refusé : écriture en cours. Réessayez."
-    ),
+    "admin.planning.reject.schedule_too_large": "Refusé : programme trop grand.",
+    "admin.planning.reject.write_in_flight": "Refusé : écriture en cours. Réessayez.",
     "admin.planning.reject.busy": "Refusé : écriture en cours. Réessayez.",
-    "admin.planning.reject.store_failed": (
-        "Refusé : stockage poêle. Ancien programme conservé."
-    ),
-    "admin.planning.reject.authority": (
-        "Refusé : autorité. Ancien programme conservé."
-    ),
-    "admin.planning.reject.safe": (
-        "Refusé : mode safe. Ancien programme conservé."
-    ),
-    "admin.planning.reject.rejected": (
-        "Refusé : programme refusé. Ancien programme conservé."
-    ),
-    "admin.planning.reject.schedule_state_invalid": (
-        "Refusé : planning du poêle invalide ou absent."
-    ),
-    "admin.planning.reject.no_schedule_draft": (
-        "Refusé : aucun brouillon de planning."
-    ),
-    "admin.planning.reject.observe_read_only": (
-        "Refusé : mode observation, aucune écriture."
-    ),
-    "admin.planning.reject.shadow_read_only": (
-        "Refusé : autorité shadow, aucune écriture."
-    ),
+    "admin.planning.reject.store_failed": "Refusé : stockage poêle. Ancien programme conservé.",
+    "admin.planning.reject.authority": "Refusé : autorité. Ancien programme conservé.",
+    "admin.planning.reject.safe": "Refusé : mode safe. Ancien programme conservé.",
+    "admin.planning.reject.rejected": "Refusé : programme refusé. Ancien programme conservé.",
+    "admin.planning.reject.schedule_state_invalid": "Refusé : planning du poêle invalide ou absent.",
+    "admin.planning.reject.no_schedule_draft": "Refusé : aucun brouillon de planning.",
+    "admin.planning.reject.observe_read_only": "Refusé : mode observation, aucune écriture.",
+    "admin.planning.reject.shadow_read_only": "Refusé : autorité shadow, aucune écriture.",
     "admin.planning.reject.authority_not_esp": "Refusé : autorité non ESP.",
-    "admin.planning.reject.capability_locked_until_gates": (
-        "Refusé : gates M3 non levées."
-    ),
-    "admin.planning.reject.capability_locked_until_m4": (
-        "Refusé : gates M4 non levées."
-    ),
-    "admin.planning.reject.capability_locked_until_m3": (
-        "Refusé : gates M3 non levées."
-    ),
-    "admin.planning.reject.capability_disabled": (
-        "Refusé : capacité admin_planning désactivée."
-    ),
-    "admin.planning.reject.confirm_required": (
-        "Refusé : confirmation explicite requise."
-    ),
-    "admin.planning.reject.command_in_flight": (
-        "Refusé : commande en cours."
-    ),
+    "admin.planning.reject.capability_locked_until_gates": "Refusé : gates M3 non levées.",
+    "admin.planning.reject.capability_locked_until_m4": "Refusé : gates M4 non levées.",
+    "admin.planning.reject.capability_locked_until_m3": "Refusé : gates M3 non levées.",
+    "admin.planning.reject.capability_disabled": "Refusé : capacité admin_planning désactivée.",
+    "admin.planning.reject.confirm_required": "Refusé : confirmation explicite requise.",
+    "admin.planning.reject.command_in_flight": "Refusé : commande en cours.",
     "admin.planning.reject.planner_busy": "Refusé : écriture en cours.",
-    "admin.planning.reject.maintenance_active": (
-        "Refusé : maintenance active."
-    ),
+    "admin.planning.reject.maintenance_active": "Refusé : maintenance active.",
     "admin.planning.reject.safe_active": "Refusé : mode safe actif.",
     "admin.planning.reject.alarm_active": "Refusé : alarme active.",
     "admin.planning.reject.uncertain": "Refusé : état incertain.",
@@ -601,136 +349,150 @@ FR: Dict[str, str] = {
     "admin.planning.reject.bridge_offline": "Refusé : pont hors ligne.",
     "admin.planning.reject.stale_state": "Refusé : état périmé.",
     "admin.planning.reject.stove_unreachable": "Refusé : poêle injoignable.",
-    "admin.planning.reject.publisher_unavailable": (
-        "Refusé : publication impossible."
-    ),
-    "admin.planning.reject.publish_failed": (
-        "Refusé : publication impossible."
-    ),
-    "admin.planning.reject.schedule_draft_save_failed": (
-        "Refusé : enregistrement du brouillon impossible."
-    ),
-    "admin.planning.reject.command_uncertain_locked": (
-        "Refusé : commande précédente non confirmée."
-    ),
-    "admin.planning.reject.role_forbidden": (
-        "Refusé : action réservée à l'administrateur."
-    ),
-    "admin.planning.reject.authority_ha": (
-        "Refusé : autorité HA non supportée."
-    ),
+    "admin.planning.reject.publisher_unavailable": "Refusé : publication impossible.",
+    "admin.planning.reject.publish_failed": "Refusé : publication impossible.",
+    "admin.planning.reject.schedule_draft_save_failed": "Refusé : enregistrement du brouillon impossible.",
+    "admin.planning.reject.command_uncertain_locked": "Refusé : commande précédente non confirmée.",
+    "admin.planning.reject.role_forbidden": "Refusé : action réservée à l'administrateur.",
+    "admin.planning.reject.authority_ha": "Refusé : autorité HA non supportée.",
     "admin.planning.reject.invalid_params": "Refusé : paramètres invalides.",
     "admin.planning.reject.unknown_action": "Refusé : action inconnue.",
-    "admin.planning.reject.generic": (
-        "Refusé : programme refusé. Ancien programme conservé."
-    ),
+    "admin.planning.reject.generic": "Refusé : programme refusé. Ancien programme conservé.",
+    "admin.status.observation_none": "Observation · aucune commande",
+    "admin.status.refusal_generic": "Commande refusée.",
+    "admin.connectivity.offline": "Hors-ligne",
+    "admin.connectivity.offline_detail": "Le pont ne répond pas. Le chauffage garde son dernier réglage.",
+    "admin.connectivity.degraded": "Poêle injoignable",
+    "admin.connectivity.degraded_detail": "Le pont fonctionne, mais le poêle ne répond pas.",
+    "admin.connectivity.stale": "Périmé",
+    "admin.connectivity.stale_detail": "Les informations ne sont pas à jour.",
+    "admin.diag.stove": "Poêle",
+    "admin.diag.information": "Informations",
+    "admin.diag.clock": "Horloge",
+    "admin.diag.bridge_online_value": "En ligne",
+    "admin.diag.bridge_offline_value": "Hors ligne",
+    "admin.diag.stove_reachable_value": "Joignable",
+    "admin.diag.stove_unreachable_value": "Injoignable",
+    "admin.diag.fresh_value": "À jour",
+    "admin.diag.stale_value": "Pas à jour",
+    "admin.diag.clock_ok": "Synchronisée",
+    "admin.diag.clock_invalid": "Invalide",
+    "admin.diag.authority_shadow_value": "Observation",
+    "admin.diag.authority_esp_value": "ESP",
+    "admin.diag.integration_version": "Version de l'intégration",
+    "admin.diag.bridge_id": "Identifiant du pont",
+    "admin.diag.entry_id": "Identifiant de l'entrée",
+    "admin.diag.topics": "Topics",
+    "admin.diag.gates": "Gates",
+    "admin.diag.firmware": "Firmware",
+    "admin.planning.save_short": "Enregistrer",
+    "admin.planning.adopt_stove": "Reprendre le programme du poêle",
+    "admin.planning.observe_pill": "Affichage seul · Observation",
+    "admin.planning.observe_note": "Vous pouvez préparer un brouillon local. La publication est désactivée en observation.",
+    "admin.planning.world_now": "Chauffe maintenant",
+    "admin.planning.world_now_sub": "Programme publié, en lecture.",
+    "admin.planning.world_program": "Programme",
+    "admin.planning.day_start_handle": "Début du Jour",
+    "admin.planning.day_end_handle": "Fin du Jour",
+    "admin.planning.night_linked": "Heures liées au Jour : {range}",
+    "admin.planning.adjust_note": "Nuit ajustée à {range}",
+    "admin.planning.restore": "Rétablir",
+    "admin.planning.aria.day_dec": "Baisser la température du Jour de 1 °C",
+    "admin.planning.aria.day_inc": "Monter la température du Jour de 1 °C",
+    "admin.planning.aria.night_dec": "Baisser la température de la Nuit de 1 °C",
+    "admin.planning.aria.night_inc": "Monter la température de la Nuit de 1 °C",
+    "admin.planning.aria.day_temp": "Température du Jour : {temp} degrés",
+    "admin.planning.aria.night_temp": "Température de la Nuit : {temp} degrés",
+    "admin.planning.aria.day_start": "Début du Jour, format 24 heures, exemple 07:00",
+    "admin.planning.aria.day_end": "Fin du Jour, format 24 heures, exemple 21:00",
+    "admin.planning.limit_reached": "Limite atteinte : {temp} °C.",
+    "admin.planning.pill.up_to_date": "À jour",
+    "admin.planning.pill.modified": "Modifié",
+    "admin.planning.pill.draft": "Brouillon",
+    "admin.planning.pill.published": "Publié",
+    "admin.planning.pill.sending": "Envoi…",
+    "admin.planning.pill.awaiting": "Attente…",
+    "admin.planning.pill.refused": "Refusé",
+    "admin.planning.pill.timeout": "Délai dépassé",
+    "admin.planning.state.up_to_date": "À jour avec le poêle.",
+    "admin.planning.state.modified": "Modifications non enregistrées.",
+    "admin.planning.state.draft": "Brouillon enregistré · à publier.",
+    "admin.planning.state.published": "Publication confirmée par le poêle.",
+    "admin.planning.state.sending": "Envoi au poêle…",
+    "admin.planning.state.awaiting": "En attente de confirmation du poêle…",
+    "admin.planning.state.refused": "Le poêle a refusé le programme. L'ancien programme reste actif.",
+    "admin.planning.state.timeout": "Le poêle n'a pas confirmé à temps. L'ancien programme reste actif.",
+    "admin.planning.draft_saved_at": "Brouillon enregistré à {time} · sur cet appareil, pas encore sur le poêle.",
+    "admin.planning.draft_saved_observe": "Brouillon local enregistré.",
+    "admin.planning.adopted_stove": "Programme du poêle repris dans le brouillon.",
+    "admin.planning.publish_title": "Publier le programme ?",
+    "admin.planning.adopt_title": "Reprendre le programme du poêle ?",
+    "admin.planning.publish_disabled_observe": "Publication désactivée en observation. Votre brouillon est conservé.",
+    "admin.planning.publish_disabled_offline": "Publication impossible hors-ligne. Votre brouillon est conservé.",
+    "admin.planning.publish_disabled_stale": "Publication impossible : les informations ne sont pas à jour.",
+    "admin.planning.publish_disabled_stove": "Publication impossible : le poêle ne répond pas. Votre brouillon est conservé.",
+    "admin.planning.publish_disabled_invalid": "Corrigez les erreurs avant de publier.",
+    "admin.planning.retry": "Réessayer",
+    "admin.planning.check_stove": "Vérifier l'état du poêle",
+    "admin.planning.error_summary_one": "1 horaire à corriger avant d'enregistrer.",
+    "admin.planning.error_summary_many": "{count} horaires à corriger avant d'enregistrer.",
+    "admin.planning.goto_field": "Aller au champ",
+    "admin.planning.shortcut_0159": "Choisir 01:59",
+    "admin.planning.shortcut_0300": "Choisir 03:00",
+    "admin.planning.err.time_required": "Aucune heure saisie.",
+    "admin.planning.rule_two_periods": "Deux périodes seulement : Jour et Nuit.",
+    "admin.planning.rule_full_day": "Jour et Nuit couvrent 24 h sans interruption. Modifier une période ajuste l'autre.",
+    "admin.planning.rule_bounds": "Le Jour commence entre 4 h et 12 h. Températures : 17 à 23 °C, par pas de 1 °C.",
+    "admin.planning.rule_outside": "Hors programme : Éco, 17 °C.",
+    "admin.planning.rule_dst": "Entre 2 h et 3 h, l'horaire est indisponible (changement d'heure).",
+    "admin.planning.rule_not_empty": "Une période ne peut pas être vide.",
+    "admin.planning.rule_save": "Enregistrer garde un brouillon local. Publier envoie le programme au poêle, qui confirme.",
+    "admin.planning.legend_day": "Jour",
+    "admin.planning.legend_night": "Nuit",
+    "admin.planning.legend_ghost": "Programme du poêle",
+    "admin.planning.legend_now": "Maintenant",
+    "admin.planning.preview_incomplete": "Complétez les horaires pour afficher l'aperçu.",
+    "admin.planning.preview_aria": "Planning sur 24 heures. Jour {dayTemp} degrés de {dayStart} à {dayEnd} ; Nuit {nightTemp} degrés de {dayEnd} à {dayStart}.",
+    "admin.planning.diff_none_body": "Le brouillon correspond au programme du poêle.",
+    "admin.planning.tech_accepted_unix": "Accepté le (Unix secondes)",
+    "admin.planning.tech_publication": "Publication",
+    "admin.planning.tech_reason": "Raison",
+    "admin.planning.unavailable_none": "Programme indisponible.",
+    "admin.planning.unavailable_stale": "Informations pas à jour : programme indisponible.",
+    "admin.planning.unavailable_offline": "Hors-ligne : programme indisponible.",
+    "admin.planning.unavailable_invalid": "Programme du poêle invalide ou absent.",
+    "admin.planning.draft_local_only": "Brouillon local (le programme du poêle n'est pas affiché).",
+    "admin.planning.stale_note": "Les informations ne sont pas à jour. Le programme du poêle n'est pas affiché.",
+    "admin.security.capabilities_title": "Capacités",
+    "admin.security.cap_parent": "Actions parent",
+    "admin.security.cap_publication": "Publication du planning",
+    "admin.security.cap_emergency": "Actions d'urgence",
+    "admin.security.cap_auto": "Allumage automatique",
+    "admin.security.state_allowed": "Autorisées",
+    "admin.security.state_locked": "Verrouillées",
+    "admin.security.state_publication_allowed": "Autorisée",
+    "admin.security.state_publication_locked": "Verrouillée",
+    "admin.security.auto_ignite_unavailable": "Indisponible",
+    "admin.security.auto_ignite_count": "Compteur du jour",
+    "admin.security.auto_ignite_count_value": "{count} / {max}",
+    "admin.security.auto_ignite_max": "Plafond",
+    "admin.security.auto_ignite_max_value": "1 par jour",
+    "admin.security.commands_disabled": "Commandes désactivées",
+    "admin.security.obs_note": "Commandes désactivées en observation (lecture seule). Toutes les actions restent verrouillées.",
+    "admin.security.unlock_note": "Pour déverrouiller : passez l'autorité sur ESP ci-dessous, ou demandez à l'administrateur du pont.",
+    "admin.security.actions_enabled_note": "1 envoi par action confirmée.",
+    "admin.security.reason_observation": "Indisponible en observation",
+    "admin.security.publication_status_idle": "Aucune commande envoyée",
+    "admin.security.publication_status_confirmed": "Confirmée par le poêle",
+    "admin.security.publication_status_refused": "Refusée par le poêle",
+    "admin.security.publication_status_timeout": "Délai dépassé",
+    "admin.security.publication_status_sending": "Envoi au poêle…",
+    "admin.security.publication_status_awaiting": "En attente de confirmation",
+    "admin.action.sync_epoch_preview": "Date correspondante : {date}",
+    "admin.action.sync_epoch_preview_none": "Date non calculable.",
 }
 
 EN: Dict[str, str] = {
-    # ---------------------------------------------------------------- parent
-    "parent.title": "Heating",
-    "parent.read_only": "Display only",
-    "parent.read_only_short": "Display only",
-    "parent.label.target": "Wanted temperature",
-    "parent.label.room": "Room",
-    "parent.target.unit": "{value}°",
-    "parent.target.missing": "—",
-    "parent.room.missing": "Room —",
-    "parent.state.heating": "Heating on until {time}",
-    "parent.state.heating_no_time": "Heating on",
-    "parent.state.boost": "Warmer until {time}",
-    "parent.state.boost_no_time": "Warmer",
-    "parent.state.stopped": "Heating stopped",
-    "parent.state.off": "Heating off",
-    "parent.state.disabled": "Schedule paused",
-    "parent.state.starting": "Starting…",
-    "parent.state.safety": "Heating has stopped.",
-    "parent.state.unreachable": "Heating is not responding.",
-    "parent.state.stale": "Information not up to date",
-    "parent.state.unknown": "Information not up to date",
-    "parent.state.no_reading": "Information not up to date",
-    "parent.state.waiting": "One moment…",
-    "parent.state.manual": "Manual heating",
-    "parent.state.suspended": "Heating paused",
-    "parent.incident.stale": "Information is not up to date.",
-    "parent.incident.unreachable": "Heating is not responding.",
-    "parent.incident.help_remote": "You can use the remote control.",
-    "parent.incident.help_contact": "Or call {contact}.",
-    "parent.incident.safety": "Heating has stopped.",
-    "parent.incident.safety_help": (
-        "You can turn it back on with the remote control."
-    ),
-    "parent.action.stop": "Stop",
-    "parent.action.warmer": "Raise by 1 °C",
-    "parent.action.cooler": "Lower by 1 °C",
-    "parent.action.boost": "Warmer 2 h",
-    "parent.action.boost_cancel": "Cancel Warmer",
-    "parent.action.resume": "Resume",
-    "parent.action.turn_on": "Turn on",
-    "parent.action.confort": "Comfort",
-    "parent.action.eco": "Eco",
-    "parent.action.manual": "Manual mode",
-    "parent.action.manual_temperature": "Temperature",
-    "parent.action.manual_apply": "Heat to {value}°",
-    "parent.action.return_program": "Return to schedule",
-    "parent.action.cancel": "Cancel",
-    "parent.action.confirm_question": "{action}?",
-    "parent.action.temperature_invalid": "Choose between 17 and 23 °C.",
-    "parent.status.stop_requested": "Stopping…",
-    "parent.status.stop_confirmed": "Heating stopped.",
-    "parent.status.stop_unconfirmed": "Stop not confirmed.",
-    "parent.status.sending": "Sending…",
-    "parent.status.sent": "Request sent.",
-    "parent.status.not_confirmed": (
-        "Not confirmed. Heating keeps its setting."
-    ),
-    "parent.confirm.stop_title": "Stop heating?",
-    "parent.confirm.stop_consequence": (
-        "Heating stops and stays off until you turn it back on."
-    ),
-    "parent.confirm.boost_title": "Warmer for 2 h?",
-    "parent.confirm.boost_consequence": "Heating stays warmer for 2 h.",
-    "parent.confirm.resume_title": "Resume the schedule?",
-    "parent.confirm.resume_consequence": (
-        "Heating follows the schedule again."
-    ),
-    "parent.confirm.turn_on_title": "Turn heating on?",
-    "parent.confirm.turn_on_consequence": "Heating follows the schedule.",
-    "parent.confirm.manual_consequence": (
-        "Heating runs at {value} °C without following the schedule."
-    ),
-    "parent.confirm.return_program_title": "Return to the schedule?",
-    "parent.confirm.return_program_consequence": (
-        "Heating follows the schedule again."
-    ),
-    "parent.manual.title": "Continuous heating",
-    "parent.manual.temperature": "Temperature",
-    "parent.manual.help_dialog": (
-        "Heating runs without following the schedule."
-    ),
-    "parent.manual.action": "Heat to {value}°",
-    "parent.manual.confirm_title": "Heat to {value}° continuously?",
-    "parent.manual.confirm_body": (
-        "Heating runs at {value} °C without following the schedule."
-    ),
-    "parent.manual.confirm_action": "Heat continuously",
-    "parent.manual.edit": "Change temperature",
-    "parent.details.temperatures": "Temperatures",
-    "parent.details.manual": "Manual mode",
-    "parent.chart.title": "Temperatures",
-    "parent.chart.target_title": "Wanted temperature",
-    "parent.chart.room_title": "Room",
-    "parent.chart.history_title": "Last 24 hours",
-    "parent.chart.sparkline_title": "Recent trend",
-    "parent.chart.unavailable": "Chart unavailable.",
-    "parent.chart.no_data": "No temperature recorded.",
-    "parent.aria.mode": "Mode",
-    "parent.aria.warmer": "Raise by 1 °C",
-    "parent.aria.cooler": "Lower by 1 °C",
-    "parent.aria.stop": "Stop heating",
-    "parent.aria.temperature": "{value} degrees",
-    "parent.language": "en",
-    # ----------------------------------------------------------------- admin
     "admin.title": "Heating — Administration",
     "admin.readonly": "Read only",
     "admin.tab.diagnostic": "Diagnostics",
@@ -764,8 +526,8 @@ EN: Dict[str, str] = {
     "admin.diag.section_health": "System health",
     "admin.diag.section_charts": "Charts",
     "admin.diag.section_charts_secondary": "24 h",
-    "admin.diag.section_raw": "Raw states and journal",
-    "admin.diag.section_raw_secondary": "200 entries max",
+    "admin.diag.section_raw": "Journal and diagnostics",
+    "admin.diag.section_raw_secondary": "200 entries maximum",
     "admin.diag.section_technical": "Technical details",
     "admin.planning.title": "Schedule",
     "admin.planning.status": "Schedule status",
@@ -775,19 +537,10 @@ EN: Dict[str, str] = {
     "admin.planning.next_action": "Next action",
     "admin.planning.active_slot": "Active slot",
     "admin.planning.schedule_state": "Schedule state (schedule/state)",
-    "admin.planning.readonly_note": (
-        "Local draft editable. No automatic publication."
-    ),
-    "admin.planning.no_edit": (
-        "Publication disabled — write conditions not met."
-    ),
-    "admin.planning.publish_disabled_note": (
-        "Publication disabled — write conditions not met."
-    ),
-    "admin.planning.publish_disabled_detail": (
-        "Schedule publication disabled: admin_planning flag, M4 gates and "
-        "non-observation mode (esp authority) required."
-    ),
+    "admin.planning.readonly_note": "Local draft editable. No automatic publication.",
+    "admin.planning.no_edit": "Publication disabled — write conditions not met.",
+    "admin.planning.publish_disabled_note": "Publication disabled — write conditions not met.",
+    "admin.planning.publish_disabled_detail": "Schedule publication disabled: admin_planning flag, M4 gates and non-observation mode (esp authority) required.",
     "admin.planning.rules_title": "Schedule rules",
     "admin.planning.section_technical": "Technical details",
     "admin.security.title": "Security",
@@ -802,78 +555,50 @@ EN: Dict[str, str] = {
     "admin.security.auto_ignite": "Automatic ignition",
     "admin.security.auto_ignite_locked": "Locked",
     "admin.security.auto_ignite_reason": "Unavailable in production",
-    "admin.security.auto_ignite_reason_detail": (
-        "Locked: auto_ignite=true is forbidden before M5 gates."
-    ),
-    "admin.security.capabilities_summary": (
-        "{active} active · {locked} locked"
-    ),
-    "admin.security.auto_ignite_capability": (
-        "Firmware-announced capability"
-    ),
+    "admin.security.auto_ignite_reason_detail": "Locked: automatic ignition is never active in production.",
+    "admin.security.capabilities_summary": "{active} active · {locked} locked",
+    "admin.security.auto_ignite_capability": "Firmware-announced capability",
     "admin.security.auto_ignite_u1": "U1 resolved (firmware)",
     "admin.security.auto_ignite_kill_switch": "Emergency cut-off",
-    "admin.security.auto_ignite_kill_switch_active": (
-        "Active — future commands blocked; firmware still to confirm"
-    ),
-    "admin.security.auto_ignite_kill_switch_confirmed_false": (
-        "Active — future commands blocked; firmware confirmed false"
-    ),
+    "admin.security.auto_ignite_kill_switch_active": "Active — future commands blocked; firmware still to confirm",
+    "admin.security.auto_ignite_kill_switch_confirmed_false": "Active — future commands blocked; firmware confirmed false",
     "admin.security.auto_ignite_current": "Current firmware (authority)",
-    "admin.security.auto_ignite_effective": (
-        "Effective / integration-authorised"
-    ),
+    "admin.security.auto_ignite_effective": "Effective / integration-authorised",
     "admin.security.auto_ignite_fresh": "Fresh proof",
-    "admin.security.auto_ignite_diag": (
-        "Firmware diagnostic (capability/U1) fresh"
-    ),
+    "admin.security.auto_ignite_diag": "Firmware diagnostic (capability/U1) fresh",
     "admin.security.auto_ignite_state_on": "enabled",
     "admin.security.auto_ignite_state_off": "disabled",
     "admin.security.auto_ignite_state_stale": "unconfirmed / stale",
     "admin.security.auto_ignite_kill_switch_inactive": "Inactive",
-    "admin.security.auto_ignite_no_retroactive": (
-        "No immediate or retroactive ignition; limit 1/day."
-    ),
-    "admin.security.auto_ignite_m5_note": (
-        "Offline tests only; never active in production."
-    ),
+    "admin.security.auto_ignite_no_retroactive": "No immediate or retroactive ignition; limit 1/day.",
+    "admin.security.auto_ignite_m5_note": "Offline tests only; never active in production.",
     "admin.security.lock_auto_ignite": "Automatic ignition — locked",
     "admin.security.maintenance": "Maintenance",
-    "admin.security.maintenance_note": (
-        "Local admin mode — never affects stop."
-    ),
-    "admin.security.safe": "Safe mode",
+    "admin.security.maintenance_note": "Local admin mode — never affects stop.",
+    "admin.security.safe": "Safety mode",
     "admin.security.locked_capabilities": "Locked capabilities",
-    "admin.security.lock_parent_actions": (
-        "Parent actions — locked until M3"
-    ),
-    "admin.security.lock_admin_planning": (
-        "Admin schedule editing — locked until M4"
-    ),
-    "admin.security.lock_safe_reset_admin": (
-        "Admin safe / reset — locked until M3"
-    ),
+    "admin.security.lock_parent_actions": "Parent actions — locked until M3",
+    "admin.security.lock_admin_planning": "Admin schedule editing — locked until M4",
+    "admin.security.lock_safe_reset_admin": "Admin safe / reset — locked until M3",
     "admin.security.parent_actions_active": "Parent actions — active",
     "admin.security.admin_actions_active": "Admin safe / reset — active",
-    "admin.security.admin_planning_active": (
-        "Admin schedule editing — active"
-    ),
+    "admin.security.admin_planning_active": "Admin schedule editing — active",
     "admin.security.auto_ignite_active": "Automatic ignition — effective",
     "admin.security.alert_section": "Alerts",
     "admin.security.no_secret": "Secrets masked in the file.",
     "admin.security.publication": "Publication and journal",
     "admin.security.publication_none": "No write",
     "admin.security.ack_note": "Local acknowledgement, no send.",
-    "admin.security.actions_title": "Admin actions",
-    "admin.security.actions_locked": "Actions unavailable in read-only",
+    "admin.security.actions_title": "Actions",
+    "admin.security.actions_locked": "Commands disabled in read only",
     "admin.security.actions_enabled": "Actions available",
     "admin.security.gates_locked": "Admin actions locked",
     "admin.security.gates_ready": "Admin actions available",
     "admin.security.group_emergency": "Emergency",
     "admin.security.group_clock": "Clock and maintenance",
     "admin.security.reason_conditions": "Conditions not met",
-    "admin.action.safe_on": "Enable safe",
-    "admin.action.safe_off": "Disable safe",
+    "admin.action.safe_on": "Enable safety mode",
+    "admin.action.safe_off": "Disable safety mode",
     "admin.action.reset_alarm": "Reset alarm",
     "admin.action.reset_cause": "Reset cause",
     "admin.action.reset_cause_required": "Provide a non-empty cause.",
@@ -902,42 +627,22 @@ EN: Dict[str, str] = {
     "admin.chart.room_title": "Room temperature",
     "admin.chart.history_title": "Temperatures over 24 hours",
     "admin.chart.sparkline_title": "Recent trend",
-    "admin.chart.unavailable": (
-        "Charts unavailable: Home Assistant cards or entities not available."
-    ),
+    "admin.chart.unavailable": "Charts unavailable: Home Assistant cards or entities not available.",
     "admin.chart.no_data": "No temperature available for this bridge.",
     "admin.dialog.title": "Confirmation",
     "admin.action.reset_cause_help": "Reset reason",
-    "admin.action.authority_help": (
-        "Observation: no write. ESP: commands allowed when conditions are met."
-    ),
+    "admin.action.authority_help": "Observation: no write. ESP: commands allowed when conditions are met.",
     "admin.action.sync_epoch": "Timestamp to sync (epoch)",
     "admin.action.sync_epoch_help": "Unix timestamp (seconds)",
-    "admin.action.sync_epoch_invalid": (
-        "Invalid timestamp (1600000000 to 4102444800)."
-    ),
-    "admin.confirm.safe_on_consequence": (
-        "Safe mode will be enabled: only Stop and safe remain possible."
-    ),
-    "admin.confirm.safe_off_consequence": "Safe mode will be disabled.",
-    "admin.confirm.reset_alarm_consequence": (
-        "The cause will be logged and the alarm reset."
-    ),
-    "admin.confirm.authority_consequence": (
-        "Authority changes for this bridge. Automatic ignition stays "
-        "disabled."
-    ),
-    "admin.confirm.sync_time_consequence": (
-        "The bridge clock will be synced to the provided timestamp."
-    ),
-    "admin.confirm.maintenance_on_consequence": (
-        "Maintenance enabled. Stop is always possible."
-    ),
+    "admin.action.sync_epoch_invalid": "Invalid timestamp (1600000000 to 4102444800).",
+    "admin.confirm.safe_on_consequence": "Safety mode will be enabled. Stopping heating and leaving this mode remain possible.",
+    "admin.confirm.safe_off_consequence": "Safety mode will be disabled.",
+    "admin.confirm.reset_alarm_consequence": "The cause will be logged and the alarm reset.",
+    "admin.confirm.authority_consequence": "Authority changes for this bridge. Automatic ignition stays disabled.",
+    "admin.confirm.sync_time_consequence": "The bridge clock will be synced to the provided timestamp.",
+    "admin.confirm.maintenance_on_consequence": "Maintenance enabled. Stop is always possible.",
     "admin.confirm.maintenance_off_consequence": "Maintenance disabled.",
-    "admin.confirm.reload_diagnostics_consequence": (
-        "Diagnostics will be reloaded locally. No send."
-    ),
-    # ------------------------------------------------------- planning M4
+    "admin.confirm.reload_diagnostics_consequence": "Diagnostics will be reloaded locally. No send.",
     "admin.planning.editor_title": "Schedule editor (local draft)",
     "admin.planning.esp_title": "Stove schedule",
     "admin.planning.draft_title": "Local draft",
@@ -956,18 +661,12 @@ EN: Dict[str, str] = {
     "admin.planning.nuit_end": "Night end",
     "admin.planning.jour_temperature": "Day temperature (°C)",
     "admin.planning.nuit_temperature": "Night temperature (°C)",
-    "admin.planning.fallback_temperature": (
-        "Outside-slot temperature (°C)"
-    ),
+    "admin.planning.fallback_temperature": "Outside-slot temperature (°C)",
     "admin.planning.outside": "Outside mode",
     "admin.planning.temperature_help": "17–23 °C, step 1 °C",
     "admin.planning.outside_eco_note": "Outside slots: eco only.",
-    "admin.planning.dst_note": (
-        "02:00–02:59 boundaries are refused (DST / summer time transition)."
-    ),
-    "admin.planning.hole_note": (
-        "A gap between slots uses the fallback temperature; a gap is allowed."
-    ),
+    "admin.planning.dst_note": "02:00–02:59 boundaries are refused (DST / summer time transition).",
+    "admin.planning.hole_note": "A gap between slots uses the fallback temperature; a gap is allowed.",
     "admin.planning.preview_title": "24 h preview",
     "admin.planning.preview_none": "No preview available.",
     "admin.planning.diff_title": "Differences with the stove",
@@ -986,144 +685,64 @@ EN: Dict[str, str] = {
     "admin.planning.invalid_status": "Draft invalid",
     "admin.planning.errors_title": "To fix",
     "admin.planning.save_draft": "Save draft",
-    "admin.planning.save_consequence": (
-        "The draft is saved locally. Nothing is sent."
-    ),
+    "admin.planning.save_consequence": "The draft is saved locally. Nothing is sent.",
+    "admin.planning.save_title": "Save the draft?",
     "admin.planning.adopt": "Adopt stove",
-    "admin.planning.adopt_consequence": (
-        "The draft takes the stove schedule. No send."
-    ),
+    "admin.planning.adopt_consequence": "The draft takes the stove schedule. No send.",
     "admin.planning.publish": "Publish",
-    "admin.planning.publish_consequence": (
-        "One send to the stove. On refusal or timeout, the previous schedule "
-        "stays active."
-    ),
+    "admin.planning.publish_consequence": "One send to the stove. On refusal or timeout, the previous schedule stays active.",
     "admin.planning.draft_saved": "Draft saved (not applied).",
     "admin.planning.adopted": "Stove schedule adopted into the draft.",
     "admin.planning.published": "Schedule accepted by the stove.",
-    "admin.planning.not_confirmed": (
-        "Not confirmed. The stove keeps the previous schedule."
-    ),
+    "admin.planning.not_confirmed": "Not confirmed. The stove keeps the previous schedule.",
     "admin.planning.draft_save_failed": "Draft save failed.",
     "admin.planning.esp_invalid": "Stove schedule invalid.",
-    "admin.planning.err.time_format": "Invalid time format (HH:MM).",
-    "admin.planning.err.dst_gap": (
-        "02:00–02:59 boundary refused (DST)."
-    ),
-    "admin.planning.err.zero_length": "Zero-length slot.",
-    "admin.planning.err.unsafe_ignition_time": "Day start outside 04:00–12:00.",
+    "admin.planning.err.time_format": "Expected format: 07:00.",
+    "admin.planning.err.dst_gap": "Times from 02:00 to 02:59 are unavailable (daylight saving change).",
+    "admin.planning.err.zero_length": "Day start and end cannot be the same.",
+    "admin.planning.err.unsafe_ignition_time": "Day must start between 4 h and 12 h.",
     "admin.planning.err.overlap": "Slot overlap.",
     "admin.planning.err.temperature_range": "Temperature outside 17–23 °C.",
     "admin.planning.err.temperature_step": "Temperature must be a 1 °C step.",
     "admin.planning.err.outside_mode": "Invalid outside mode (eco only).",
     "admin.planning.err.invalid_schedule": "Invalid schedule.",
-    "admin.planning.reject.invalid_json": (
-        "Refused: unreadable schedule. Previous schedule kept."
-    ),
-    "admin.planning.reject.duplicate_key": (
-        "Refused: duplicate JSON key. Previous schedule kept."
-    ),
-    "admin.planning.reject.unknown_field": (
-        "Refused: unknown field. Previous schedule kept."
-    ),
-    "admin.planning.reject.unsupported_version": (
-        "Refused: unsupported version. Previous schedule kept."
-    ),
-    "admin.planning.reject.missing_field": (
-        "Refused: missing field. Previous schedule kept."
-    ),
-    "admin.planning.reject.invalid_type": (
-        "Refused: invalid field type. Previous schedule kept."
-    ),
-    "admin.planning.reject.slot_count": (
-        "Refused: 2 slots required. Previous schedule kept."
-    ),
-    "admin.planning.reject.slot_id": (
-        "Refused: invalid slot ids. Previous schedule kept."
-    ),
-    "admin.planning.reject.time_format": (
-        "Refused: invalid time format. Previous schedule kept."
-    ),
-    "admin.planning.reject.zero_length": (
-        "Refused: zero-length slot. Previous schedule kept."
-    ),
-    "admin.planning.reject.overlap": (
-        "Refused: overlap. Previous schedule kept."
-    ),
-    "admin.planning.reject.boundary_dst_gap": (
-        "Refused: 02:00–02:59 boundary forbidden. Previous schedule kept."
-    ),
-    "admin.planning.reject.unsafe_ignition_time": (
-        "Refused: Day start outside 04:00–12:00. Previous schedule kept."
-    ),
-    "admin.planning.reject.temperature_range": (
-        "Refused: temperature outside 17–23 °C. Previous schedule kept."
-    ),
-    "admin.planning.reject.temperature_step": (
-        "Refused: temperature not on 1 °C step. Previous schedule kept."
-    ),
-    "admin.planning.reject.outside_mode": (
-        "Refused: invalid outside mode. Previous schedule kept."
-    ),
-    "admin.planning.reject.payload_too_large": (
-        "Refused: schedule too large."
-    ),
-    "admin.planning.reject.schedule_too_large": (
-        "Refused: schedule too large."
-    ),
-    "admin.planning.reject.write_in_flight": (
-        "Refused: write in progress. Try again."
-    ),
+    "admin.planning.reject.invalid_json": "Refused: unreadable schedule. Previous schedule kept.",
+    "admin.planning.reject.duplicate_key": "Refused: duplicate JSON key. Previous schedule kept.",
+    "admin.planning.reject.unknown_field": "Refused: unknown field. Previous schedule kept.",
+    "admin.planning.reject.unsupported_version": "Refused: unsupported version. Previous schedule kept.",
+    "admin.planning.reject.missing_field": "Refused: missing field. Previous schedule kept.",
+    "admin.planning.reject.invalid_type": "Refused: invalid field type. Previous schedule kept.",
+    "admin.planning.reject.slot_count": "Refused: 2 slots required. Previous schedule kept.",
+    "admin.planning.reject.slot_id": "Refused: invalid slot ids. Previous schedule kept.",
+    "admin.planning.reject.time_format": "Refused: invalid time format. Previous schedule kept.",
+    "admin.planning.reject.zero_length": "Refused: zero-length slot. Previous schedule kept.",
+    "admin.planning.reject.overlap": "Refused: overlap. Previous schedule kept.",
+    "admin.planning.reject.boundary_dst_gap": "Refused: 02:00–02:59 boundary forbidden. Previous schedule kept.",
+    "admin.planning.reject.unsafe_ignition_time": "Refused: Day start outside 04:00–12:00. Previous schedule kept.",
+    "admin.planning.reject.temperature_range": "Refused: temperature outside 17–23 °C. Previous schedule kept.",
+    "admin.planning.reject.temperature_step": "Refused: temperature not on 1 °C step. Previous schedule kept.",
+    "admin.planning.reject.outside_mode": "Refused: invalid outside mode. Previous schedule kept.",
+    "admin.planning.reject.payload_too_large": "Refused: schedule too large.",
+    "admin.planning.reject.schedule_too_large": "Refused: schedule too large.",
+    "admin.planning.reject.write_in_flight": "Refused: write in progress. Try again.",
     "admin.planning.reject.busy": "Refused: write in progress. Try again.",
-    "admin.planning.reject.store_failed": (
-        "Refused: stove storage. Previous schedule kept."
-    ),
-    "admin.planning.reject.authority": (
-        "Refused: authority. Previous schedule kept."
-    ),
-    "admin.planning.reject.safe": (
-        "Refused: safe mode. Previous schedule kept."
-    ),
-    "admin.planning.reject.rejected": (
-        "Refused: schedule rejected. Previous schedule kept."
-    ),
-    "admin.planning.reject.schedule_state_invalid": (
-        "Refused: stove schedule invalid or missing."
-    ),
-    "admin.planning.reject.no_schedule_draft": (
-        "Refused: no schedule draft."
-    ),
-    "admin.planning.reject.observe_read_only": (
-        "Refused: observation mode, no write."
-    ),
-    "admin.planning.reject.shadow_read_only": (
-        "Refused: shadow authority, no write."
-    ),
-    "admin.planning.reject.authority_not_esp": (
-        "Refused: authority is not ESP."
-    ),
-    "admin.planning.reject.capability_locked_until_gates": (
-        "Refused: M3 gates not ready."
-    ),
-    "admin.planning.reject.capability_locked_until_m4": (
-        "Refused: M4 gates not ready."
-    ),
-    "admin.planning.reject.capability_locked_until_m3": (
-        "Refused: M3 gates not ready."
-    ),
-    "admin.planning.reject.capability_disabled": (
-        "Refused: admin_planning capability disabled."
-    ),
-    "admin.planning.reject.confirm_required": (
-        "Refused: explicit confirmation required."
-    ),
-    "admin.planning.reject.command_in_flight": (
-        "Refused: command already in flight."
-    ),
+    "admin.planning.reject.store_failed": "Refused: stove storage. Previous schedule kept.",
+    "admin.planning.reject.authority": "Refused: authority. Previous schedule kept.",
+    "admin.planning.reject.safe": "Refused: safe mode. Previous schedule kept.",
+    "admin.planning.reject.rejected": "Refused: schedule rejected. Previous schedule kept.",
+    "admin.planning.reject.schedule_state_invalid": "Refused: stove schedule invalid or missing.",
+    "admin.planning.reject.no_schedule_draft": "Refused: no schedule draft.",
+    "admin.planning.reject.observe_read_only": "Refused: observation mode, no write.",
+    "admin.planning.reject.shadow_read_only": "Refused: shadow authority, no write.",
+    "admin.planning.reject.authority_not_esp": "Refused: authority is not ESP.",
+    "admin.planning.reject.capability_locked_until_gates": "Refused: M3 gates not ready.",
+    "admin.planning.reject.capability_locked_until_m4": "Refused: M4 gates not ready.",
+    "admin.planning.reject.capability_locked_until_m3": "Refused: M3 gates not ready.",
+    "admin.planning.reject.capability_disabled": "Refused: admin_planning capability disabled.",
+    "admin.planning.reject.confirm_required": "Refused: explicit confirmation required.",
+    "admin.planning.reject.command_in_flight": "Refused: command already in flight.",
     "admin.planning.reject.planner_busy": "Refused: write in progress.",
-    "admin.planning.reject.maintenance_active": (
-        "Refused: maintenance active."
-    ),
+    "admin.planning.reject.maintenance_active": "Refused: maintenance active.",
     "admin.planning.reject.safe_active": "Refused: safe mode active.",
     "admin.planning.reject.alarm_active": "Refused: alarm active.",
     "admin.planning.reject.uncertain": "Refused: uncertain state.",
@@ -1131,30 +750,158 @@ EN: Dict[str, str] = {
     "admin.planning.reject.bridge_offline": "Refused: bridge offline.",
     "admin.planning.reject.stale_state": "Refused: stale state.",
     "admin.planning.reject.stove_unreachable": "Refused: stove unreachable.",
-    "admin.planning.reject.publisher_unavailable": (
-        "Refused: publication failed."
-    ),
+    "admin.planning.reject.publisher_unavailable": "Refused: publication failed.",
     "admin.planning.reject.publish_failed": "Refused: publication failed.",
-    "admin.planning.reject.schedule_draft_save_failed": (
-        "Refused: draft save failed."
-    ),
-    "admin.planning.reject.command_uncertain_locked": (
-        "Refused: previous command not confirmed."
-    ),
-    "admin.planning.reject.role_forbidden": (
-        "Refused: administrator action required."
-    ),
-    "admin.planning.reject.authority_ha": (
-        "Refused: HA authority not supported."
-    ),
+    "admin.planning.reject.schedule_draft_save_failed": "Refused: draft save failed.",
+    "admin.planning.reject.command_uncertain_locked": "Refused: previous command not confirmed.",
+    "admin.planning.reject.role_forbidden": "Refused: administrator action required.",
+    "admin.planning.reject.authority_ha": "Refused: HA authority not supported.",
     "admin.planning.reject.invalid_params": "Refused: invalid parameters.",
     "admin.planning.reject.unknown_action": "Refused: unknown action.",
-    "admin.planning.reject.generic": (
-        "Refused: schedule rejected. Previous schedule kept."
-    ),
+    "admin.planning.reject.generic": "Refused: schedule rejected. Previous schedule kept.",
+    "admin.status.observation_none": "Observation · no command",
+    "admin.status.refusal_generic": "Command refused.",
+    "admin.connectivity.offline": "Offline",
+    "admin.connectivity.offline_detail": "The bridge is not responding. Heating keeps its last setting.",
+    "admin.connectivity.degraded": "Stove unreachable",
+    "admin.connectivity.degraded_detail": "The bridge works, but the stove is not responding.",
+    "admin.connectivity.stale": "Stale",
+    "admin.connectivity.stale_detail": "Information is not up to date.",
+    "admin.diag.stove": "Stove",
+    "admin.diag.information": "Information",
+    "admin.diag.clock": "Clock",
+    "admin.diag.bridge_online_value": "Online",
+    "admin.diag.bridge_offline_value": "Offline",
+    "admin.diag.stove_reachable_value": "Reachable",
+    "admin.diag.stove_unreachable_value": "Unreachable",
+    "admin.diag.fresh_value": "Up to date",
+    "admin.diag.stale_value": "Not up to date",
+    "admin.diag.clock_ok": "Synchronised",
+    "admin.diag.clock_invalid": "Invalid",
+    "admin.diag.authority_shadow_value": "Observation",
+    "admin.diag.authority_esp_value": "ESP",
+    "admin.diag.integration_version": "Integration version",
+    "admin.diag.bridge_id": "Bridge identifier",
+    "admin.diag.entry_id": "Entry identifier",
+    "admin.diag.topics": "Topics",
+    "admin.diag.gates": "Gates",
+    "admin.diag.firmware": "Firmware",
+    "admin.planning.save_short": "Save",
+    "admin.planning.adopt_stove": "Take the stove schedule",
+    "admin.planning.observe_pill": "Display only · Observation",
+    "admin.planning.observe_note": "You can prepare a local draft. Publication is disabled in observation.",
+    "admin.planning.world_now": "Heating now",
+    "admin.planning.world_now_sub": "Published schedule, read only.",
+    "admin.planning.world_program": "Schedule",
+    "admin.planning.day_start_handle": "Day start",
+    "admin.planning.day_end_handle": "Day end",
+    "admin.planning.night_linked": "Times linked to Day: {range}",
+    "admin.planning.adjust_note": "Night adjusted to {range}",
+    "admin.planning.restore": "Restore",
+    "admin.planning.aria.day_dec": "Lower Day temperature by 1 °C",
+    "admin.planning.aria.day_inc": "Raise Day temperature by 1 °C",
+    "admin.planning.aria.night_dec": "Lower Night temperature by 1 °C",
+    "admin.planning.aria.night_inc": "Raise Night temperature by 1 °C",
+    "admin.planning.aria.day_temp": "Day temperature: {temp} degrees",
+    "admin.planning.aria.night_temp": "Night temperature: {temp} degrees",
+    "admin.planning.aria.day_start": "Day start, 24-hour format, example 07:00",
+    "admin.planning.aria.day_end": "Day end, 24-hour format, example 21:00",
+    "admin.planning.limit_reached": "Limit reached: {temp} °C.",
+    "admin.planning.pill.up_to_date": "Up to date",
+    "admin.planning.pill.modified": "Modified",
+    "admin.planning.pill.draft": "Draft",
+    "admin.planning.pill.published": "Published",
+    "admin.planning.pill.sending": "Sending…",
+    "admin.planning.pill.awaiting": "Waiting…",
+    "admin.planning.pill.refused": "Refused",
+    "admin.planning.pill.timeout": "Timed out",
+    "admin.planning.state.up_to_date": "Up to date with the stove.",
+    "admin.planning.state.modified": "Unsaved changes.",
+    "admin.planning.state.draft": "Draft saved · to publish.",
+    "admin.planning.state.published": "Publication confirmed by the stove.",
+    "admin.planning.state.sending": "Sending to the stove…",
+    "admin.planning.state.awaiting": "Waiting for confirmation from the stove…",
+    "admin.planning.state.refused": "The stove refused the schedule. The previous schedule stays active.",
+    "admin.planning.state.timeout": "The stove did not confirm in time. The previous schedule stays active.",
+    "admin.planning.draft_saved_at": "Draft saved at {time} · on this device, not yet on the stove.",
+    "admin.planning.draft_saved_observe": "Local draft saved.",
+    "admin.planning.adopted_stove": "Stove schedule taken into the draft.",
+    "admin.planning.publish_title": "Publish the schedule?",
+    "admin.planning.adopt_title": "Take the stove schedule?",
+    "admin.planning.publish_disabled_observe": "Publication disabled in observation. Your draft is kept.",
+    "admin.planning.publish_disabled_offline": "Publication impossible offline. Your draft is kept.",
+    "admin.planning.publish_disabled_stale": "Publication impossible: information is not up to date.",
+    "admin.planning.publish_disabled_stove": "Publication impossible: the stove is not responding. Your draft is kept.",
+    "admin.planning.publish_disabled_invalid": "Fix the errors before publishing.",
+    "admin.planning.retry": "Try again",
+    "admin.planning.check_stove": "Check stove state",
+    "admin.planning.error_summary_one": "1 time to fix before saving.",
+    "admin.planning.error_summary_many": "{count} times to fix before saving.",
+    "admin.planning.goto_field": "Go to field",
+    "admin.planning.shortcut_0159": "Choose 01:59",
+    "admin.planning.shortcut_0300": "Choose 03:00",
+    "admin.planning.err.time_required": "No time entered.",
+    "admin.planning.rule_two_periods": "Two periods only: Day and Night.",
+    "admin.planning.rule_full_day": "Day and Night cover 24 h without interruption. Changing one period adjusts the other.",
+    "admin.planning.rule_bounds": "Day starts between 4 h and 12 h. Temperatures: 17 to 23 °C, in 1 °C steps.",
+    "admin.planning.rule_outside": "Outside the schedule: Eco, 17 °C.",
+    "admin.planning.rule_dst": "Between 2 h and 3 h, the time is unavailable (daylight saving change).",
+    "admin.planning.rule_not_empty": "A period cannot be empty.",
+    "admin.planning.rule_save": "Save keeps a local draft. Publish sends the schedule to the stove, which confirms.",
+    "admin.planning.legend_day": "Day",
+    "admin.planning.legend_night": "Night",
+    "admin.planning.legend_ghost": "Stove schedule",
+    "admin.planning.legend_now": "Now",
+    "admin.planning.preview_incomplete": "Complete the times to show the preview.",
+    "admin.planning.preview_aria": "24-hour schedule. Day {dayTemp} degrees from {dayStart} to {dayEnd}; Night {nightTemp} degrees from {dayEnd} to {dayStart}.",
+    "admin.planning.diff_none_body": "The draft matches the stove schedule.",
+    "admin.planning.tech_accepted_unix": "Accepted at (Unix seconds)",
+    "admin.planning.tech_publication": "Publication",
+    "admin.planning.tech_reason": "Reason",
+    "admin.planning.unavailable_none": "Schedule unavailable.",
+    "admin.planning.unavailable_stale": "Information not up to date: schedule unavailable.",
+    "admin.planning.unavailable_offline": "Offline: schedule unavailable.",
+    "admin.planning.unavailable_invalid": "Stove schedule invalid or missing.",
+    "admin.planning.draft_local_only": "Local draft (stove schedule not shown).",
+    "admin.planning.stale_note": "Information is not up to date. The stove schedule is not shown.",
+    "admin.security.capabilities_title": "Capabilities",
+    "admin.security.cap_parent": "Parent actions",
+    "admin.security.cap_publication": "Schedule publication",
+    "admin.security.cap_emergency": "Emergency actions",
+    "admin.security.cap_auto": "Automatic ignition",
+    "admin.security.state_allowed": "Allowed",
+    "admin.security.state_locked": "Locked",
+    "admin.security.state_publication_allowed": "Allowed",
+    "admin.security.state_publication_locked": "Locked",
+    "admin.security.auto_ignite_unavailable": "Unavailable",
+    "admin.security.auto_ignite_count": "Today's count",
+    "admin.security.auto_ignite_count_value": "{count} / {max}",
+    "admin.security.auto_ignite_max": "Limit",
+    "admin.security.auto_ignite_max_value": "1 per day",
+    "admin.security.commands_disabled": "Commands disabled",
+    "admin.security.obs_note": "Commands disabled in observation (display only). All actions stay locked.",
+    "admin.security.unlock_note": "To unlock: switch authority to ESP below, or ask the bridge administrator.",
+    "admin.security.actions_enabled_note": "1 send per confirmed action.",
+    "admin.security.reason_observation": "Unavailable in observation",
+    "admin.security.publication_status_idle": "No command sent",
+    "admin.security.publication_status_confirmed": "Confirmed by the stove",
+    "admin.security.publication_status_refused": "Refused by the stove",
+    "admin.security.publication_status_timeout": "Timed out",
+    "admin.security.publication_status_sending": "Sending to the stove…",
+    "admin.security.publication_status_awaiting": "Waiting for confirmation",
+    "admin.action.sync_epoch_preview": "Corresponding date: {date}",
+    "admin.action.sync_epoch_preview_none": "Date cannot be calculated.",
 }
 
 #: Source of truth for panels, FR/EN strict parity.
+try:
+    from .ui_strings_parent import PARENT_EN, PARENT_FR
+except ImportError:  # pragma: no cover - loaded as a top-level module in tests
+    from ui_strings_parent import PARENT_EN, PARENT_FR  # type: ignore
+
+FR = {**PARENT_FR, **FR}
+EN = {**PARENT_EN, **EN}
+
 PANEL_STRINGS: Dict[str, Dict[str, str]] = {"fr": FR, "en": EN}
 
 #: Canonical parent messages by language.
@@ -1165,11 +912,8 @@ PARENT_MESSAGES: Dict[str, Dict[str, str]] = {
         "stale": PARENT_MESSAGE_STALE,
     },
     "en": {
-        "unreachable": "Heating is not responding. You can use the remote control.",
-        "security": (
-            "Heating has stopped. It will not restart by itself. "
-            "You can use the remote control."
-        ),
+        "unreachable": "Heating is not responding. Use the remote control.",
+        "security": "Heating has stopped. Use the remote control.",
         "stale": "Information is not up to date.",
     },
 }
@@ -1242,6 +986,11 @@ def parent_text_violations(
             continue
         lower = text.casefold()
         for word in FORBIDDEN_PARENT_WORDS:
+            if (
+                key == "parent.incident.uncertain"
+                and word.casefold() in ("incertain", "uncertain")
+            ):
+                continue
             if word.casefold() in lower:
                 violations.append(
                     "{lang}:{key}:{word}".format(lang=lang, key=key, word=word)

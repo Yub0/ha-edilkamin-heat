@@ -500,12 +500,12 @@ class DiagnosticsEntitiesStaticM4Test(unittest.TestCase):
 class DocsVersionM4Test(unittest.TestCase):
     def test_version_0_4_0_and_phase_m4_locked_offline(self):
         const = load_pure("const")
-        self.assertEqual(const.INTEGRATION_VERSION, "0.5.2")
+        self.assertEqual(const.INTEGRATION_VERSION, "0.6.0")
         self.assertEqual(const.INTEGRATION_PHASE, "M5-locked-offline")
         manifest = json.loads(
             (PACKAGE_DIR / "manifest.json").read_text(encoding="utf-8")
         )
-        self.assertEqual(manifest["version"], "0.5.2")
+        self.assertEqual(manifest["version"], "0.6.0")
         self.assertEqual(manifest["domain"], "edilkamin_heat")
         self.assertEqual(manifest["dependencies"], ["mqtt", "http"])
         self.assertIs(manifest["config_flow"], True)
@@ -531,6 +531,7 @@ class DocsVersionM4Test(unittest.TestCase):
         self.assertIn("0.4.0", changelog)
         self.assertIn("0.5.0", changelog)
         self.assertIn("0.5.2", changelog)
+        self.assertIn("0.6.0", changelog)
         self.assertIn("m4", changelog.lower())
         # Cutover / rollback documentés (README/CHANGELOG et/ou docs/M4_CUTOVER.md).
         combined = "\n".join((readme, changelog, docs_text)).lower()

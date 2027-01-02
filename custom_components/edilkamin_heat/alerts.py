@@ -126,13 +126,12 @@ DEFAULT_COLD_ROOM_THRESHOLD = 15.0
 DEFAULT_ROOM_HARD_THRESHOLD = 10.0
 TARGET_TOLERANCE_C = 0.4
 
-#: Canonical parent messages (zero jargon, used for the two parent cases).
+#: Canonical parent messages (v5 copy, zero jargon, factual and calm).
 PARENT_MESSAGE_SECURITY = (
-    "Le chauffage s'est arrêté. "
-    "Vous pouvez le rallumer avec la télécommande."
+    "Le chauffage s'est arrêté. Utilisez la télécommande."
 )
 PARENT_MESSAGE_UNREACHABLE = (
-    "Le chauffage ne répond pas. Vous pouvez utiliser la télécommande."
+    "Le chauffage ne répond pas. Utilisez la télécommande."
 )
 
 ABNORMAL_RESET_REASONS = ("PANIC", "INT_WDT", "TASK_WDT", "WDT", "BROWNOUT")

@@ -43,15 +43,28 @@ pellets Edilkamin équipé d'un pont ESP32 publiant le contrat MQTT
 >   autorité/admin stricts) mais refusées par défaut tant que les gates M3
 >   (`L0`, `P0 fermés`, `G-S1`, `G-S2`) ne sont pas levées.
 >
-> **Statut UI (v0.5.2) — refonte UX/UI produit** : panneau parent épuré
-> (température voulue dominante, phrase d'état unique, Confort/Éco,
-> « Plus chaud 2 h », Arrêter/Reprendre, mode manuel et graphiques repliés),
-> silence nominal, incidents courts et uniques (télécommande/contact
-> uniquement en incident), panneau admin dense hiérarchisé avec sections
-> `ha-expansion-panel` repliées et jargon cantonné aux « Détails
-> techniques ». Les invariants de sécurité serveur restent inchangés :
+> **Statut UI (v0.6.0) — portage UX/UI v5** : maquette produit v5 portée dans
+> les panneaux Home Assistant — parent `Mix` (thermostat à cadran + programme
+> publié en lecture) et `Thermostat`, admin `Diagnostic` / `Planning` /
+> `Sécurité` (édition du planning et publication côté admin `require_admin`,
+> allowlist M4 admin inchangée). Le panneau admin reprend l'en-tête compact
+> (`Observation · aucune commande` ou
+> `Actif · 1 envoi par action confirmée`), la bannière de connectivité
+> partagée (`Hors-ligne` / `Poêle injoignable` / `Périmé`), l'éditeur de
+> planning v5 sur données réelles (`Chauffe maintenant` vs `Programme`, barre
+> 24 h CSS/HTML, steppers `−`/`+`, validation live, machine de publication
+> réelle envoi → attente → confirmé/refusé/délai dépassé, brouillon conservé)
+> et la sécurité regroupée (`Urgence`, `Horloge et maintenance`,
+> `Allumage automatique` toujours verrouillé sans contrôle actif). Les états
+> chargement/hors-ligne/périmé/affichage seul, le Grand confort et la mise en
+> page tablette sont documentés dans `docs/UI_KIT.md`, avec les limites
+> honnêtes (`ha-*` non API publique, validation visuelle HA 2026.12.3
+> requise). Les invariants de sécurité serveur restent inchangés :
 > 0 publish live, gates verrouillées, `observe=True`, `auto_ignite=False`,
-> confirmations 2 temps, rôles, `require_admin=True`, redaction.
+> confirmations 2 temps, rôles, `require_admin=True`, redaction, allowlist
+> de services et 9 services admin inchangés. Cette version 0.6.0 prolonge la
+> refonte UI v0.5.2 (panneaux parent/admin hiérarchisés) sans relâcher les
+> invariants de sécurité.
 
 ## M5 — `auto_ignite` gaté hors ligne + kill-switch (0 publish)
 

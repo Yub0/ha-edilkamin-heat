@@ -765,7 +765,7 @@ class ParentMessagesTest(unittest.TestCase):
     def test_canonical_messages_exact_and_no_jargon(self):
         self.assertEqual(
             alerts.PARENT_MESSAGE_UNREACHABLE,
-            "Le chauffage ne répond pas. Vous pouvez utiliser la télécommande.",
+            "Le chauffage ne répond pas. Utilisez la télécommande.",
         )
         self.assertEqual(
             alerts.PARENT_MESSAGE_UNREACHABLE,
@@ -773,11 +773,14 @@ class ParentMessagesTest(unittest.TestCase):
         )
         self.assertEqual(
             alerts.PARENT_MESSAGE_SECURITY,
-            "Le chauffage s'est arrêté. "
-            "Vous pouvez le rallumer avec la télécommande.",
+            "Le chauffage s'est arrêté. Utilisez la télécommande.",
         )
         self.assertEqual(
             alerts.PARENT_MESSAGE_SECURITY, ui_strings.PARENT_MESSAGE_SECURITY
+        )
+        self.assertEqual(
+            alerts.PARENT_MESSAGE_STALE if hasattr(alerts, "PARENT_MESSAGE_STALE") else ui_strings.PARENT_MESSAGE_STALE,
+            "Les informations ne sont pas à jour.",
         )
         self.assertEqual(
             set(alerts.PARENT_MESSAGES),
@@ -793,14 +796,43 @@ class ParentMessagesTest(unittest.TestCase):
             alerts.PARENT_MESSAGES["bridge_offline"], alerts.PARENT_MESSAGE_UNREACHABLE
         )
         forbidden = [word.casefold() for word in ui_strings.FORBIDDEN_PARENT_WORDS]
+        forbidden += [
+            "ne redémarre pas tout seul",
+            "il ne redémarre pas",
+            "ne redémarrera pas",
+            "ne redémarra pas",
+            "it will not restart",
+            "it won't restart",
+            "restart by itself",
+            "rallumer",
+            "rallumez",
+            "relight",
+        ]
         for message in (
             alerts.PARENT_MESSAGE_SECURITY,
             alerts.PARENT_MESSAGE_UNREACHABLE,
         ):
-            lower = message.casefold()
+            lower = message.casefold().replace("’", "'")
             for word in forbidden:
                 with self.subTest(message=message, word=word):
                     self.assertNotIn(word, lower)
+        # Aucune table d'alertes (FR/EN) ne reprend la phrase fausse.
+        alerts_source = (PACKAGE_DIR / "alerts.py").read_text(encoding="utf-8")
+        normalized_source = alerts_source.casefold().replace("’", "'")
+        for phrase in (
+            "ne redémarre pas tout seul",
+            "il ne redémarre pas",
+            "ne redémarrera pas",
+            "ne redémarrera pas tout seul",
+            "ne redémarra pas",
+            "it will not restart",
+            "it won't restart",
+            "does not restart by itself",
+            "doesn't restart by itself",
+            "will not restart by itself",
+        ):
+            with self.subTest(alerts_source=phrase):
+                self.assertNotIn(phrase, normalized_source)
 
     def test_alert_titles_short_and_admin_messages_bounded(self):
         self.assertEqual(set(alerts.ALERT_TITLES), set(alerts.ALERT_KEYS))

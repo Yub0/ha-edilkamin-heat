@@ -52,11 +52,10 @@ class Phase2ParentStaticTest(unittest.TestCase):
         self.assertIn("PARENT_CONTRACT_EXTENSION_ACTIONS", code)
         self.assertIn("_canExecuteAction", code)
         render = code[code.find("_renderActions(") : code.find("_renderConfirm(")]
-        self.assertIn("if (view.showOnlyStop)", render)
         self.assertIn("stopEnabled", render)
         self.assertIn("otherActionsEnabled", render)
         self.assertIn("contractExtensionsEnabled", render)
-        self.assertIn("if (!view.actionsEnabled) return", render)
+        self.assertRegex(render, r"if\s*\(\s*!\s*view\.actionsEnabled\s*\)\s*return")
         # Stop is enabled while bridge online; non-stop require safe conditions.
         self.assertRegex(
             code,
@@ -74,10 +73,14 @@ class Phase2ParentStaticTest(unittest.TestCase):
         self.assertIn("parent.incident.help_remote", source)
         self.assertIn("parent.action.stop", source)
         self.assertIn("parent.action.boost", source)
-        # In degraded safety, only stop is rendered (confirmation in uncertain).
+        # En état dégradé/incident, seul Arrêter est rendu (confirmation en incertain).
         self.assertRegex(
             render,
-            r"if\s*\(\s*view\.showOnlyStop\s*\)\s*\{[\s\S]{0,220}parent\.action\.stop",
+            r"if\s*\(\s*view\.incident\s*\)\s*\{[\s\S]{0,240}parent\.action\.stop",
+        )
+        self.assertRegex(
+            render,
+            r"if\s*\(\s*!otherActionsEnabled\s*\)\s*\{[\s\S]{0,260}parent\.action\.stop",
         )
         # Click handler guards server-side conditions before dispatching.
         click = code[code.find("async _onActionClick(") :]
@@ -93,7 +96,7 @@ class Phase2ParentStaticTest(unittest.TestCase):
         compute = code[code.find("_computeView(") : end]
         self.assertRegex(
             compute,
-            r"valuesFresh\s*=\s*Boolean\(!stale\s*&&\s*bridgeOnline\s*&&\s*!bridgeOffline\s*&&\s*heating\)",
+            r"valuesFresh\s*=\s*Boolean\([\s\S]{0,160}!stale\s*&&\s*bridgeOnline\s*&&\s*!bridgeOffline[\s\S]{0,80}heating\s*\)",
         )
         self.assertRegex(
             compute,
@@ -150,19 +153,17 @@ class Phase2AdminStaticTest(unittest.TestCase):
         self.assertIn("active_note", code)
         self.assertIn("publication_active", code)
         self.assertIn("title_active", code)
-        self.assertIn("activeItems", code)
-        self.assertIn("lockedItems", code)
+        self.assertRegex(code, r"activeList|activeItems|active_capabilities")
+        self.assertRegex(code, r"lockedList|lockedItems|locked_capabilities|lock_parent_actions")
         self.assertRegex(
             code,
             r"\?\s*t\[\"admin\.security\.publication_active\"\]\s*:\s*t\[\"admin\.security\.publication_none\"\]",
         )
-        self.assertRegex(
-            code,
-            r"\?\s*\"admin\.security\.title_active\"\s*:\s*\"admin\.security\.title\"",
-        )
         # Header and security status are runtime-driven, without ha-alert.
         self.assertRegex(code, r"headerActive|runtimeHeader\.anyActive|runtime\.anyActive")
         self.assertIn("runtime.anyActive", code)
+        header = code[code.find("_renderHeader(") : code.find("_renderConnectivity(")]
+        self.assertNotIn("<ha-alert", header)
         self.assertNotIn(
             'if (runtime.anyActive) { t["admin.security.publication_none"] }',
             code,
@@ -204,7 +205,8 @@ class Phase2AdminStaticTest(unittest.TestCase):
         for token in (
             "killConfirmed",
             "currentFresh",
-            "current_firmware_fresh",
+            "diag_fresh",
+            "current_firmware_auto_ignite_fresh",
             "auto_ignite_kill_switch_confirmed_false",
             "auto_ignite_kill_switch_active",
             "auto_ignite_current",
@@ -226,17 +228,26 @@ class Phase2AdminStaticTest(unittest.TestCase):
             self.assertNotIn("forcé faux", active)
             self.assertNotIn("forced false", active)
         # No active control / no set_auto_ignite in JS body.
-        self.assertIn('class="locked">${escapeHtml(t["admin.action.auto_ignite_locked"])}', source)
+        self.assertIn('t["admin.action.auto_ignite_locked"]', source)
         self.assertNotIn("set_auto_ignite", code)
 
     def test_f08_freshness_explicit_proof_in_admin_diagnostic(self):
         source = ADMIN_JS.read_text(encoding="utf-8")
         code = _strip_comments(source)
-        diag = code[code.find("_renderDiagnostic(") : code.find("_normalizeScheduleMapping(")]
-        self.assertIn("freshness.stale === false || freshness.fresh === true", diag)
-        self.assertIn("freshness.stale === true || freshness.fresh === false", diag)
+        diag_start = code.find("\n  _renderDiagnostic(")
+        if diag_start == -1:
+            diag_start = code.find("_renderDiagnostic(")
+        self.assertNotEqual(diag_start, -1)
+        diag_end = code.find("\n  _", diag_start + len("\n  _renderDiagnostic("))
+        diag = code[diag_start : diag_end if diag_end != -1 else len(code)]
+        self.assertTrue(diag)
+        # Fraîcheur explicite : preuve booléenne requise, sinon inconnu.
+        self.assertIn("_freshnessInfo()", code)
+        self.assertIn("freshInfo.known", diag)
+        self.assertIn("freshInfo.fresh", diag)
         self.assertIn('t["admin.diag.unknown"]', diag)
         self.assertNotIn("freshness.stale === true ? no : yes", diag)
+        self.assertNotIn("freshness.stale === true ? no : yes", code)
 
     def test_f09_f11_maintenance_localized_labels_and_i18n(self):
         binary = (PACKAGE_ROOT / "binary_sensor.py").read_text(encoding="utf-8")

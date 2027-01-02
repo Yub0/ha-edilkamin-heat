@@ -173,18 +173,18 @@ class PanelSpecsM4Test(unittest.TestCase):
         admin = next(s for s in specs if s["webcomponent_name"] == panels.ADMIN_ELEMENT)
         self.assertIs(parent["require_admin"], False)
         self.assertIs(admin["require_admin"], True)
+        common_keys = {
+            "bridge_id",
+            "entry_id",
+            "parent_actions_enabled",
+            "admin_actions_enabled",
+            "admin_planning_enabled",
+        }
         for spec in specs:
-            self.assertEqual(
-                set(spec["config"]),
-                {
-                    "bridge_id",
-                    "entry_id",
-                    "parent_actions_enabled",
-                    "admin_actions_enabled",
-                    "admin_planning_enabled",
-                    "parent_contact",
-                },
-            )
+            expected_keys = set(common_keys)
+            if spec is parent:
+                expected_keys.add("parent_contact")
+            self.assertEqual(set(spec["config"]), expected_keys)
             self.assertIs(spec["config"]["parent_actions_enabled"], False)
             self.assertIs(spec["config"]["admin_actions_enabled"], False)
             self.assertIs(spec["config"]["admin_planning_enabled"], False)
@@ -193,7 +193,12 @@ class PanelSpecsM4Test(unittest.TestCase):
             self.assertIs(spec["embed_iframe"], False)
             self.assertNotIn("http://", spec["module_url"])
             self.assertNotIn("https://", spec["module_url"])
-            self.assertEqual(spec["config"], specs[0]["config"])
+        # Minimisation : le contact parent n'est pas injecté dans la config admin.
+        self.assertNotIn("parent_contact", admin["config"])
+        self.assertEqual(
+            {k: v for k, v in parent["config"].items() if k != "parent_contact"},
+            admin["config"],
+        )
 
         enabled = panels.panel_specs(
             "322707E4",
@@ -291,8 +296,13 @@ class PlanningTabUiKitTest(unittest.TestCase):
     def test_planning_fields_hours_and_temperature_17_23_step_1(self):
         source = ADMIN_JS.read_text(encoding="utf-8")
         code = _strip_comments(source)
-        # Sélecteurs natifs heure + température 17..23 pas 1.
-        self.assertRegex(code, r"\btime\s*:\s*\{")
+        # v5 : éditeur planning custom accessible (heures texte + stepper
+        # température borné 17..23 pas 1) et composants de formulaire natifs.
+        self.assertIn('data-planning-field=', code)
+        self.assertIn('data-editor="planning"', code)
+        self.assertIn('inputmode="numeric"', code)
+        self.assertIn("aria-invalid", code)
+        self.assertIn("aria-describedby", code)
         self.assertRegex(code, r"min\s*:\s*17\b")
         self.assertRegex(code, r"max\s*:\s*23\b")
         self.assertRegex(code, r"step\s*:\s*1\b")
@@ -620,8 +630,8 @@ class AdminJsAllowlistAndSafetyM4Test(unittest.TestCase):
                 with self.subTest(file=path.name, method=method):
                     self.assertNotIn("callService", body)
                     self.assertNotIn("_invokeService", body)
-            # _invokeService est appelé uniquement depuis le handler _run (ou un
-            # handler explicite, jamais depuis render/chargement).
+            # _invokeService est appelé uniquement depuis le handler _run
+            # (jamais depuis render/chargement/formulaires).
             invoke_calls = len(re.findall(r"(?<![\w$])_invokeService\s*\(", code))
             # 1 occurrence = définition (nom de méthode), le reste = appels.
             self.assertGreaterEqual(invoke_calls, 1)
@@ -629,12 +639,11 @@ class AdminJsAllowlistAndSafetyM4Test(unittest.TestCase):
             run_calls = len(
                 re.findall(r"(?<![\w$])_invokeService\s*\(", run_body)
             )
-            if invoke_calls >= 2:
-                self.assertGreaterEqual(
-                    run_calls,
-                    min(run_calls, invoke_calls - 1),
-                    f"{path.name}: _invokeService appelé hors handler",
-                )
+            self.assertEqual(
+                invoke_calls - 1,
+                run_calls,
+                f"{path.name}: _invokeService appelé hors _run",
+            )
             # callService n'apparaît pas dans les méthodes planning de rendu/formulaires.
             for forbidden_method in re.finditer(
                 r"\n  (_?[a-zA-Z][a-zA-Z0-9_]*)\(([^)]*)\)\s*\{", code
