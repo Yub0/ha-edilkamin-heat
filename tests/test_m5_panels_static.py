@@ -55,14 +55,14 @@ def _text_files():
 
 class M5VersionAndDocsTest(unittest.TestCase):
     def test_version_0_5_1_phase_m5_locked_offline(self):
-        self.assertEqual(const.INTEGRATION_VERSION, "0.6.0")
+        self.assertEqual(const.INTEGRATION_VERSION, "0.6.1")
         self.assertEqual(const.INTEGRATION_PHASE, "M5-locked-offline")
         manifest = json.loads((PACKAGE_DIR / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.6.0")
+        self.assertEqual(manifest["version"], "0.6.1")
         self.assertEqual(manifest["domain"], "edilkamin_heat")
         self.assertEqual(manifest["dependencies"], ["mqtt", "http"])
         pyproject = (INTEGRATION_ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('version = "0.6.0"', pyproject)
+        self.assertIn('version = "0.6.1"', pyproject)
 
     def test_changelog_section_0_5_0_and_m5_docs(self):
         changelog = (INTEGRATION_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
@@ -101,7 +101,7 @@ class M5VersionAndDocsTest(unittest.TestCase):
         self.assertIn("M5-locked-offline", readme)
         self.assertIn("0.5.2", readme + changelog)
         self.assertIn("0.5.0", changelog)
-        self.assertIn("0.6.0", readme + changelog)
+        self.assertIn("0.6.1", readme + changelog)
 
 
 class M5LiveLockStaticTest(unittest.TestCase):

@@ -300,6 +300,12 @@ redaction inchangés (0 publish).
 - Message parent « chauffage arrêté » adouci et factuel : suppression de « Il ne redémarre pas tout seul » (faux si le chrono du poêle est actif) et de l'injonction ; « Vous pouvez le rallumer avec la télécommande. »
 - Anglais aligné (« You can turn it back on with the remote control. »).
 
+## [0.6.1] - 2027-01-02
+
+### Corrigé
+
+- `binary_sensor.safe_active` ne compte plus `failsafe:uncertain` / `failsafe:alarm` comme safe (cohérent avec le snapshot coordinator) : le panneau parent n'affiche plus à tort « Le chauffage s'est arrêté » quand l'état est seulement incertain.
+
 ## [Unreleased]
 
 ### Ajouté

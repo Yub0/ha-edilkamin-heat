@@ -1689,13 +1689,13 @@ class UiKitDocAndReleaseTest(unittest.TestCase):
         self.assertRegex(plain, r"2026\.12\.3|validation visuelle")
 
     def test_version_0_6_0_everywhere(self):
-        self.assertEqual(const.INTEGRATION_VERSION, "0.6.0")
+        self.assertEqual(const.INTEGRATION_VERSION, "0.6.1")
         manifest = json.loads(
             (PACKAGE_DIR / "manifest.json").read_text(encoding="utf-8")
         )
-        self.assertEqual(manifest["version"], "0.6.0")
+        self.assertEqual(manifest["version"], "0.6.1")
         pyproject = (INTEGRATION_ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('version = "0.6.0"', pyproject)
+        self.assertIn('version = "0.6.1"', pyproject)
         changelog = (INTEGRATION_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         self.assertIn("## [0.6.0]", changelog)
         # Historique conservé.
@@ -1704,7 +1704,7 @@ class UiKitDocAndReleaseTest(unittest.TestCase):
         self.assertIn("0.5.2", changelog)
         self.assertIn("0.5.0", changelog)
         readme = (INTEGRATION_ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("0.6.0", readme)
+        self.assertIn("0.6.1", readme)
         self.assertIn("0.5.2", readme)
 
 

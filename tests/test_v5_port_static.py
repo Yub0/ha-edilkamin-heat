@@ -401,14 +401,14 @@ def _admin_js_body():
 
 class VersionV6Test(unittest.TestCase):
     def test_version_0_6_0_everywhere_and_changelog_entry(self):
-        self.assertEqual(const.INTEGRATION_VERSION, "0.6.0")
+        self.assertEqual(const.INTEGRATION_VERSION, "0.6.1")
         manifest = json.loads((PACKAGE_DIR / "manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["version"], "0.6.0")
+        self.assertEqual(manifest["version"], "0.6.1")
         pyproject = (INTEGRATION_ROOT / "pyproject.toml").read_text(encoding="utf-8")
-        self.assertIn('version = "0.6.0"', pyproject)
+        self.assertIn('version = "0.6.1"', pyproject)
         readme = (INTEGRATION_ROOT / "README.md").read_text(encoding="utf-8")
         changelog = (INTEGRATION_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        self.assertIn("0.6.0", readme)
+        self.assertIn("0.6.1", readme)
         self.assertIn("## [0.6.0]", changelog)
         # Historique 0.5.x conservé.
         for historical in ("0.5.2", "0.5.1", "0.5.0"):

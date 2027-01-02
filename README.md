@@ -43,7 +43,7 @@ pellets Edilkamin équipé d'un pont ESP32 publiant le contrat MQTT
 >   autorité/admin stricts) mais refusées par défaut tant que les gates M3
 >   (`L0`, `P0 fermés`, `G-S1`, `G-S2`) ne sont pas levées.
 >
-> **Statut UI (v0.6.0) — portage UX/UI v5** : maquette produit v5 portée dans
+> **Statut UI (v0.6.1) — portage UX/UI v5** : maquette produit v5 portée dans
 > les panneaux Home Assistant — parent `Mix` (thermostat à cadran + programme
 > publié en lecture) et `Thermostat`, admin `Diagnostic` / `Planning` /
 > `Sécurité` (édition du planning et publication côté admin `require_admin`,
@@ -62,7 +62,7 @@ pellets Edilkamin équipé d'un pont ESP32 publiant le contrat MQTT
 > requise). Les invariants de sécurité serveur restent inchangés :
 > 0 publish live, gates verrouillées, `observe=True`, `auto_ignite=False`,
 > confirmations 2 temps, rôles, `require_admin=True`, redaction, allowlist
-> de services et 9 services admin inchangés. Cette version 0.6.0 prolonge la
+> de services et 9 services admin inchangés. Cette version 0.6.1 prolonge la
 > refonte UI v0.5.2 (panneaux parent/admin hiérarchisés) sans relâcher les
 > invariants de sécurité.
 

@@ -273,7 +273,10 @@ class SafeActiveBinarySensor(EdilkaminBinarySensor):
         return (
             override_mode == "safe"
             or planner == "manual_override:safe"
-            or planner.startswith("failsafe:")
+            or (
+                planner.startswith("failsafe:")
+                and planner not in ("failsafe:uncertain", "failsafe:alarm")
+            )
         )
 
     @property
